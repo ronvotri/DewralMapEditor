@@ -83,8 +83,8 @@ int main(int argc, char *argv[])
     qputenv("QT_QUICK_CONTROLS_STYLE", QByteArrayLiteral("Basic"));
 
     QSettings startupSettings(QSettings::NativeFormat, QSettings::UserScope,
-                              QStringLiteral("Dewral"),
-                              QStringLiteral("DewralMapEditor"));
+                              QStringLiteral("BBTK"),
+                              QStringLiteral("BBTKMapEditor"));
     bool isolatedScale = profile;
     for (int i = 1; i < argc; ++i)
         if (QByteArray(argv[i]) == "--smoke-test") isolatedScale = true;
@@ -119,8 +119,8 @@ int main(int argc, char *argv[])
     app.setProperty("dmeUiScalePercent", uiScalePercent);
     app.setWindowIcon(QIcon(QStringLiteral(":/ui/app-icon.png")));
 
-    QCoreApplication::setOrganizationName(QStringLiteral("Dewral"));
-    QCoreApplication::setApplicationName(QStringLiteral("DewralMapEditor"));
+    QCoreApplication::setOrganizationName(QStringLiteral("BBTK"));
+    QCoreApplication::setApplicationName(QStringLiteral("BBTKMapEditor"));
     QCoreApplication::setApplicationVersion(QStringLiteral(DME_VERSION));
     // Automated timing runs use separate settings and session state.
     if (profile && app.arguments().contains(QStringLiteral("--profile-map"))) {

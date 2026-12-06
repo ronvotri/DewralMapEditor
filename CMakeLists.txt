@@ -7,7 +7,7 @@ set(QT_CREATOR_SKIP_VCPKG_SETUP ON CACHE BOOL
 
 project(DewralMapEditor VERSION 1.1.58 LANGUAGES C CXX)
 
-set(DME_RELEASE_REPOSITORY "dewral/DewralMapEditor" CACHE STRING
+set(DME_RELEASE_REPOSITORY "ronvotri/DewralMapEditor" CACHE STRING
     "GitHub repository hosting the stable update packages")
 
 set(CMAKE_CXX_STANDARD 17)

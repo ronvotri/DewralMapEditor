@@ -1,0 +1,39 @@
+name: BBTK Edition portable and selection QA
+on:
+  push:
+    branches: [feature/bbtk-editor]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.10.2'
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+          modules: qtshadertools
+          cache: true
+          cache-key-prefix: bbtk-qt-6.10.2
+      - name: Configure official targets
+        shell: pwsh
+        run: |
+          cmake -S . -B build/bbtk -G "Visual Studio 17 2022" -A x64 "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR" -DDME_RELEASE_REPOSITORY=ronvotri/DewralMapEditor
+          if ($LASTEXITCODE -ne 0) { throw 'Configure failed' }
+          cmake --build build/bbtk --config Release --target package_all map_creature_refresh_test otbm_rme_compatibility_test otbm_editing_storage_test --parallel 4
+          if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
+      - name: Selection and format regressions
+        run: ctest --test-dir build/bbtk -C Release -R "^(map_creature_refresh|map_rubber_band|otbm_rme_compatibility|otbm_editing_storage|dme_startup)$" --output-on-failure
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: BBTK-Editor-Portable-QA
+          path: |
+            release/*.zip
+            build/bbtk/Testing/Temporary/LastTest.log
+            build/bbtk/**/*.log

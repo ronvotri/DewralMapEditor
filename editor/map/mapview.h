@@ -119,6 +119,7 @@ class MapView : public QQuickItem
 
     Q_PROPERTY(bool showZonesAlways READ showZonesAlways WRITE setShowZonesAlways NOTIFY viewFlagsChanged)
 
+    Q_PROPERTY(int selectionTargetMode READ selectionTargetMode WRITE setSelectionTargetMode NOTIFY selectionOptionsChanged)
     Q_PROPERTY(bool pixelPerfectSelection READ pixelPerfectSelection WRITE setPixelPerfectSelection NOTIFY selectionOptionsChanged)
     Q_PROPERTY(int selectionFloors READ selectionFloors WRITE setSelectionFloors NOTIFY selectionOptionsChanged)
 
@@ -409,6 +410,8 @@ public:
         emit contentUpdated(); update();
     }
 
+    int selectionTargetMode() const { return m_selectionController.targetMode; }
+    void setSelectionTargetMode(int mode);
     bool pixelPerfectSelection() const { return m_selectionController.pixelPerfect; }
     void setPixelPerfectSelection(bool value) {
         if (m_selectionController.pixelPerfect == value) return;
@@ -923,6 +926,7 @@ private:
     friend class IngamePreviewScene;
     struct SelectionHit { QPoint tile; int entity = -1; bool hit = false; };
     SelectionHit pickSelection(const QPointF &position) const;
+    SelectionHit filteredTileSelection(int x, int y, int z) const;
     void refreshSelectionTint();
     void notifySelectionChanged() {
         if (m_selectionController.wholeStack()) m_selectionController.entities.clear();

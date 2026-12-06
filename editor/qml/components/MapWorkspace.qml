@@ -25,6 +25,21 @@ Item {
     readonly property alias mapContextMenu: contextMenu
     property alias context: mapArea.ctx
 
+    ComboBox {
+        id: selectionTarget
+        objectName: "bbtkSelectionTarget"
+        z: 100
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.margins: 8
+        width: 210
+        model: ["Normal Selection", "Terrain Only", "Item Only", "Pokémon Only", "NPC Only", "Spawn Only"]
+        currentIndex: mapView.selectionTargetMode
+        onActivated: mapView.selectionTargetMode = currentIndex
+        ToolTip.visible: hovered
+        ToolTip.text: "Select objects without moving or deleting the terrain underneath"
+    }
+
     MapViewSettings {
         settings: workspace.settings
         mapView: workspace.mapView
@@ -382,7 +397,7 @@ Item {
                 onTriggered: mapView.switchContextDoor()
             }
             DmeMenuItem {
-                text: "Select Creature"
+                text: "Select Creature Brush"
                 visible: mapArea.ctx.singleTile && mapArea.ctx.creatureName !== ""
                 height: visible ? implicitHeight : 0
                 onTriggered: workspace.paletteNavigator.selectCreature(
@@ -391,7 +406,7 @@ Item {
             }
             DmeMenuItem {
                 objectName: "selectSpawnBrush"
-                text: "Select Spawn"
+                text: "Select Spawn Brush"
                 visible: mapArea.ctx.singleTile && mapArea.ctx.spawnRadius > 0
                 height: visible ? implicitHeight : 0
                 onTriggered: workspace.paletteNavigator.selectSpawn()

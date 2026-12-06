@@ -32,6 +32,7 @@ public:
     // Nonnegative values are item indices; -2 is a creature, -3 a spawn.
     QHash<quint64, int> entities;
     bool pixelPerfect = false;
+    int targetMode = 0; // Normal, ground, item, monster, NPC, spawn.
     int entity(quint64 key) const { return entities.value(key, -1); }
     QSet<quint64> &selected() { return m_selected; }
     const QSet<quint64> &selected() const { return m_selected; }

@@ -100,21 +100,21 @@ void MapView::copySelection()
             ct.npc = t->creature_is_npc;
             ct.direction = t->creature_direction;
             ct.spawnRadius = t->spawn_radius;
-            ct.npcRadius = m_otbm->npcSpawnRadiusAt(t->x,t->y,t->z);
+            ct.npcRadius = selectionTargetMode() == 5 ? 0 : m_otbm->npcSpawnRadiusAt(t->x,t->y,t->z);
             ct.zoneIds = t->zone_ids;
         } else if (m_selectionController.entity(key) >= 0) {
             const int index = m_selectionController.entity(key);
             if (size_t(index) < t->items.size()) ct.items.push_back(t->items[size_t(index)]);
         } else if (m_selectionController.entity(key) == -3) {
             ct.spawnRadius = t->spawn_radius;
-            ct.npcRadius = m_otbm->npcSpawnRadiusAt(t->x,t->y,t->z);
+            ct.npcRadius = selectionTargetMode() == 5 ? 0 : m_otbm->npcSpawnRadiusAt(t->x,t->y,t->z);
         } else if (!t->creature_name.isEmpty() && m_selectionController.entity(key) != -3) {
             ct.creature = t->creature_name;
             ct.monsterChoices = m_otbm->monsterChoicesAt(t->x,t->y,t->z);
             ct.spawntime = t->creature_spawntime;
             ct.npc = t->creature_is_npc;
             ct.direction = t->creature_direction;
-        } else if (!t->items.empty()) {
+        } else if (m_selectionController.entity(key) == -1 && !t->items.empty()) {
             ct.items.push_back(t->items.back());
         }
         if (ct.items.empty() && ct.creature.isEmpty() && ct.spawnRadius == 0 && ct.npcRadius == 0 && ct.zoneIds.empty()) continue;
@@ -264,6 +264,7 @@ void MapView::cutSelection()
                 removedHere = m_otbm->clearSpawnAt(x, y, z); any |= removedHere;
                 if (removedHere) invalidateSpawnIndex();
             }
+            else if (entity == -2) { removedHere = m_otbm->clearCreatureAt(x, y, z); any |= removedHere; }
             else if (m_otbm->clearCreatureAt(x, y, z)) { removedHere = true; any = true; }
             else if (m_otbm->removeTopItem(x, y, z)) { removedHere = true; any = true; }
         }
@@ -331,13 +332,13 @@ void MapView::transformSelection(int dx, int dy, int dz, int quarterTurns)
             s.npc = t->creature_is_npc;
             s.direction = static_cast<uint8_t>((t->creature_direction + quarterTurns + 4) % 4);
             s.spawnRadius = t->spawn_radius;
-            s.npcRadius = m_otbm->npcSpawnRadiusAt(t->x,t->y,t->z);
+            s.npcRadius = selectionTargetMode() == 5 ? 0 : m_otbm->npcSpawnRadiusAt(t->x,t->y,t->z);
             if (m_selectionController.wholeStack()) s.zoneIds = t->zone_ids;
         } else if (s.entity >= 0) {
             if (size_t(s.entity) < t->items.size()) s.items.push_back(t->items[size_t(s.entity)]);
         } else if (s.entity == -3) {
             s.spawnRadius = t->spawn_radius;
-            s.npcRadius = m_otbm->npcSpawnRadiusAt(t->x,t->y,t->z);
+            s.npcRadius = selectionTargetMode() == 5 ? 0 : m_otbm->npcSpawnRadiusAt(t->x,t->y,t->z);
         } else if (!t->creature_name.isEmpty()) {
 
             s.creature = t->creature_name;
@@ -346,11 +347,11 @@ void MapView::transformSelection(int dx, int dy, int dz, int quarterTurns)
             s.spawntime = t->creature_spawntime;
             s.npc = t->creature_is_npc;
             s.direction = static_cast<uint8_t>((t->creature_direction + quarterTurns + 4) % 4);
-        } else if (!t->items.empty()) {
+        } else if (s.entity == -1 && !t->items.empty()) {
             s.items.push_back(t->items.back());
-        } else if (t->spawn_radius > 0) {
+        } else if (s.entity == -1 && t->spawn_radius > 0) {
             s.spawnRadius = t->spawn_radius;
-            s.npcRadius = m_otbm->npcSpawnRadiusAt(t->x,t->y,t->z);
+            s.npcRadius = selectionTargetMode() == 5 ? 0 : m_otbm->npcSpawnRadiusAt(t->x,t->y,t->z);
             if (m_selectionController.wholeStack()) s.zoneIds = t->zone_ids;
         }
         if (s.items.empty() && s.creature.isEmpty() && s.spawnRadius == 0 && s.npcRadius == 0 && s.zoneIds.empty()) continue;

@@ -72,11 +72,46 @@ QVector<QPoint> rasterLine(const QPoint &from, const QPoint &to)
 
 } // namespace
 
+void MapView::setSelectionTargetMode(int mode)
+{
+    if (mode < 0 || mode > 5 || m_selectionController.targetMode == mode) return;
+    clearSelection();
+    m_selectionController.targetMode = mode;
+    setSelectionMode(true);
+    emit selectionOptionsChanged();
+}
+
+MapView::SelectionHit MapView::filteredTileSelection(int x, int y, int z) const
+{
+    const QPoint point(x, y);
+    const auto *tile = m_otbm ? m_otbm->tileAt(x, y, z) : nullptr;
+    if (!tile) return {point};
+    switch (selectionTargetMode()) {
+    case 1:
+    case 2:
+        for (int i = int(tile->items.size()) - 1; i >= 0; --i)
+            if (tile->items[size_t(i)].is_ground == (selectionTargetMode() == 1))
+                return {point, i, true};
+        break;
+    case 3:
+    case 4:
+        if (!tile->creature_name.isEmpty() && tile->creature_is_npc == (selectionTargetMode() == 4))
+            return {point, -2, true};
+        break;
+    case 5:
+        if (tile->spawn_radius > 0) return {point, -3, true};
+        break;
+    }
+    return {point};
+}
+
 MapView::SelectionHit MapView::pickSelection(const QPointF &position) const
 {
     const QPoint clicked = tileAtScreen(position);
     if (!m_otbm) return {clicked};
     std::lock_guard<std::recursive_mutex> lock(m_dataMutex);
+    if (selectionTargetMode() != 0)
+        return filteredTileSelection(clicked.x(), clicked.y(), m_navigationController.floor());
     if (!pixelPerfectSelection() || m_atlasService.image().isNull()) {
         const auto *tile = currentFloorTileAt(clicked.x(), clicked.y());
         return {clicked, -1, tile && (!tile->items.empty()
@@ -172,9 +207,18 @@ void MapView::applyRubberBand()
         if (minX > maxX || minY > maxY) continue;
         m_otbm->forEachTileInRegion(int(minX), int(minY), int(maxX), int(maxY), z,
             [&](const OtbmTile &tile) {
-                m_selectionController.selected().insert(selKey(tile.x, tile.y, z));
+                const quint64 key = selKey(tile.x, tile.y, z);
+                if (selectionTargetMode() == 0) m_selectionController.selected().insert(key);
+                else {
+                    const SelectionHit hit = filteredTileSelection(tile.x, tile.y, z);
+                    if (hit.hit) {
+                        m_selectionController.selected().insert(key);
+                        m_selectionController.entities.insert(key, hit.entity);
+                    }
+                }
             });
     }
+    if (selectionTargetMode() != 0) m_selectionController.wholeStack() = false;
     notifySelectionChanged();
 }
 
@@ -256,7 +300,15 @@ void MapView::applyLassoSelection()
     } else {
         m_selectionController.selected().unite(candidates);
     }
-    m_selectionController.wholeStack() = true;
+    m_selectionController.wholeStack() = selectionTargetMode() == 0;
+    if (selectionTargetMode() != 0) {
+        const auto selected = m_selectionController.selected();
+        for (quint64 key : selected) {
+            const SelectionHit hit = filteredTileSelection(selX(key), selY(key), selZ(key));
+            if (!hit.hit) m_selectionController.selected().remove(key);
+            else m_selectionController.entities.insert(key, hit.entity);
+        }
+    }
     notifySelectionChanged();
 }
 

@@ -112,7 +112,33 @@ static bool testSelectionDelete(OtbReader &otb, DatReader &dat, SprReader &spr)
                  "Single selection must delete a creature before the spawn and items")) return false;
     pressDelete();
     creatureTile = map.tileAt(100, 100, 7);
-    return require(creatureTile && creatureTile->spawn_radius == 0
+    if (!require(creatureTile && creatureTile->spawn_radius == 0
                    && creatureTile->items.size() == 3,
-                   "Single selection must delete a spawn before the items");
+                   "Single selection must delete a spawn before the items")) return false;
+    view.undo(); view.undo();
+    for (int mode : {3, 5}) {
+        view.setSelectionTargetMode(mode);
+        pointer(QEvent::MouseButtonPress, 100, Qt::NoModifier);
+        pointer(QEvent::MouseButtonRelease, 100, Qt::NoModifier);
+        view.copySelection();
+        view.moveSelection(1, 0, 0);
+        const auto *source = map.tileAt(100, 100, 7);
+        const auto *destination = map.tileAt(101, 100, 7);
+        if (!require(source && destination && source->items.size() == 3
+                     && destination->items.size() == 3,
+                     "Typed selection moved terrain")) return false;
+        if (!require(mode == 3 ? source->creature_name.isEmpty() && source->spawn_radius == 4
+                               : source->spawn_radius == 0 && !source->creature_name.isEmpty(),
+                     "Typed movement moved an unrelated entity")) return false;
+        view.undo();
+        view.clearSelection();
+        pointer(QEvent::MouseButtonPress, 100, Qt::NoModifier);
+        pointer(QEvent::MouseButtonRelease, 100, Qt::NoModifier);
+        pressDelete();
+        source = map.tileAt(100, 100, 7);
+        if (!require(source && source->items.size() == 3,
+                     "Typed deletion removed terrain")) return false;
+        view.undo();
+    }
+    return true;
 }
