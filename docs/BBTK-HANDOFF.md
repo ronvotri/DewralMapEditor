@@ -1,3 +1,7 @@
+## Real GUI Map Sync sizing regression (fix pending CI)
+
+Nativee0ac752passed all11CTest suites, but actual GUI Ctrl+Shift+M exposed a zero-size dialog: BbtkMapSyncDialog used its LazyToolHost parent (0x0) for width/height. It now sizes against the window Overlay and clamps to the viewport. Native smoke now asserts meaningful dialog AND content dimensions in addition to visibility/menu wiring. No assertion was relaxed. The private map was not saved during discovery; only a disposable restored copy was opened. Await repeat actual GUI Save/Analyze after this build before calling the flow verified.
+
 ## Preflight report UI / menu action (native CI pending)
 
 The editor now displays BLOCKED when an analysis completes with unsafe findings, instead of a generic success label. Native process regression covers that result. BBTK Sync Map uses a real Action with Ctrl+Shift+M; native dialog smoke triggers that same menu action/lazy loader rather than opening the dialog directly. This is still distinct from manual GUI picking on the private map.

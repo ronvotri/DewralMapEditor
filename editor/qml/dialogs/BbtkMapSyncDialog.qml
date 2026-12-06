@@ -11,8 +11,12 @@ DmeDialog {
     required property var settings
     title: "BBTK Map Sync"
     movable: false
-    width: Math.min(760, parent ? parent.width - 24 : 760)
-    height: Math.min(640, parent ? parent.height - 24 : 640)
+    // LazyToolHost deliberately has zero size. Use the window overlay rather
+    // than that loader parent, otherwise the real dialog collapses to zero.
+    readonly property real viewportWidth: Overlay.overlay ? Overlay.overlay.width : 1024
+    readonly property real viewportHeight: Overlay.overlay ? Overlay.overlay.height : 800
+    width: Math.min(760, Math.max(1, viewportWidth - 24))
+    height: Math.min(640, Math.max(1, viewportHeight - 24))
     readonly property var service: Backend.mapSync
     function configuration() {
         return {repository:repositoryField.text, source:sourceField.text,

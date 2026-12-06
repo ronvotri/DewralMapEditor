@@ -120,7 +120,10 @@ DmeWindow {
     function smokeBbtkMapSync() {
         if (!Backend.mapSync || !menuBar.bbtkMapSyncAction.enabled) return false;
         menuBar.bbtkMapSyncAction.trigger();
-        return mapSyncLoader.item !== null && mapSyncLoader.item.visible && !Backend.mapSync.start("sync", {})
+        return mapSyncLoader.item !== null && mapSyncLoader.item.visible
+            && mapSyncLoader.item.width >= 500 && mapSyncLoader.item.height >= 300
+            && mapSyncLoader.item.contentItem.width > 400 && mapSyncLoader.item.contentItem.height > 200
+            && !Backend.mapSync.start("sync", {})
             && !Backend.mapSync.saveEditableMap({}) && !Backend.mapSync.busy;
     }
     function smokeSearchResults() {
