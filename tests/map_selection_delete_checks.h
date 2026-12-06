@@ -161,5 +161,25 @@ static bool testSelectionDelete(OtbReader &otb, DatReader &dat, SprReader &spr)
     if (!require(map.tileAt(100,100,7)->spawn_radius==4
         && map.tileAt(100,100,7)->creature_name==QStringLiteral("Rat")
         && map.creatureSpawnOwnerAt(100,100,7)==owner(100,100,7),"Group undo lost spawn membership")) return false;
+    const auto ratResults = view.findEntityLocations(QStringLiteral("pokemon"),QStringLiteral("rAt"));
+    const auto ratRows = ratResults.value(QStringLiteral("results")).toList();
+    if (!require(ratResults.value(QStringLiteral("total")).toInt()==1 && ratRows.size()==1
+        && ratRows.first().toMap().value(QStringLiteral("ownerX")).toInt()==100
+        && ratRows.first().toMap().value(QStringLiteral("respawn")).toInt()==30,
+        "Entity search did not preserve exact actor, parent and respawn")) return false;
+    const auto spawnResults = view.findEntityLocations(QStringLiteral("spawn"),QStringLiteral("Other"));
+    const auto spawnRows = spawnResults.value(QStringLiteral("results")).toList();
+    if (!require(spawnRows.size()==1
+        && spawnRows.first().toMap().value(QStringLiteral("x")).toInt()==102
+        && spawnRows.first().toMap().value(QStringLiteral("memberCount")).toInt()==1,
+        "Spawn search counted an overlapping area's member")) return false;
+    if (!map.setCreatureAt(100,100,8,QStringLiteral("Nurse"),60,true)) return false;
+    const auto npcRows = view.findEntityLocations(QStringLiteral("npc"),QStringLiteral("nurse")).value(QStringLiteral("results")).toList();
+    if (!require(npcRows.size()==1 && npcRows.first().toMap().value(QStringLiteral("z")).toInt()==8
+        && view.focusEntityAt(100,100,8,QStringLiteral("npc")) && view.floor()==8
+        && view.selectionCount()==1 && view.selectionTargetMode()==4
+        && !view.focusEntityAt(100,100,8,QStringLiteral("pokemon"))
+        && map.tileAt(100,100,8)->items.size()==1,
+        "Entity results failed all-floor lookup or selected terrain")) return false;
     return true;
 }

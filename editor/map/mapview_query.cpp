@@ -17,6 +17,7 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QSet>
+#include <QRegularExpression>
 #include <QMetaObject>
 #include <QtConcurrent/QtConcurrentRun>
 #include <algorithm>
@@ -749,6 +750,125 @@ bool MapView::startItemLocationSearch(int itemId, bool clientId)
             emit queryProgressChanged();
             if (generation == m_queryGeneration) emit itemLocationSearchFinished(result);
         }, Qt::QueuedConnection);
+    });
+    return true;
+}
+
+// Sparse value snapshot: actor queries do not copy terrain/item stacks and
+// never access the reader or CreatureStore from a pool thread.
+QVariantList MapView::captureEntitySnapshot(const QString &type) const
+{
+    Q_ASSERT(QThread::currentThread() == thread());
+    std::lock_guard<std::recursive_mutex> lock(m_dataMutex);
+    QVariantList rows;
+    if (!m_otbm || (type != QLatin1String("pokemon") && type != QLatin1String("npc")
+                    && type != QLatin1String("spawn"))) return rows;
+    QHash<quint64, int> counts;
+    QHash<quint64, QStringList> names;
+    const auto keyAt = [](int x, int y, int z) {
+        return (quint64(z) << 48) | (quint64(y) << 24) | quint64(x);
+    };
+    for (const auto &tile : m_otbm->tiles()) {
+        if (tile.creature_name.isEmpty() || tile.creature_is_npc) continue;
+        const quint64 owner = m_otbm->creatureSpawnOwnerAt(tile.x, tile.y, tile.z);
+        if (owner) {
+            ++counts[owner];
+            const QString name = tile.creature_name;
+            if (!names[owner].contains(name)) names[owner].append(name);
+        }
+    }
+    const QRegularExpression levels(QStringLiteral(R"(\s+(\d+)(?:\s*[-–]\s*(\d+))?$)"));
+    for (const auto &tile : m_otbm->tiles()) {
+        const bool spawn = type == QLatin1String("spawn");
+        if (spawn ? tile.spawn_radius <= 0
+                  : tile.creature_name.isEmpty() || tile.creature_is_npc != (type == QLatin1String("npc"))) continue;
+        const quint64 owner = spawn ? keyAt(tile.x,tile.y,tile.z) + 1
+            : m_otbm->creatureSpawnOwnerAt(tile.x,tile.y,tile.z);
+        const quint64 center = owner ? owner - 1 : 0;
+        const int cx = int(center & 0xffffff), cy = int((center >> 24) & 0xffffff), cz = int(center >> 48);
+        const auto *parent = owner ? m_otbm->tileAt(cx,cy,cz) : nullptr;
+        const QString name = spawn ? QStringLiteral("Spawn") : QString(tile.creature_name);
+        QVariantMap row{{QStringLiteral("entityType"),type}, {QStringLiteral("name"),name},
+            {QStringLiteral("x"),tile.x}, {QStringLiteral("y"),tile.y}, {QStringLiteral("z"),tile.z},
+            {QStringLiteral("respawn"),spawn ? 0 : tile.creature_spawntime},
+            {QStringLiteral("radius"),spawn ? tile.spawn_radius : parent ? parent->spawn_radius : 0},
+            {QStringLiteral("memberCount"),counts.value(owner)},
+            {QStringLiteral("memberNames"),names.value(owner).join(QStringLiteral(", "))},
+            {QStringLiteral("hasOwner"),owner != 0},
+            {QStringLiteral("ownerX"),cx}, {QStringLiteral("ownerY"),cy}, {QStringLiteral("ownerZ"),cz}};
+        const auto match = levels.match(name);
+        if (match.hasMatch()) {
+            row.insert(QStringLiteral("levelMin"),match.captured(1).toInt());
+            row.insert(QStringLiteral("levelMax"),match.captured(2).isEmpty() ? match.captured(1).toInt() : match.captured(2).toInt());
+        }
+        if (!spawn && m_creatureStore) {
+            if (const auto *definition = m_creatureStore->byNameAndType(name,tile.creature_is_npc)) {
+                row.insert(QStringLiteral("lookType"),definition->lookType);
+                row.insert(QStringLiteral("lookItem"),definition->lookItem);
+            }
+        }
+        rows.append(row);
+    }
+    return rows;
+}
+
+QVariantMap MapView::queryEntities(const QVariantList &snapshot, const QString &name) const
+{
+    QVariantList results;
+    int total = 0;
+    const QString needle = name.trimmed();
+    for (const auto &value : snapshot) {
+        if (m_queryCancel.load(std::memory_order_relaxed))
+            return {{QStringLiteral("cancelled"),true}};
+        const auto row = value.toMap();
+        if (!needle.isEmpty() && !row.value(QStringLiteral("name")).toString().contains(needle,Qt::CaseInsensitive)
+            && (row.value(QStringLiteral("entityType")).toString() != QLatin1String("spawn")
+                || !row.value(QStringLiteral("memberNames")).toString().contains(needle,Qt::CaseInsensitive))) continue;
+        ++total;
+        if (results.size() < 10000) results.append(row);
+    }
+    return {{QStringLiteral("results"),results},{QStringLiteral("total"),total},
+        {QStringLiteral("truncated"),total > results.size()}};
+}
+
+QVariantMap MapView::findEntityLocations(const QString &type, const QString &name) const
+{
+    return queryEntities(captureEntitySnapshot(type),name);
+}
+
+bool MapView::focusEntityAt(int x, int y, int z, const QString &type)
+{
+    std::lock_guard<std::recursive_mutex> lock(m_dataMutex);
+    const auto *tile = m_otbm ? m_otbm->tileAt(x,y,z) : nullptr;
+    const int mode = type == QLatin1String("pokemon") ? 3 : type == QLatin1String("npc") ? 4
+        : type == QLatin1String("spawn") ? 5 : 0;
+    if (!tile || !mode || (mode == 5 ? tile->spawn_radius <= 0
+        : tile->creature_name.isEmpty() || tile->creature_is_npc != (mode == 4))) return false;
+    centerOnPosition(x,y,z);
+    m_itemController.setContext(x,y,-1);
+    return selectContextEntity(mode);
+}
+
+bool MapView::startEntitySearch(const QString &type, const QString &name)
+{
+    if (m_queryBusy || !m_otbm) return false;
+    const auto snapshot = captureEntitySnapshot(type);
+    const quint64 generation = m_queryGeneration;
+    m_queryCancel.store(false,std::memory_order_relaxed);
+    m_queryProgress.store(0,std::memory_order_relaxed);
+    m_queryBusy = true;
+    emit queryBusyChanged();
+    emit queryProgressChanged();
+    m_queryFuture = QtConcurrent::run([this,snapshot,generation,name] {
+        const auto result = queryEntities(snapshot,name);
+        QMetaObject::invokeMethod(this,[this,result,generation] {
+            m_queryBusy = false;
+            if (generation == m_queryGeneration && !result.value(QStringLiteral("cancelled")).toBool())
+                m_queryProgress.store(100,std::memory_order_relaxed);
+            emit queryBusyChanged();
+            emit queryProgressChanged();
+            if (generation == m_queryGeneration) emit itemSearchFinished(result);
+        },Qt::QueuedConnection);
     });
     return true;
 }

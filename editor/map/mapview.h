@@ -646,6 +646,9 @@ public:
     Q_INVOKABLE QVariantMap searchItems(const QString &type, bool selectionOnly) const;
     Q_INVOKABLE QVariantMap findItemLocations(int itemId, bool clientId) const;
     Q_INVOKABLE QVariantMap analyzeMap() const;
+    Q_INVOKABLE QVariantMap findEntityLocations(const QString &type, const QString &name) const;
+    Q_INVOKABLE bool startEntitySearch(const QString &type, const QString &name);
+    Q_INVOKABLE bool focusEntityAt(int x, int y, int z, const QString &type);
     Q_INVOKABLE bool startItemSearch(const QString &type, bool selectionOnly);
     Q_INVOKABLE bool startItemLocationSearch(int itemId, bool clientId);
     Q_INVOKABLE bool startMapAnalysis();
@@ -894,6 +897,8 @@ private:
     QVariantMap queryItems(const QuerySnapshot *snapshot, const QString &type,
                           int itemId, int resultLimit) const;
     QVariantMap analyzeMap(const QuerySnapshot *snapshot) const;
+    QVariantList captureEntitySnapshot(const QString &type) const;
+    QVariantMap queryEntities(const QVariantList &snapshot, const QString &name) const;
     void invalidateMapQuery();
     void updateCurrentFloor();
     void rebuildFloorIndex();

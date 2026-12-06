@@ -12,6 +12,7 @@ FocusScope {
     required property var mapCtrl
     property string searchType: "everything"
     property bool selectionOnly: false
+    readonly property bool entitySearch: ["pokemon", "npc", "spawn"].indexOf(searchType) >= 0
     property var results: []
     property var expanded: ({})
     readonly property int visibleRowCount: rowModel.count
@@ -32,6 +33,9 @@ FocusScope {
 
     function typeLabel() {
         switch (searchType) {
+        case "pokemon": return "Pokémon";
+        case "npc": return "NPCs";
+        case "spawn": return "Spawns (filter by member name)";
         case "unique": return "Unique IDs";
         case "action": return "Action IDs";
         case "container": return "Containers";
@@ -68,7 +72,8 @@ FocusScope {
     function startPendingSearch() {
         if (!pendingSearch || mapCtrl.queryBusy) return;
         pendingSearch = false;
-        loading = mapCtrl.startItemSearch(searchType, selectionOnly);
+        loading = entitySearch ? mapCtrl.startEntitySearch(searchType, filter.text)
+                               : mapCtrl.startItemSearch(searchType, selectionOnly);
         if (!loading) status = "Search unavailable. Open a map and try again.";
     }
     function applyResponse(response) {
@@ -87,7 +92,7 @@ FocusScope {
         truncated = response.truncated === true;
         expanded = ({});
         rebuildRows();
-        status = total ? "" : "No matching items found.";
+        status = total ? "" : "No matches found.";
     }
     function close() {
         questMenu.close();
@@ -137,7 +142,7 @@ FocusScope {
         }
         for (let i = 0; i < results.length; ++i) {
             const item = results[i];
-            const text = [item.name, item.serverId, item.actionId || "", item.uniqueId || "", item.containerPath].join(" ").toLowerCase();
+            const text = [item.name, item.serverId, item.actionId || "", item.uniqueId || "", item.containerPath, item.entityType === "spawn" ? item.memberNames : ""].join(" ").toLowerCase();
             if (!query || text.indexOf(query) >= 0) append(item, String(i), 0);
         }
         return next;
@@ -220,7 +225,10 @@ FocusScope {
     function goToSelected() {
         if (!selectedRow) return;
         const item = selectedRow.item;
-        mapCtrl.centerOnPosition(item.x, item.y, item.z);
+        if (item.entityType) {
+            if (!mapCtrl.focusEntityAt(item.x, item.y, item.z, item.entityType))
+                status = "This object changed. Refresh to search again.";
+        } else mapCtrl.centerOnPosition(item.x, item.y, item.z);
     }
     function copyQuest(item, metadata) {
         if (!item || !item.uniqueId) return;
@@ -511,7 +519,13 @@ FocusScope {
                 id: icon
                 x: 6 + row.indent; y: 8; width: 28; height: 28
                 fillMode: Image.PreserveAspectFit; smooth: false
-                source: row.item.clientId > 0 ? "image://paletteitem/" + row.item.clientId + "/" + Backend.sprReader.itemImagesRevision : ""
+                source: {
+                    if (!row.item.entityType)
+                        return row.item.clientId > 0 ? "image://paletteitem/" + row.item.clientId + "/" + Backend.sprReader.itemImagesRevision : "";
+                    const preview = row.item.lookType > 0 ? Backend.datReader.outfitPreview(row.item.lookType)
+                        : row.item.lookItem > 0 ? Backend.datReader.itemPreview(Backend.otbReader.clientIdForServerId(row.item.lookItem)) : ({});
+                    return preview.ids && preview.ids.length ? Backend.sprReader.itemImageSource(preview.ids, preview.width, preview.height, 1) : "";
+                }
             }
             Column {
                 id: details
@@ -525,9 +539,14 @@ FocusScope {
                 Text {
                     objectName: "searchResultIds_" + row.key
                     width: parent.width; wrapMode: Text.Wrap
-                    text: "Item ID: " + row.item.serverId
-                        + (row.item.actionId ? "   AID: " + row.item.actionId : "")
-                        + (row.item.uniqueId ? "   UID: " + row.item.uniqueId : "")
+                    text: row.item.entityType ? (row.item.entityType === "spawn"
+                        ? "Radius: " + row.item.radius + " · Members: " + row.item.memberCount
+                        : "Respawn: " + row.item.respawn + "s"
+                            + (row.item.levelMin ? " · Level: " + row.item.levelMin + "–" + row.item.levelMax : "")
+                            + (row.item.hasOwner ? " · Spawn: [" + row.item.ownerX + ", " + row.item.ownerY + ", " + row.item.ownerZ + "] · Radius: " + row.item.radius : " · No recorded spawn owner"))
+                        : "Item ID: " + row.item.serverId
+                            + (row.item.actionId ? "   AID: " + row.item.actionId : "")
+                            + (row.item.uniqueId ? "   UID: " + row.item.uniqueId : "")
                     color: panel.accent; font.pixelSize: 11
                 }
                 Text {

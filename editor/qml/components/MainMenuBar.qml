@@ -308,6 +308,22 @@ DmeMenuBar {
             onTriggered: menuBar.findItemDialog.open("Jump to Item")
         }
         MenuSeparator {}
+        DmeMenuItem {
+            text: "Find Pokémon..."
+            enabled: Backend.otbmReader.loaded
+            onTriggered: menuBar.searchResultsDialog.openSearch("pokemon", false)
+        }
+        DmeMenuItem {
+            text: "Find NPC..."
+            enabled: Backend.otbmReader.loaded
+            onTriggered: menuBar.searchResultsDialog.openSearch("npc", false)
+        }
+        DmeMenuItem {
+            text: "Find Spawn..."
+            enabled: Backend.otbmReader.loaded
+            onTriggered: menuBar.searchResultsDialog.openSearch("spawn", false)
+        }
+        MenuSeparator {}
         Action {
             id: hotkeyAction_find_unique_ids
             shortcut: menuBar.commandShortcut("find_unique_ids")

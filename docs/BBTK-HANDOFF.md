@@ -1,3 +1,9 @@
+## Whole-map actor search checkpoint (pending native CI)
+
+Search menu now has Find Pokémon / NPC / Spawn. It captures only sparse actor rows (no terrain stack copies), then uses the existing cancellable worker/query lifetime. Results retain exact source names, explicit suffix levels where present, positions on all floors, respawn, recorded owner/radius and owner-based member counts. Spawn name filtering searches its actual XML members, never geometric overlaps. Enter in the search field reruns before the 10,000-row display limit. Double-click validates the current object, changes floor and selects that entity only.
+
+Regression added for case-insensitive actor search, overlap ownership, cross-floor NPC lookup and focus without terrain selection. No bulk editing or definition-level metadata inferred from missing source. Palette grouping/favorites, usage guards, multi-result editing and terrain lock remain unfinished.
+
 ## Follow-up in progress
 
 Sparse XML spawn ownership is now recorded and included in undo snapshots; saved overlapping groups no longer select members by geometry alone. Spawn+creatures selection/move/clipboard uses original parents, with occupied destinations guarded and parent-only movement blocked if members would fall outside the radius. A native format regression covers save/reload and undo/redo parent preservation. These changes still require the new CI run; do not claim complete phase1 or install on the only map copy.
