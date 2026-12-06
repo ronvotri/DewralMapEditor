@@ -330,6 +330,7 @@ void MapView::transformSelection(int dx, int dy, int dz, int quarterTurns)
         int spawnRadius = 0;
         int npcRadius = 0;
         quint64 spawnOwner = 0;
+        bool createOwnedSpawn = false;
         QVector<OtbmSpawnAlternative> monsterChoices;
         int entity = -1;
         int targetEntity = -1;
@@ -443,6 +444,35 @@ void MapView::transformSelection(int dx, int dy, int dz, int quarterTurns)
             }
         }
     }
+    // Moving a typed actor outside its recorded parent must not defer parent
+    // selection to Save (which could attach it to an overlapping group).
+    // Preserve a valid parent, or create a new independent radius-one center.
+    if (selectionTargetMode() != 0) for (Snap &s : snap) {
+        if (s.creature.isEmpty() || s.spawnRadius > 0 || !s.spawnOwner
+            || (s.npc && m_otbm->property("canaryFormat").toBool())) continue;
+        const quint64 raw = s.spawnOwner - 1;
+        int px = int(raw & 0xffffff), py = int((raw >> 24) & 0xffffff), pz = int(raw >> 48);
+        const auto *parent = m_otbm->tileAt(px,py,pz);
+        if (!parent || parent->spawn_radius <= 0) {
+            emit operationWarning(QStringLiteral("Move blocked: recorded spawn parent is missing. Repair ownership first."));
+            return;
+        }
+        const int radius = parent->spawn_radius;
+        for (const Snap &center : snap) if (center.x==px && center.y==py && center.z==pz && center.spawnRadius>0) {
+            px=center.nx; py=center.ny; pz=center.z+dz; break;
+        }
+        s.createOwnedSpawn = pz != s.z+dz || std::abs(px-s.nx)>radius || std::abs(py-s.ny)>radius;
+        if (s.createOwnedSpawn) {
+            const auto *target = m_otbm->tileAt(s.nx,s.ny,s.z+dz);
+            const bool movingCenter = std::any_of(snap.begin(),snap.end(),[&](const Snap &center) {
+                return center.x==s.nx && center.y==s.ny && center.z==s.z+dz && center.spawnRadius>0;
+            });
+            if (target && target->spawn_radius>0 && !movingCenter) {
+                emit operationWarning(QStringLiteral("Move blocked: outside the original parent and destination already has another spawn center."));
+                return;
+            }
+        }
+    }
     beginEditBatch();
     const bool savedBulk = m_brushController.bulkEdit();
     const bool savedFx = m_placeEffect;
@@ -492,7 +522,12 @@ void MapView::transformSelection(int dx, int dy, int dz, int quarterTurns)
         if (!s.creature.isEmpty()) {
             m_otbm->setCreatureAt(nx, ny, nz, s.creature, s.spawntime, s.npc, s.direction);
             if (!s.npc) m_otbm->setMonsterChoicesAt(nx,ny,nz,s.monsterChoices);
-            if (s.spawnOwner) m_otbm->setCreatureSpawnOwnerAt(nx,ny,nz,movedOwners.value(s.spawnOwner,s.spawnOwner));
+            if (s.createOwnedSpawn) {
+                m_otbm->setSpawnAt(nx,ny,nz,1);
+                m_otbm->setCreatureSpawnOwnerAt(nx,ny,nz,ownerKey(nx,ny,nz));
+                movedSpawn = true;
+                ++m_metadataOverlayVersion;
+            } else if (s.spawnOwner) m_otbm->setCreatureSpawnOwnerAt(nx,ny,nz,movedOwners.value(s.spawnOwner,s.spawnOwner));
             onTileEdited(nx, ny, nz);
         }
         if (!s.zoneIds.empty() && m_otbm->setTileZoneIds(nx, ny, nz, s.zoneIds)) onTileEdited(nx, ny, nz);

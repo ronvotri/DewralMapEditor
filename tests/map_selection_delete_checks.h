@@ -185,6 +185,33 @@ static bool testSelectionDelete(OtbReader &otb, DatReader &dat, SprReader &spr)
     view.undo(); view.cancelPasting();
     if (!require(map.tileAt(104,100,7)->creature_name.isEmpty() && map.tileAt(104,100,7)->spawn_radius==0
         && map.tileAt(104,100,7)->items.size()==1,"Paste undo did not restore actor, spawn and ground atomically")) return false;
+    if (!map.placeItem(105,100,7,1000,0,false,true)
+        || !map.placeItem(106,100,7,1000,0,false,true) || !map.setSpawnAt(106,100,7,2)) return false;
+    view.clearSelection();
+    pointer(QEvent::MouseButtonPress,100,Qt::NoModifier);
+    pointer(QEvent::MouseButtonRelease,100,Qt::NoModifier);
+    view.moveSelection(6,0,0);
+    if (!require(map.tileAt(100,100,7)->creature_name==QStringLiteral("Rat")
+        && map.tileAt(106,100,7)->creature_name.isEmpty() && map.tileAt(106,100,7)->spawn_radius==2,
+        "Out-of-parent move overwrote an unrelated destination center")) return false;
+    view.moveSelection(5,0,0);
+    if (!require(map.tileAt(105,100,7)->creature_name==QStringLiteral("Rat")
+        && map.tileAt(105,100,7)->spawn_radius==1
+        && map.creatureSpawnOwnerAt(105,100,7)==owner(105,100,7)
+        && map.tileAt(105,100,7)->items.size()==1 && map.tileAt(100,100,7)->spawn_radius==4,
+        "Out-of-parent move did not create an independent center while preserving terrain/original parent")) return false;
+    QTemporaryDir movedDirectory;
+    OtbmReader movedReloaded;
+    const QString movedPath=movedDirectory.filePath(QStringLiteral("moved.otbm"));
+    if (!require(movedDirectory.isValid() && map.saveFile(movedPath) && movedReloaded.loadFile(movedPath)
+        && movedReloaded.creatureSpawnOwnerAt(105,100,7)==owner(105,100,7),
+        "Save/reload reattached moved actor to an overlapping parent")) return false;
+    view.undo();
+    if (!require(map.tileAt(100,100,7)->creature_name==QStringLiteral("Rat")
+        && map.creatureSpawnOwnerAt(100,100,7)==owner(100,100,7)
+        && map.tileAt(105,100,7)->creature_name.isEmpty() && map.tileAt(105,100,7)->spawn_radius==0
+        && map.tileAt(105,100,7)->items.size()==1,
+        "One undo did not restore actor movement and independent parent atomically")) return false;
     const auto ratResults = view.findEntityLocations(QStringLiteral("pokemon"),QStringLiteral("rAt"));
     const auto ratRows = ratResults.value(QStringLiteral("results")).toList();
     if (!require(ratResults.value(QStringLiteral("total")).toInt()==1 && ratRows.size()==1

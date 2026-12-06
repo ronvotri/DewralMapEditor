@@ -1,3 +1,9 @@
+## Typed actor movement outside parent (native CI pending)
+
+Typed Pokémon/NPC movement on classic BBTK maps now retains a valid recorded parent. Moving outside that parent creates an independent radius-one center in the same undo group; an unrelated existing destination center blocks the complete operation. Save no longer gets to guess a different overlapping parent. Canary NPC sidecar ownership is excluded from this classic path. Added native cases cover blocked destination, original terrain/parent survival, save/reload ownership and single undo. New-brush overlap choice remains pending.
+
+CI52f420b passed standalone actor paste. CIc1638ee in the game repository passed full npm/browser checks. Map Sync real GUI menu/action remains under verification; do not call it certified from the dialog smoke alone.
+
 ## Canary separation regression added (pending CI)
 
 Standalone NPC duplication on Canary creates an NPC sidecar area, never a monster spawn. It refuses a pre-existing NPC area and can coexist with an untouched monster center. Native fixture covers collision rejection, separate parent type and atomic undo/terrain survival. Classic BBTK keeps the shared spawn XML representation.
