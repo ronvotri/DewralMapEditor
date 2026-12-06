@@ -2,6 +2,9 @@
 
 #include <QKeyEvent>
 #include <QMouseEvent>
+#include <QTemporaryDir>
+#include <QDir>
+#include <QFileInfo>
 
 static bool testSelectionDelete(OtbReader &otb, DatReader &dat, SprReader &spr)
 {
@@ -182,4 +185,80 @@ static bool testSelectionDelete(OtbReader &otb, DatReader &dat, SprReader &spr)
         && map.tileAt(100,100,8)->items.size()==1,
         "Entity results failed all-floor lookup or selected terrain")) return false;
     return true;
+}
+
+// Click the visible head of a 2x2 actor above/left of its storage tile.
+static bool testTypedActorSpriteHit(OtbReader &otb, DatReader &dat, SprReader &spr)
+{
+    auto *outfit = const_cast<ClientItem *>(dat.outfitByLookType(1));
+    if (!outfit) return false;
+    struct RestoreOutfit {
+        ClientItem *target;
+        ClientItem original;
+        ~RestoreOutfit() { *target = original; }
+    } restore{outfit,*outfit};
+    outfit->width = 2; outfit->height = 2;
+    outfit->layers = outfit->pattern_x = outfit->pattern_y = outfit->pattern_z = outfit->frames = 1;
+    outfit->sprite_groups.clear();
+    outfit->sprite_ids = {1,1,1,1};
+    QDir().mkpath(dmeDataDir());
+    QTemporaryDir profile(QDir(dmeDataDir()).filePath("typed-actor-hit-XXXXXX"));
+    CreatureStore creatures;
+    if (!profile.isValid()) return false;
+    creatures.loadForDir(QFileInfo(profile.path()).fileName());
+    if (!creatures.saveCreature({},"Large",false,1,0,0,0,0,0)
+        || !creatures.saveCreature({},"Large NPC",true,1,0,0,0,0,0)) return false;
+    OtbmReader map;
+    if (!map.newMap(1024,1024,860,2,22)
+        || !map.placeItem(99,99,7,1000,0,false,true)
+        || !map.placeItem(100,100,7,1000,0,false,true)
+        || !map.setCreatureAt(100,100,7,"Large",60,false)) return false;
+    class ActorHitView : public MapView {
+    public:
+        using MapView::mousePressEvent;
+        using MapView::mouseReleaseEvent;
+        using MapView::keyPressEvent;
+    } view;
+    view.setOtb(&otb); view.setDat(&dat); view.setSpr(&spr); view.setCreatureStore(&creatures); view.setOtbm(&map);
+    view.setSize({320,320}); view.setTileSize(32); view.centerOnPosition(100,100,7);
+    if (!require(waitUntil([&] {
+        view.renderRequestChunk(7,(quint64(3)<<32)|3);
+        return !view.atlasBuilding() && !view.renderAtlasUpload(0,0).image.isNull();
+    }),"Large actor atlas did not load")) return false;
+    const auto clickHead = [&] {
+        const QPointF point((99.01-view.renderOriginX())*32,(99.01-view.renderOriginY())*32);
+        QMouseEvent press(QEvent::MouseButtonPress,point,point,Qt::LeftButton,Qt::LeftButton,Qt::NoModifier);
+        QMouseEvent release(QEvent::MouseButtonRelease,point,point,Qt::LeftButton,Qt::NoButton,Qt::NoModifier);
+        view.mousePressEvent(&press); view.mouseReleaseEvent(&release);
+    };
+    view.setSelectionTargetMode(3); clickHead();
+    if (!require(view.selectionCount()==1,"Pokemon mode missed a visible head outside the storage tile")) return false;
+    view.deleteSelectedTop();
+    if (!require(map.tileAt(100,100,7)->creature_name.isEmpty()
+        && map.tileAt(100,100,7)->items.size()==1 && map.tileAt(99,99,7)->items.size()==1,
+        "Sprite hit selected or removed terrain")) return false;
+    view.undo();
+    if (!map.setCreatureAt(100,100,7,"Large NPC",60,true)) return false;
+    view.clearSelection(); clickHead();
+    if (!require(view.selectionCount()==0,"Pokemon mode selected an NPC sprite")) return false;
+    view.setSelectionTargetMode(4); clickHead();
+    if (!require(view.selectionCount()==1,"NPC mode missed the displaced actor sprite")) return false;
+    view.deleteSelectedTop();
+    if (!require(map.tileAt(100,100,7)->creature_name.isEmpty()
+        && map.tileAt(99,99,7)->items.size()==1,"NPC sprite hit damaged terrain")) return false;
+    const auto owner = [](int x,int y,int z) { return ((quint64(z)<<48)|(quint64(y)<<24)|quint64(x))+1; };
+    if (!map.setSpawnAt(99,100,7,3) || !map.setSpawnAt(100,101,7,2)
+        || !map.setCreatureAt(100,100,7,"Large",60,false)
+        || !map.setCreatureSpawnOwnerAt(100,100,7,owner(99,100,7))) return false;
+    view.setSelectionTargetMode(6); clickHead();
+    if (!require(view.selectionCount()==2,"Clicking an owned actor did not select its exact parent group")) return false;
+    view.moveSelection(0,1,0);
+    if (!require(map.tileAt(99,101,7) && map.tileAt(99,101,7)->spawn_radius==3
+        && map.tileAt(100,101,7)->creature_name==QStringLiteral("Large")
+        && map.tileAt(100,101,7)->spawn_radius==2
+        && map.creatureSpawnOwnerAt(100,101,7)==owner(99,101,7)
+        && map.tileAt(99,99,7)->items.size()==1 && map.tileAt(100,100,7)->items.size()==1,
+        "Actor-picked group movement stole an overlapping spawn or terrain")) return false;
+    view.undo();
+    return require(map.creatureSpawnOwnerAt(100,100,7)==owner(99,100,7),"Actor-picked group undo lost its parent");
 }

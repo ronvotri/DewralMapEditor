@@ -161,9 +161,30 @@ MapView::SelectionHit MapView::pickSelection(const QPointF &position) const
     const QPoint clicked = tileAtScreen(position);
     if (!m_otbm) return {clicked};
     std::lock_guard<std::recursive_mutex> lock(m_dataMutex);
-    if (selectionTargetMode() != 0)
+    const int mode = selectionTargetMode();
+    const bool actors = mode == 3 || mode == 4 || mode == 6;
+    if (mode != 0 && !actors)
         return filteredTileSelection(clicked.x(), clicked.y(), m_navigationController.floor());
-    if (!pixelPerfectSelection() || m_atlasService.image().isNull()) {
+    // In group mode an explicit center wins; otherwise an owned actor can
+    // select its recorded parent without guessing from overlapping radii.
+    if (mode == 6) {
+        const auto center = filteredTileSelection(clicked.x(),clicked.y(),m_navigationController.floor());
+        if (center.hit) return center;
+    }
+    const auto actorHit = [&](int x,int y) -> SelectionHit {
+        const QPoint point(x,y);
+        const auto *tile = currentFloorTileAt(x,y);
+        if (!tile || tile->creature_name.isEmpty() || tile->creature_is_npc != (mode == 4)) return {point};
+        if (mode != 6) return {point,-2,true};
+        const quint64 owner = m_otbm->creatureSpawnOwnerAt(x,y,m_navigationController.floor());
+        if (!owner) return {point};
+        const quint64 key = owner - 1;
+        const int z = int(key >> 48);
+        if (z != m_navigationController.floor()) return {point};
+        return filteredTileSelection(int(key & 0xffffff),int((key >> 24) & 0xffffff),z);
+    };
+    if ((!actors && !pixelPerfectSelection()) || m_atlasService.image().isNull()) {
+        if (actors) return actorHit(clicked.x(),clicked.y());
         const auto *tile = currentFloorTileAt(clicked.x(), clicked.y());
         return {clicked, -1, tile && (!tile->items.empty()
             || !tile->creature_name.isEmpty() || tile->spawn_radius > 0)};
@@ -179,21 +200,23 @@ MapView::SelectionHit MapView::pickSelection(const QPointF &position) const
             if (x < 0 || x > 65535 || y < 0 || y > 65535) continue;
             const auto *tile = currentFloorTileAt(x, y);
             if (!tile) continue;
+            if (actors && (tile->creature_name.isEmpty() || tile->creature_is_npc != (mode == 4))) continue;
             std::vector<QuadRef> quads;
             appendItemQuads(tile, quads);
             for (auto q = quads.rbegin(); q != quads.rend(); ++q) {
+                if (actors && q->itemIndex != -2) continue;
                 const int lx = px - q->worldX, ly = py - q->worldY;
                 if (lx < 0 || lx >= kSprite || ly < 0 || ly >= kSprite) continue;
                 if (q->atlasSlot < 0 || size_t(q->atlasSlot) >= atlasSlots.size()) continue;
                 const QRect &slot = atlasSlots[size_t(q->atlasSlot)];
                 if (qAlpha(image.pixel(slot.x() + lx, slot.y() + ly)) != 0)
-                    return {QPoint(x, y), q->itemIndex, true};
+                    return actors ? actorHit(x,y) : SelectionHit{QPoint(x,y),q->itemIndex,true};
             }
-            if (QPoint(x, y) == clicked && m_showSpawns && tile->spawn_radius > 0)
+            if (!actors && QPoint(x, y) == clicked && m_showSpawns && tile->spawn_radius > 0)
                 return {clicked, -3, true};
         }
     }
-    return {clicked};
+    return actors ? actorHit(clicked.x(),clicked.y()) : SelectionHit{clicked};
 }
 
 QPoint MapView::tileAtScreen(const QPointF &p) const

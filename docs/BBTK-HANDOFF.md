@@ -1,3 +1,9 @@
+## Actor sprite picking (pending native CI)
+
+Pokémon/NPC selection now checks actual nontransparent actor quads, including the head/body extending above/left of the storage tile, instead of falling through to the ground tile. Normal mode retains its old behavior. Group mode selects an explicit center first, or the clicked Pokémon's recorded XML parent; it never guesses from overlapping radii.
+
+Added a synthetic2x2outfit test: click the head outside storage, delete only the matching actor while both grounds survive, reject NPC in Pokémon mode, select NPC in NPC mode, then click an owned actor and move/undo its exact group while an overlapping spawn remains intact. This does not yet implement Terrain Lock or certify all live-GPU drag cases.
+
 ## Real-map search and house save QA
 
 6e979b3 was downloaded/hash-verified into its own directory, configured with a local copy of the existing creature definitions and tested in the real GUI. All3097Pokémon search results appear with sprites/levels/respawn/owner coordinates. Ctrl+S on a fresh copy now produces ZERO semantic changes across1153893tiles/2159groups/3097monsters/83NPCs/71houses/9towns. Original map and existing editor remain untouched.
