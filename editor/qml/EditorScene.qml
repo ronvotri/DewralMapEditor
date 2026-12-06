@@ -191,7 +191,7 @@ DmeWindow {
     height: profileWindowSize.height>0 ? profileWindowSize.height : 680
     minimumWidth: 720
     minimumHeight: 480
-    title: "Dewral Map Editor  -  " + (Backend.otbmReader.filePath !== "" ? Backend.fileTools.fileName(Backend.otbmReader.filePath) : "(no map)") + (Backend.otbmReader.dirty ? "  *" : "")
+    title: "Dewral Map Editor — BBTK Edition  -  " + (Backend.otbmReader.filePath !== "" ? Backend.fileTools.fileName(Backend.otbmReader.filePath) : "(no map)") + (Backend.otbmReader.dirty ? "  *" : "")
 
     flags: Qt.FramelessWindowHint | Qt.Window
     roundedCorners: !root.tibiaUi

@@ -1,21 +1,21 @@
-## Whole-map actor search checkpoint (pending native CI)
-
-Search menu now has Find Pok�mon / NPC / Spawn. It captures only sparse actor rows (no terrain stack copies), then uses the existing cancellable worker/query lifetime. Results retain exact source names, explicit suffix levels where present, positions on all floors, respawn, recorded owner/radius and owner-based member counts. Spawn name filtering searches its actual XML members, never geometric overlaps. Enter in the search field reruns before the 10,000-row display limit. Double-click validates the current object, changes floor and selects that entity only.
-
-Regression added for case-insensitive actor search, overlap ownership, cross-floor NPC lookup and focus without terrain selection. No bulk editing or definition-level metadata inferred from missing source. Palette grouping/favorites, usage guards, multi-result editing and terrain lock remain unfinished.
-
-## Follow-up in progress
-
-Sparse XML spawn ownership is now recorded and included in undo snapshots; saved overlapping groups no longer select members by geometry alone. Spawn+creatures selection/move/clipboard uses original parents, with occupied destinations guarded and parent-only movement blocked if members would fall outside the radius. A native format regression covers save/reload and undo/redo parent preservation. These changes still require the new CI run; do not claim complete phase1 or install on the only map copy.
-
-Updater service had a second hardcoded upstream URL: now redirected to the fork and explicitly disabled for BBTKMapEditor, with isolated updater settings too. Normal selection keeps legacy overwrite behavior; typed entity clipboard carries its own safety flag.
-
-# BBTK Edition — implementation in progress
-
-Fork baseline: upstream73888cc,1.1.58. Branch feature/bbtk-editor. No upstream write, tag, main merge, original-map edit or existing-editor replacement.
-
-Current phase1 introduces typed selection (Normal/Terrain/Item/Monster/NPC/Spawn), area filtering, exact entity clipboard/cut/move behavior and regression checks. Spawn+creatures ownership, Lock Terrain, context operations, full search/manager/bulk editing and map-sync integration are NOT complete. Do not install this candidate over the existing editor.
-
-Settings use BBTK/BBTKMapEditor rather than Dewral/DewralMapEditor; release repository is the fork. Upstream main publication is guarded out on the fork. Windows artifact workflow only builds/tests/uploads candidates.
-
-Game pipeline has its own isolated worktree on feature/map-sync-pipeline. Original Source stays read-only; Editable World and generated test runtime must remain separate. Follow the owner's full attached specification; preservation of spawn sidecar ownership, unknown attributes, overlays/fingerprints/save1 and ambiguous diffs is mandatory before declaring Sync complete.
+## Whole-map actor search checkpoint (pending native CI)
+
+Search menu now has Find Pokémon / NPC / Spawn. It captures only sparse actor rows (no terrain stack copies), then uses the existing cancellable worker/query lifetime. Results retain exact source names, explicit suffix levels where present, positions on all floors, respawn, recorded owner/radius and owner-based member counts. Spawn name filtering searches its actual XML members, never geometric overlaps. Enter in the search field reruns before the 10,000-row display limit. Double-click validates the current object, changes floor and selects that entity only.
+
+Regression added for case-insensitive actor search, overlap ownership, cross-floor NPC lookup and focus without terrain selection. No bulk editing or definition-level metadata inferred from missing source. Palette grouping/favorites, usage guards, multi-result editing and terrain lock remain unfinished.
+
+## Follow-up in progress
+
+Sparse XML spawn ownership is now recorded and included in undo snapshots; saved overlapping groups no longer select members by geometry alone. Spawn+creatures selection/move/clipboard uses original parents, with occupied destinations guarded and parent-only movement blocked if members would fall outside the radius. A native format regression covers save/reload and undo/redo parent preservation. These changes still require the new CI run; do not claim complete phase1 or install on the only map copy.
+
+Updater service had a second hardcoded upstream URL: now redirected to the fork and explicitly disabled for BBTKMapEditor, with isolated updater settings too. Normal selection keeps legacy overwrite behavior; typed entity clipboard carries its own safety flag.
+
+# BBTK Edition — implementation in progress
+
+Fork baseline: upstream73888cc,1.1.58. Branch feature/bbtk-editor. No upstream write, tag, main merge, original-map edit or existing-editor replacement.
+
+Current phase1 introduces typed selection (Normal/Terrain/Item/Monster/NPC/Spawn), area filtering, exact entity clipboard/cut/move behavior and regression checks. Spawn+creatures ownership, Lock Terrain, context operations, full search/manager/bulk editing and map-sync integration are NOT complete. Do not install this candidate over the existing editor.
+
+Settings use BBTK/BBTKMapEditor rather than Dewral/DewralMapEditor; release repository is the fork. Upstream main publication is guarded out on the fork. Windows artifact workflow only builds/tests/uploads candidates.
+
+Game pipeline has its own isolated worktree on feature/map-sync-pipeline. Original Source stays read-only; Editable World and generated test runtime must remain separate. Follow the owner's full attached specification; preservation of spawn sidecar ownership, unknown attributes, overlays/fingerprints/save1 and ambiguous diffs is mandatory before declaring Sync complete.
