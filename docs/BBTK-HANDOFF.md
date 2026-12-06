@@ -1,3 +1,7 @@
+## Canary separation regression added (pending CI)
+
+Standalone NPC duplication on Canary creates an NPC sidecar area, never a monster spawn. It refuses a pre-existing NPC area and can coexist with an untouched monster center. Native fixture covers collision rejection, separate parent type and atomic undo/terrain survival. Classic BBTK keeps the shared spawn XML representation.
+
 ## Standalone typed actor paste safety (pending native CI)
 
 Typed actor paste previously recorded a self-parent key without creating that spawn, so Save could later attach it to an unrelated center at that coordinate. It now creates its own live radius1parent immediately, in the same undo group, and rejects an occupied unrelated center before any mutation. Group paste retains its copied parent/radius. Normal selection's legacy paste behavior is unchanged. Added regression covers blocked center, fresh owned parent, ground survival and one-step undo. New-brush overlap-parent choice and out-of-radius actor moves remain separate pending work.

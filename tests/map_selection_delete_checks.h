@@ -229,7 +229,7 @@ static bool testTypedActorSpriteHit(OtbReader &otb, DatReader &dat, SprReader &s
     creatures.loadForDir(QFileInfo(profile.path()).fileName());
     if (!creatures.saveCreature({},"Large",false,1,0,0,0,0,0)
         || !creatures.saveCreature({},"Large NPC",true,1,0,0,0,0,0)) return false;
-    OtbmReader map;
+    OtbmReader map, canary;
     if (!map.newMap(1024,1024,860,2,22)
         || !map.placeItem(99,99,7,1000,0,false,true)
         || !map.placeItem(100,100,7,1000,0,false,true)
@@ -281,5 +281,31 @@ static bool testTypedActorSpriteHit(OtbReader &otb, DatReader &dat, SprReader &s
         && map.tileAt(99,99,7)->items.size()==1 && map.tileAt(100,100,7)->items.size()==1,
         "Actor-picked group movement stole an overlapping spawn or terrain")) return false;
     view.undo();
-    return require(map.creatureSpawnOwnerAt(100,100,7)==owner(99,100,7),"Actor-picked group undo lost its parent");
+    if (!require(map.creatureSpawnOwnerAt(100,100,7)==owner(99,100,7),"Actor-picked group undo lost its parent")) return false;
+    if (!canary.newMap(1024,1024,1511,3,57,1)
+        || !canary.placeItem(100,100,7,1000,0,false,true)
+        || !canary.placeItem(104,100,7,1000,0,false,true)
+        || !canary.setCreatureAt(100,100,7,"Large NPC",60,true)
+        || !canary.setNpcSpawnAt(100,100,7,3)
+        || !canary.setNpcSpawnAt(103,100,7,2)
+        || !canary.setSpawnAt(104,100,7,2)) return false;
+    view.setOtbm(&canary); view.centerOnPosition(100,100,7); view.setSelectionTargetMode(4); clickHead();
+    view.copySelection(); view.startPasting();
+    const auto paste = [&](int x) {
+        const QPointF point((x+.5-view.renderOriginX())*32,(100.5-view.renderOriginY())*32);
+        QMouseEvent press(QEvent::MouseButtonPress,point,point,Qt::LeftButton,Qt::LeftButton,Qt::NoModifier);
+        view.mousePressEvent(&press);
+    };
+    paste(103);
+    if (!require(canary.npcSpawnRadiusAt(103,100,7)==2
+        && (!canary.tileAt(103,100,7) || canary.tileAt(103,100,7)->creature_name.isEmpty()),
+        "Canary actor paste overwrote an unrelated NPC area")) return false;
+    view.startPasting(); paste(104); view.cancelPasting();
+    if (!require(canary.tileAt(104,100,7)->creature_name==QStringLiteral("Large NPC")
+        && canary.tileAt(104,100,7)->spawn_radius==2 && canary.npcSpawnRadiusAt(104,100,7)==1,
+        "Canary NPC paste changed monster spawn instead of creating an NPC area")) return false;
+    view.undo();
+    return require(canary.tileAt(104,100,7)->creature_name.isEmpty()
+        && canary.tileAt(104,100,7)->spawn_radius==2 && canary.npcSpawnRadiusAt(104,100,7)==0
+        && canary.tileAt(104,100,7)->items.size()==1,"Canary NPC paste undo damaged separate spawn metadata or ground");
 }

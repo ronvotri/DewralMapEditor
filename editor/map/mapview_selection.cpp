@@ -956,6 +956,7 @@ void MapView::cancelPasting()
 void MapView::commitPasteAt(int px, int py)
 {
     if (!m_otbm || m_selectionController.clipboard().empty()) return;
+    const bool canaryMap = m_otbm->property("canaryFormat").toBool();
 
     for (const ClipTile &ct : m_selectionController.clipboard()) {
         const int targetZ = m_navigationController.floor() + ct.dz;
@@ -970,8 +971,13 @@ void MapView::commitPasteAt(int px, int py)
     for (const ClipTile &ct : m_selectionController.clipboard()) {
         const auto *target = m_otbm->tileAt(px + ct.dx, py + ct.dy, m_navigationController.floor() + ct.dz);
         const bool standaloneActor = ct.entityOnly && !ct.creature.isEmpty() && !ct.ownerInSelection && ct.spawnRadius == 0;
+        const bool standaloneNpc = standaloneActor && canaryMap && ct.npc;
+        if (standaloneNpc && m_otbm->npcSpawnRadiusAt(px+ct.dx,py+ct.dy,m_navigationController.floor()+ct.dz) > 0) {
+            emit operationWarning(QStringLiteral("Paste blocked: destination contains an unrelated NPC spawn area."));
+            return;
+        }
         if (ct.entityOnly && target && ((!ct.creature.isEmpty() && !target->creature_name.isEmpty())
-            || ((ct.spawnRadius > 0 || standaloneActor) && target->spawn_radius > 0))) {
+            || ((ct.spawnRadius > 0 || (standaloneActor && !standaloneNpc)) && target->spawn_radius > 0))) {
             emit operationWarning(QStringLiteral("Paste blocked: destination contains a creature or spawn."));
             return;
         }
@@ -999,10 +1005,15 @@ void MapView::commitPasteAt(int px, int py)
             if (standaloneActor) {
                 // The pasted actor has its own explicit live parent immediately,
                 // rather than acquiring a different overlapping owner on Save.
-                m_otbm->setSpawnAt(tx,ty,tz,1);
-                pastedSpawn = true;
+                if (canaryMap && ct.npc) {
+                    m_otbm->setNpcSpawnAt(tx,ty,tz,1);
+                    ++m_metadataOverlayVersion;
+                } else {
+                    m_otbm->setSpawnAt(tx,ty,tz,1);
+                    pastedSpawn = true;
+                }
             }
-            if (ct.spawnOwner || standaloneActor) {
+            if (!(canaryMap && ct.npc) && (ct.spawnOwner || standaloneActor)) {
                 const int ox = ct.ownerInSelection ? px+ct.ownerDx : tx;
                 const int oy = ct.ownerInSelection ? py+ct.ownerDy : ty;
                 const int oz = ct.ownerInSelection ? m_navigationController.floor()+ct.ownerDz : tz;
