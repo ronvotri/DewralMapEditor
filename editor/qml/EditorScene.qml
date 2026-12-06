@@ -118,9 +118,9 @@ DmeWindow {
         return tileMapGenLoader.status === Loader.Ready && tileMapGenLoader.item !== null;
     }
     function smokeBbtkMapSync() {
-        if (!mapSyncLoader.ensureLoaded() || !Backend.mapSync) return false;
-        mapSyncLoader.item.open();
-        return mapSyncLoader.item.visible && !Backend.mapSync.start("sync", {})
+        if (!Backend.mapSync || !menuBar.bbtkMapSyncAction.enabled) return false;
+        menuBar.bbtkMapSyncAction.trigger();
+        return mapSyncLoader.item !== null && mapSyncLoader.item.visible && !Backend.mapSync.start("sync", {})
             && !Backend.mapSync.saveEditableMap({}) && !Backend.mapSync.busy;
     }
     function smokeSearchResults() {

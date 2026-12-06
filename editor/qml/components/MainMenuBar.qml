@@ -27,6 +27,7 @@ DmeMenuBar {
     required property var waypointsDialog
     required property var creatureManagerDialog
     property var mapSyncDialog: null
+    readonly property alias bbtkMapSyncAction: hotkeyAction_bbtkMapSync
     property var weatherDialog
     property var animationPreviewDialog
     property var numberedZonesDialog
@@ -851,8 +852,10 @@ DmeMenuBar {
     DmeMenu {
         title: "BBTK"
         focus: false
-        DmeMenuItem {
+        Action {
+            id: hotkeyAction_bbtkMapSync
             text: "Sync Map..."
+            shortcut: "Ctrl+Shift+M"
             enabled: menuBar.mapSyncDialog !== null
             onTriggered: menuBar.mapSyncDialog.open()
         }

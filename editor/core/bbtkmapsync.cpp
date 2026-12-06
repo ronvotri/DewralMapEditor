@@ -39,6 +39,10 @@ BbtkMapSync::BbtkMapSync(DocumentManager *documents, QObject *parent)
         if (result.isEmpty()) { setStatus(QStringLiteral("BLOCKED: missing structured result.")); return; }
         m_report = result.value(QStringLiteral("report")).toString();
         emit reportChanged();
+        if (result.value(QStringLiteral("status")).toString() == QLatin1String("BLOCKED")) {
+            setStatus(QStringLiteral("BLOCKED: analysis found unsafe changes. Open the change report; runtime was not changed."));
+            return;
+        }
         setStatus(m_command == QLatin1String("backup") ? QStringLiteral("Backup complete.")
             : QStringLiteral("Analysis complete. Runtime/overlay/save checks are still pending."));
     });

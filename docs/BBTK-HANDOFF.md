@@ -1,3 +1,9 @@
+## Preflight report UI / menu action (native CI pending)
+
+The editor now displays BLOCKED when an analysis completes with unsafe findings, instead of a generic success label. Native process regression covers that result. BBTK Sync Map uses a real Action with Ctrl+Shift+M; native dialog smoke triggers that same menu action/lazy loader rather than opening the dialog directly. This is still distinct from manual GUI picking on the private map.
+
+Canary clipboard regression failed because the source selection was not certified after switching documents. It now selects and asserts the exact live NPC through the existing context selection API; all destination ownership/terrain/undo assertions remain, and the separate large-sprite pixel picking cases remain unchanged. Await native CI before declaring fixed.
+
 ## Typed actor movement outside parent (native CI pending)
 
 Typed Pokémon/NPC movement on classic BBTK maps now retains a valid recorded parent. Moving outside that parent creates an independent radius-one center in the same undo group; an unrelated existing destination center blocks the complete operation. Save no longer gets to guess a different overlapping parent. Canary NPC sidecar ownership is excluded from this classic path. Added native cases cover blocked destination, original terrain/parent survival, save/reload ownership and single undo. New-brush overlap choice remains pending.

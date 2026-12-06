@@ -62,6 +62,9 @@ int main(int argc,char **argv) {
     const auto values=QJsonDocument::fromJson(arguments.readAll()).array();
     if (!check(values.size()>5 && values[1].toString()=="analyze" && values[2].toString()=="--map"
         && values[3].toString()==editable,"Paths with spaces/ampersands were not passed as exact argv")) return 1;
+    if (!write(script,"import json\nprint(json.dumps({'status':'BLOCKED','runtimeWritten':False,'runtimeReady':False,'report':''}))\n")
+        || !check(service.start("analyze",configuration) && waitForJob(service)
+            && service.status().startsWith("BLOCKED:"),"A completed analysis with blockers was displayed as successful")) return 1;
     if (!map->addItem(11,10,7,1000)) return 1;
     if (!check(!service.start("analyze",configuration),"Unsaved map accepted")) return 1;
     if (!check(service.saveEditableMap(configuration),"Editable copy save rejected")) return 1;
