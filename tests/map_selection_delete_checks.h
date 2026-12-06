@@ -316,7 +316,13 @@ static bool testTypedActorSpriteHit(OtbReader &otb, DatReader &dat, SprReader &s
         || !canary.setNpcSpawnAt(100,100,7,3)
         || !canary.setNpcSpawnAt(103,100,7,2)
         || !canary.setSpawnAt(104,100,7,2)) return false;
-    view.setOtbm(&canary); view.centerOnPosition(100,100,7); view.setSelectionTargetMode(4); clickHead();
+    view.setOtbm(&canary); view.centerOnPosition(100,100,7); view.setSelectionTargetMode(4);
+    // This case checks clipboard/sidecar semantics after a document switch.
+    // Pixel-head picking is covered above; select the exact live NPC here so
+    // an asynchronous atlas rebuild cannot turn this into an empty clipboard.
+    if (!require(canary.property("canaryFormat").toBool() && view.setContextAt(100,100,7,0)
+        && view.selectContextEntity(4) && view.selectionCount()==1,
+        "Canary NPC fixture did not select its source actor")) return false;
     view.copySelection(); view.startPasting();
     const auto paste = [&](int x) {
         const QPointF point((x+.5-view.renderOriginX())*32,(100.5-view.renderOriginY())*32);
