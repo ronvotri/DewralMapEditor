@@ -70,5 +70,6 @@ Item {
     function smokeGenerationLibrary() { return prepareEditor(true) && editor.item.smokeGenerationLibrary(); }
     function smokeTileMapGen() { return prepareEditor(true) && editor.item.smokeTileMapGen(); }
     function smokeBbtkMapSync() { return prepareEditor(true) && editor.item.smokeBbtkMapSync(); }
+    function verifyBbtkMapSync() { return editor.item ? editor.item.verifyBbtkMapSync() : ({valid:false}); }
     function smokeSearchResults() { return prepareEditor(true) && editor.item.smokeSearchResults(); }
 }

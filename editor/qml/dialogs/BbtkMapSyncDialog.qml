@@ -15,6 +15,7 @@ DmeDialog {
     // than that loader parent, otherwise the real dialog collapses to zero.
     readonly property real viewportWidth: Overlay.overlay ? Overlay.overlay.width : 1024
     readonly property real viewportHeight: Overlay.overlay ? Overlay.overlay.height : 800
+    readonly property real renderedFormWidth: form.width
     width: Math.min(760, Math.max(1, viewportWidth - 24))
     height: Math.min(640, Math.max(1, viewportHeight - 24))
     readonly property var service: Backend.mapSync
@@ -53,6 +54,7 @@ DmeDialog {
     }
     contentItem: Flickable {
         clip: true
+        contentWidth: width
         contentHeight: form.implicitHeight
         boundsBehavior: Flickable.StopAtBounds
         ScrollBar.vertical: ScrollBar {}

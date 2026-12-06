@@ -119,12 +119,20 @@ DmeWindow {
     }
     function smokeBbtkMapSync() {
         if (!Backend.mapSync || !menuBar.bbtkMapSyncAction.enabled) return false;
+        app.started=true; root.editorPresented=true; root.opacity=1; root.show();
         menuBar.bbtkMapSyncAction.trigger();
         return mapSyncLoader.item !== null && mapSyncLoader.item.visible
-            && mapSyncLoader.item.width >= 500 && mapSyncLoader.item.height >= 300
-            && mapSyncLoader.item.contentItem.width > 400 && mapSyncLoader.item.contentItem.height > 200
             && !Backend.mapSync.start("sync", {})
             && !Backend.mapSync.saveEditableMap({}) && !Backend.mapSync.busy;
+    }
+    function verifyBbtkMapSync() {
+        const d=mapSyncLoader.item;
+        if (!d) return {valid:false, reason:"Dialog missing"};
+        return {valid:d.visible && d.width>=500 && d.height>=300
+                && d.contentItem.width>400 && d.contentItem.height>200 && d.renderedFormWidth>400,
+            visible:d.visible, width:d.width, height:d.height,
+            contentWidth:d.contentItem.width, contentHeight:d.contentItem.height,
+            formWidth:d.renderedFormWidth, viewportWidth:d.viewportWidth, viewportHeight:d.viewportHeight};
     }
     function smokeSearchResults() {
         const menu=workspace.mapContextMenu;

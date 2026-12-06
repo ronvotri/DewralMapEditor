@@ -292,10 +292,24 @@ int main(int argc, char *argv[])
             if(!QMetaObject::invokeMethod(engine.rootObjects().first(),"smokeWeatherRegions",
                 Q_RETURN_ARG(QVariant,ready),Q_ARG(QVariant,smokeState->filePath(QStringLiteral("weather-map.otbm")))) || !ready.toBool()) return 7;
         }
-        if (app.arguments().contains(QStringLiteral("--smoke-bbtk-map-sync"))) {
+        const bool mapSyncSmoke=app.arguments().contains(QStringLiteral("--smoke-bbtk-map-sync"));
+        if (mapSyncSmoke) {
             QVariant ready;
             if (!QMetaObject::invokeMethod(engine.rootObjects().first(), "smokeBbtkMapSync",
                                           Q_RETURN_ARG(QVariant, ready)) || !ready.toBool()) return 7;
+            // Geometry is meaningful after the window is shown and Qt has
+            // polished the popup; the lazy editor starts hidden in smoke mode.
+            QTimer::singleShot(500,&app,[root=engine.rootObjects().first(),&app] {
+                QVariant geometry;
+                const bool invoked=QMetaObject::invokeMethod(root,"verifyBbtkMapSync",Q_RETURN_ARG(QVariant,geometry));
+                const auto values=geometry.toMap();
+                std::fprintf(stderr,"BBTK_SYNC_GEOMETRY width=%.1f height=%.1f content=%.1fx%.1f form=%.1f valid=%d\n",
+                    values.value("width").toDouble(),values.value("height").toDouble(),
+                    values.value("contentWidth").toDouble(),values.value("contentHeight").toDouble(),
+                    values.value("formWidth").toDouble(),int(invoked && values.value("valid").toBool()));
+                std::fflush(stderr);
+                app.exit(invoked && values.value("valid").toBool() ? 0 : 7);
+            });
         }
         if (app.arguments().contains(QStringLiteral("--smoke-search-results"))) {
             QVariant ready;
@@ -403,7 +417,7 @@ int main(int argc, char *argv[])
                             });
                         });
                     },Qt::QueuedConnection);
-                } else if(!documentSmoke && !profilesSmoke && !shutdownSmoke) QObject::connect(quick,&QQuickWindow::frameSwapped,&app,&QCoreApplication::quit,Qt::QueuedConnection);
+                } else if(!documentSmoke && !profilesSmoke && !shutdownSmoke && !mapSyncSmoke) QObject::connect(quick,&QQuickWindow::frameSwapped,&app,&QCoreApplication::quit,Qt::QueuedConnection);
             }
         QTimer::singleShot(documentSmoke ? 60000 : 10000, &app, [] { QCoreApplication::exit(5); });
     }

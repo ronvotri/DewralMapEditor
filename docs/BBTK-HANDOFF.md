@@ -1,3 +1,9 @@
+## Visible-window geometry QA and actual drag/undo proof
+
+3497c13kept the stronger size assertions but CI exposed that the smoke editor still starts hidden. The test now shows the real window, invokes the actual menu Action, then verifies dialog/content/form dimensions after Qt layout on the event loop. It prints the measured geometry and avoids the generic first-frame quit until verification. No size assertion was removed. Flickable explicitly sets contentWidth to keep the form independent of a zero-sized lazy host.
+
+Actual GUIe0ac752on the private restored map copy: Pokémon Only, Go To1263,902,7, drag Pidgey40-45one tile right, Ctrl+S, then whole-map semantic diff: exactly1monster removed+1added; no tile/spawn/NPC/house changes. Ctrl+Zand Save again yields ZERO semantic changes over the complete map. Original map hashes remain unchanged. This demonstrates real drag/save/undo separately from native synthetic tests. Map Sync positive GUI flow remains pending the repaired geometry build.
+
 ## Baseline save guard (native CI pending)
 
 Save Map also refuses the exact configured baseline file when that file lives outside Original Source, e.g. a separately retained original OTBM. Native regression uses only temporary files and asserts rejection while dirty state remains. This is an additional service guard; ordinary editor Save/Save As still requires opening a separate editable copy. No user's original file was opened for writing to test the refusal.
