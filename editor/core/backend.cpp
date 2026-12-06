@@ -20,6 +20,9 @@ Backend::Backend(QObject *parent)
     Q_ASSERT(!s_instance);
     s_instance = this;
     m_clientLoader = new ClientLoadService(this);
+    m_creatureStore.setUsageProbe([this](const QString &name,bool isNpc) {
+        return m_docMgr.creatureUsageCount(name,isNpc);
+    });
     m_otbReader.setDatReader(&m_datReader);
     m_otbReader.setItemsXml(&m_itemsXml);
     m_tilesetStore.setItemSource(&m_otbReader);

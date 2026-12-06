@@ -262,7 +262,7 @@ DmeDialog {
                         onClicked: dialog.clearEditor()
                     }
                     DmeButton {
-                        text: "Delete"
+                        text: "Remove from palette"
                         width: 137
                         enabled: dialog.originalName.length > 0
                         variant: "danger"
@@ -270,8 +270,9 @@ DmeDialog {
                             const removed = Backend.creatureStore.removeCreature(
                                               dialog.originalName);
                             dialog.statusError = !removed;
-                            dialog.statusText = removed ? "Creature removed."
-                                                        : "Could not remove the creature.";
+                            dialog.statusText = removed ? "Palette definition removed; gameplay source files were not changed."
+                                                        : (Backend.creatureStore.errorString || "Could not remove the creature.");
+                            if (!removed) return;
                             dialog.clearEditor();
                             if (creatureList.count > 0)
                                 dialog.selectRow(0);

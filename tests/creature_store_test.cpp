@@ -96,6 +96,16 @@ int main(int argc, char **argv)
     filter.setTypeFilter(QStringLiteral("monster"));
     passed = passed && filter.rowCount() == 1;
 
+    reloaded.setUsageProbe([](const QString &,bool) { return 2; });
+    passed = passed && !reloaded.removeCreature(QStringLiteral("Item Monster"))
+        && reloaded.errorString().contains(QStringLiteral("used by 2"))
+        && !reloaded.saveCreature(QStringLiteral("Item Monster"),QStringLiteral("Renamed"),false,0,5710,0,0,0,0)
+        && reloaded.saveCreature(QStringLiteral("Item Monster"),QStringLiteral("Item Monster"),false,0,5710,1,2,3,4);
+    reloaded.setUsageProbe([](const QString &,bool) { return -1; });
+    passed = passed && !reloaded.removeCreature(QStringLiteral("Item Monster"));
+    reloaded.setUsageProbe([](const QString &,bool) { return 0; });
+    passed = passed && reloaded.removeCreature(QStringLiteral("Item Monster"));
+
     QDir(profileDirectory).removeRecursively();
     return passed ? EXIT_SUCCESS : EXIT_FAILURE;
 }

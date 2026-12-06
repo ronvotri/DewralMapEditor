@@ -433,6 +433,28 @@ Item {
                 }
             }
             DmeMenuItem {
+                text: "Duplicate Spawn"
+                visible: mapArea.ctx.singleTile && mapArea.ctx.spawnRadius > 0
+                height: visible ? implicitHeight : 0
+                onTriggered: {
+                    if (mapView.selectContextEntity(5)) { mapView.copySelection(); mapView.startPasting() }
+                }
+            }
+            DmeMenuItem {
+                text: "Duplicate Spawn + Pokémon"
+                visible: mapArea.ctx.singleTile && mapArea.ctx.spawnRadius > 0
+                height: visible ? implicitHeight : 0
+                onTriggered: {
+                    if (mapView.selectContextEntity(6)) { mapView.copySelection(); mapView.startPasting() }
+                }
+            }
+            DmeMenuItem {
+                text: "Delete Spawn + Pokémon"
+                visible: mapArea.ctx.singleTile && mapArea.ctx.spawnRadius > 0
+                height: visible ? implicitHeight : 0
+                onTriggered: { if (mapView.selectContextEntity(6)) mapView.deleteSelectedTop() }
+            }
+            DmeMenuItem {
                 text: "Delete Spawn Only"
                 visible: mapArea.ctx.singleTile && mapArea.ctx.spawnRadius > 0
                 height: visible ? implicitHeight : 0

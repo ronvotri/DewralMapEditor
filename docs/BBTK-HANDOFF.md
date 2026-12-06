@@ -1,3 +1,9 @@
+## Definition safety (pending native CI)
+
+Production CreatureStore probes all open DocumentManager maps before removing a definition or renaming/changing its NPC type. Used placements and alternative spawn choices block removal; loading maps block an absence claim. Same-name appearance edits remain possible. Manager says Remove from palette and reports that gameplay source files are unchanged. Store regression covers in-use/loading rejection and legitimate appearance edit/removal after zero use. This is an open-document guard, not a scan of unopened user maps or permission to delete gameplay definitions.
+
+Context menu also exposes duplicate Spawn / Spawn+Pokémon and delete group through the typed clipboard/ownership path. Bulk preview/confirmation and terrain lock are still pending.
+
 ## Whole-map actor search checkpoint (pending native CI)
 
 Search menu now has Find Pokémon / NPC / Spawn. It captures only sparse actor rows (no terrain stack copies), then uses the existing cancellable worker/query lifetime. Results retain exact source names, explicit suffix levels where present, positions on all floors, respawn, recorded owner/radius and owner-based member counts. Spawn name filtering searches its actual XML members, never geometric overlaps. Enter in the search field reruns before the 10,000-row display limit. Double-click validates the current object, changes floor and selects that entity only.

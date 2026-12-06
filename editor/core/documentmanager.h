@@ -43,6 +43,7 @@ public:
     QVariantList recoveries() const { return m_recoveries; }
     int recoveryCount() const { return static_cast<int>(m_recoveries.size()); }
     bool hasDirtyDocuments() const;
+    Q_INVOKABLE int creatureUsageCount(const QString &name, bool isNpc) const;
     QString currentDocumentId() const;
     QString currentProfileKey() const;
 

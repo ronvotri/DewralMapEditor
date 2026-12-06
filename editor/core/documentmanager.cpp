@@ -19,6 +19,24 @@
 
 #include <algorithm>
 
+int DocumentManager::creatureUsageCount(const QString &name, bool isNpc) const
+{
+    int count = 0;
+    for (const auto *doc : m_docs) {
+        // Loading results are published on the owner thread. Do not certify
+        // absence while a document is still being replaced by its worker.
+        if (doc->isLoading()) return -1;
+        for (const auto &tile : doc->tiles()) {
+            if (tile.creature_is_npc == isNpc
+                && QString(tile.creature_name).compare(name,Qt::CaseInsensitive) == 0) ++count;
+            if (!isNpc) for (const auto &choice : doc->monsterChoicesAt(tile.x,tile.y,tile.z))
+                if (choice.name.compare(name,Qt::CaseInsensitive) == 0
+                    && choice.name.compare(QString(tile.creature_name),Qt::CaseInsensitive) != 0) ++count;
+        }
+    }
+    return count;
+}
+
 DocumentManager::DocumentManager(QObject *parent)
     : QObject(parent)
 {

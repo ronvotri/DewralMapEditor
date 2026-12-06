@@ -202,6 +202,15 @@ bool CreatureStore::saveFile()
     return true;
 }
 
+bool CreatureStore::canRemoveDefinition(const CreatureType &value)
+{
+    const int count = m_usageProbe ? m_usageProbe(value.name,value.isNpc) : 0;
+    if (count == 0) return true;
+    setErrorString(count < 0 ? QStringLiteral("Wait for all open maps to finish loading before removing or renaming a definition.")
+        : QStringLiteral("%1 is used by %2 placement(s) in open maps. Remove or replace those placements first.").arg(value.name).arg(count));
+    return false;
+}
+
 bool CreatureStore::saveCreature(const QString &originalName,
                                  const QString &name, bool isNpc,
                                  int lookType, int lookItem,
@@ -218,6 +227,8 @@ bool CreatureStore::saveCreature(const QString &originalName,
         return false;
     }
 
+    if (original >= 0 && (cleanName != m_creatures[original].name || isNpc != m_creatures[original].isNpc)
+        && !canRemoveDefinition(m_creatures[original])) return false;
     const QVector<CreatureType> previous = m_creatures;
     beginResetModel();
     CreatureType value;
@@ -249,7 +260,7 @@ bool CreatureStore::saveCreature(const QString &originalName,
 bool CreatureStore::removeCreature(const QString &name)
 {
     const int row = rowForName(name);
-    if (row < 0) return false;
+    if (row < 0 || !canRemoveDefinition(m_creatures[row])) return false;
     const QVector<CreatureType> previous = m_creatures;
     beginResetModel();
     m_creatures.removeAt(row);
