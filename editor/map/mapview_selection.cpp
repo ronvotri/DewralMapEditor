@@ -969,8 +969,9 @@ void MapView::commitPasteAt(int px, int py)
 
     for (const ClipTile &ct : m_selectionController.clipboard()) {
         const auto *target = m_otbm->tileAt(px + ct.dx, py + ct.dy, m_navigationController.floor() + ct.dz);
+        const bool standaloneActor = ct.entityOnly && !ct.creature.isEmpty() && !ct.ownerInSelection && ct.spawnRadius == 0;
         if (ct.entityOnly && target && ((!ct.creature.isEmpty() && !target->creature_name.isEmpty())
-            || (ct.spawnRadius > 0 && target->spawn_radius > 0))) {
+            || ((ct.spawnRadius > 0 || standaloneActor) && target->spawn_radius > 0))) {
             emit operationWarning(QStringLiteral("Paste blocked: destination contains a creature or spawn."));
             return;
         }
@@ -994,7 +995,14 @@ void MapView::commitPasteAt(int px, int py)
         if (!ct.creature.isEmpty()) {
             m_otbm->setCreatureAt(tx, ty, tz, ct.creature, ct.spawntime, ct.npc, ct.direction);
             if (!ct.npc) m_otbm->setMonsterChoicesAt(tx,ty,tz,ct.monsterChoices);
-            if (ct.spawnOwner) {
+            const bool standaloneActor = ct.entityOnly && !ct.ownerInSelection && ct.spawnRadius == 0;
+            if (standaloneActor) {
+                // The pasted actor has its own explicit live parent immediately,
+                // rather than acquiring a different overlapping owner on Save.
+                m_otbm->setSpawnAt(tx,ty,tz,1);
+                pastedSpawn = true;
+            }
+            if (ct.spawnOwner || standaloneActor) {
                 const int ox = ct.ownerInSelection ? px+ct.ownerDx : tx;
                 const int oy = ct.ownerInSelection ? py+ct.ownerDy : ty;
                 const int oz = ct.ownerInSelection ? m_navigationController.floor()+ct.ownerDz : tz;

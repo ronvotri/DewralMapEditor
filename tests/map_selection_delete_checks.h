@@ -164,6 +164,27 @@ static bool testSelectionDelete(OtbReader &otb, DatReader &dat, SprReader &spr)
     if (!require(map.tileAt(100,100,7)->spawn_radius==4
         && map.tileAt(100,100,7)->creature_name==QStringLiteral("Rat")
         && map.creatureSpawnOwnerAt(100,100,7)==owner(100,100,7),"Group undo lost spawn membership")) return false;
+    if (!map.placeItem(103,100,7,1000,0,false,true) || !map.setSpawnAt(103,100,7,2)
+        || !map.placeItem(104,100,7,1000,0,false,true)) return false;
+    view.setSelectionTargetMode(3);
+    pointer(QEvent::MouseButtonPress,100,Qt::NoModifier);
+    pointer(QEvent::MouseButtonRelease,100,Qt::NoModifier);
+    view.copySelection(); view.startPasting();
+    pointer(QEvent::MouseButtonPress,103,Qt::NoModifier);
+    pointer(QEvent::MouseButtonRelease,103,Qt::NoModifier);
+    if (!require(map.tileAt(103,100,7)->creature_name.isEmpty() && map.tileAt(103,100,7)->spawn_radius==2,
+        "Standalone paste joined or changed an unrelated spawn center")) return false;
+    view.startPasting();
+    pointer(QEvent::MouseButtonPress,104,Qt::NoModifier);
+    pointer(QEvent::MouseButtonRelease,104,Qt::NoModifier);
+    if (!require(map.tileAt(104,100,7)->creature_name==QStringLiteral("Rat")
+        && map.tileAt(104,100,7)->spawn_radius==1
+        && map.creatureSpawnOwnerAt(104,100,7)==owner(104,100,7)
+        && map.tileAt(104,100,7)->items.size()==1,
+        "Standalone actor paste did not create a live owned parent without terrain mutation")) return false;
+    view.undo(); view.cancelPasting();
+    if (!require(map.tileAt(104,100,7)->creature_name.isEmpty() && map.tileAt(104,100,7)->spawn_radius==0
+        && map.tileAt(104,100,7)->items.size()==1,"Paste undo did not restore actor, spawn and ground atomically")) return false;
     const auto ratResults = view.findEntityLocations(QStringLiteral("pokemon"),QStringLiteral("rAt"));
     const auto ratRows = ratResults.value(QStringLiteral("results")).toList();
     if (!require(ratResults.value(QStringLiteral("total")).toInt()==1 && ratRows.size()==1

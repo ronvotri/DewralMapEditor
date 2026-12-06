@@ -1,3 +1,7 @@
+## Standalone typed actor paste safety (pending native CI)
+
+Typed actor paste previously recorded a self-parent key without creating that spawn, so Save could later attach it to an unrelated center at that coordinate. It now creates its own live radius1parent immediately, in the same undo group, and rejects an occupied unrelated center before any mutation. Group paste retains its copied parent/radius. Normal selection's legacy paste behavior is unchanged. Added regression covers blocked center, fresh owned parent, ground survival and one-step undo. New-brush overlap-parent choice and out-of-radius actor moves remain separate pending work.
+
 ## Actor sprite picking (pending native CI)
 
 Pokémon/NPC selection now checks actual nontransparent actor quads, including the head/body extending above/left of the storage tile, instead of falling through to the ground tile. Normal mode retains its old behavior. Group mode selects an explicit center first, or the clicked Pokémon's recorded XML parent; it never guesses from overlapping radii.
