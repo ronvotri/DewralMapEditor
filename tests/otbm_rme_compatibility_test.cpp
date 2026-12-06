@@ -115,6 +115,39 @@ bool testUnreadXml(const QTemporaryDir &dir)
     return true;
 }
 
+bool testDeclaredHouseMetadata(const QTemporaryDir &dir)
+{
+    const QString path = dir.filePath("house-preserve.otbm");
+    const QString xmlPath = dir.filePath("house-preserve.xml");
+    OtbmReader seed;
+    CHECK(seed.newMap(1024,1024,854,2,22));
+    CHECK(seed.setMapProperties("House preservation",1024,1024,{},"house-preserve.xml"));
+    const int first = seed.addHouse(1), second = seed.addHouse(1);
+    CHECK(first == 1 && second == 2);
+    CHECK(seed.placeItem(100,100,7,1000,0,false,true) && seed.setHouseTileAt(100,100,7,1));
+    CHECK(seed.placeItem(102,100,7,1000,0,false,true) && seed.setHouseTileAt(102,100,7,2));
+    CHECK(seed.saveFile(path));
+    CHECK(put(xmlPath,"<houses custom=\"root-kept\"><house houseid=\"1\" name=\"First\" size=\"98\" custom=\"house-kept\"/><house houseid=\"2\" name=\"Second\" size=\"77\"/></houses>"));
+    OtbmReader worker, map;
+    CHECK(worker.loadFileDetached(path,{}) && map.adoptLoadedState(worker));
+    CHECK(map.saveFile(path));
+    CHECK(get(xmlPath).contains("size=\"98\"") && get(xmlPath).contains("size=\"77\""));
+    CHECK(get(xmlPath).contains("custom=\"root-kept\"") && get(xmlPath).contains("custom=\"house-kept\""));
+    map.setHouseName(1,"Renamed");
+    CHECK(map.saveFile(path) && get(xmlPath).contains("size=\"98\"") && get(xmlPath).contains("size=\"77\""));
+    CHECK(map.setHouseTileAt(101,100,7,1));
+    CHECK(map.saveFile(path) && get(xmlPath).contains("size=\"2\"") && get(xmlPath).contains("size=\"77\""));
+    CHECK(map.undo() && map.saveFile(path) && get(xmlPath).contains("size=\"98\""));
+    const auto snapshot = map.createRecoverySnapshot();
+    const QString recovery = dir.filePath("house-recovery.otbm");
+    CHECK(OtbmReader::writeRecoverySnapshot(snapshot,recovery).isEmpty());
+    OtbmReader restored;
+    CHECK(restored.loadFile(recovery) && restored.houses().size() == 2);
+    CHECK(restored.houses()[0].size == 98
+        && restored.houses()[0].extraAttributes.value("custom") == "house-kept");
+    return true;
+}
+
 QByteArray itemNode(quint16 id, const QByteArray &attributes = {})
 {
     QByteArray data; u16(data, id); return node(6, data + attributes);
@@ -224,7 +257,7 @@ int main(int argc, char **argv)
     QCoreApplication application(argc, argv);
     QTemporaryDir dir;
     if (!dir.isValid() || !testImport(dir) || !testSpawns(dir) || !testUnreadXml(dir)
-        || !testFluids(dir) || !testText(dir) || !testAttributeMap(dir)) return 1;
+        || !testFluids(dir) || !testText(dir) || !testAttributeMap(dir) || !testDeclaredHouseMetadata(dir)) return 1;
     qInfo() << "RME compatibility checks passed";
     return 0;
 }

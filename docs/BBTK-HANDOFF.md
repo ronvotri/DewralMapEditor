@@ -1,3 +1,9 @@
+## Real-map Save regression found (fix pending native CI)
+
+Actual GUI Ctrl+S on a disposable copy of the1,153,893-tile map preserved the exact OTBM bytes and all2159spawn parents/3097monsters/83NPCs. XML spawn formatting changed only. Semantic diff correctly found71house size changes, e.g.98→172, despite no house edits. Do NOT normalize away this difference.
+
+Fix preserves a declared classic-map size while that house's membership count is unchanged; metadata edits no longer trigger global size recalculation. An edited house recalculates without changing its neighbors. Extra house/root attributes now survive save, adoption and recovery snapshots. Added native regression covers no-op save, rename, geometry change/undo, unknown attrs and recovery. Canary geometry rules remain on their existing path. Needs full CI and repeat real-map save before certification.
+
 ## Definition safety (pending native CI)
 
 Production CreatureStore probes all open DocumentManager maps before removing a definition or renaming/changing its NPC type. Used placements and alternative spawn choices block removal; loading maps block an absence claim. Same-name appearance edits remain possible. Manager says Remove from palette and reports that gameplay source files are unchanged. Store regression covers in-use/loading rejection and legitimate appearance edit/removal after zero use. This is an open-document guard, not a scan of unopened user maps or permission to delete gameplay definitions.

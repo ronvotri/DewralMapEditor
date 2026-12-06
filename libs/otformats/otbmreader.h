@@ -301,6 +301,8 @@ struct OtbmHouse {
     int clientId = 0;
     int beds = -1;
     int size = -1; // "size" as read; -1 = count house tiles on save
+    int sourceTileCount = -1; // membership count when declared size was read
+    QMap<QString, QString> extraAttributes;
 };
 
 // Canary sidecars: monsters and NPCs live in separate files, zones have their
@@ -705,6 +707,7 @@ private:
     std::vector<OtbmTown> m_towns;
     std::vector<OtbmWaypoint> m_waypoints;
     std::vector<OtbmHouse> m_houses;
+    QMap<QString, QString> m_houseRootAttributes;
 
     uint32_t m_otbmVersion = 0;
     uint16_t m_width = 0;

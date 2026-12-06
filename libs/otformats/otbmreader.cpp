@@ -527,6 +527,7 @@ void OtbmReader::reset()
     m_descriptionOriginal.clear();
     m_spawnFileOriginal.clear();
     m_houseFileOriginal.clear();
+    m_houseRootAttributes.clear();
     m_spawnFile.clear();
     m_houseFile.clear();
     m_canary = OtbmCanarySidecars{};
@@ -798,6 +799,7 @@ bool OtbmReader::adoptLoadedState(OtbmReader &source)
     swap(m_descriptionOriginal, source.m_descriptionOriginal);
     swap(m_spawnFileOriginal, source.m_spawnFileOriginal);
     swap(m_houseFileOriginal, source.m_houseFileOriginal);
+    swap(m_houseRootAttributes, source.m_houseRootAttributes);
     swap(m_spawnFile, source.m_spawnFile);
     swap(m_houseFile, source.m_houseFile);
     swap(m_canary, source.m_canary);
@@ -1876,6 +1878,19 @@ bool OtbmReader::loadHousesXml(const QString &mapPath)
     if (!xml.readNextStartElement() || xml.name() != QLatin1String("houses"))
         return fail(QStringLiteral("Invalid root element in houses.xml"));
 
+    QMap<QString, QString> rootAttributes;
+    for (const auto &attribute : xml.attributes())
+        rootAttributes.insert(attribute.qualifiedName().toString(),attribute.value().toString());
+    for (const auto &declaration : xml.namespaceDeclarations())
+        rootAttributes.insert(declaration.prefix().isEmpty() ? QStringLiteral("xmlns")
+            : QStringLiteral("xmlns:") + declaration.prefix().toString(),declaration.namespaceUri().toString());
+    QHash<uint32_t,int> sourceSizes;
+    for (const auto &tile : m_tiles)
+        if (tile.is_house && tile.house_id) ++sourceSizes[tile.house_id];
+    const QSet<QString> knownAttributes = {QStringLiteral("name"),QStringLiteral("houseid"),
+        QStringLiteral("rent"),QStringLiteral("townid"),QStringLiteral("entryx"),QStringLiteral("entryy"),
+        QStringLiteral("entryz"),QStringLiteral("guildhall"),QStringLiteral("clientid"),
+        QStringLiteral("beds"),QStringLiteral("size")};
     QSet<uint32_t> houseIds;
     std::vector<OtbmHouse> houses;
     while (xml.readNextStartElement()) {
@@ -1907,6 +1922,13 @@ bool OtbmReader::loadHousesXml(const QString &mapPath)
             return fail(QStringLiteral("Duplicate house identifier: %1").arg(h.id));
         houseIds.insert(h.id);
         h.name = attributes.value(QLatin1String("name")).toString();
+        h.sourceTileCount = sourceSizes.value(h.id);
+        for (const auto &attribute : attributes)
+            if (!knownAttributes.contains(attribute.qualifiedName().toString()))
+                h.extraAttributes.insert(attribute.qualifiedName().toString(),attribute.value().toString());
+        for (const auto &declaration : xml.namespaceDeclarations())
+            h.extraAttributes.insert(declaration.prefix().isEmpty() ? QStringLiteral("xmlns")
+                : QStringLiteral("xmlns:") + declaration.prefix().toString(),declaration.namespaceUri().toString());
         houses.push_back(std::move(h));
 
         if (xml.readNextStartElement())
@@ -1917,6 +1939,7 @@ bool OtbmReader::loadHousesXml(const QString &mapPath)
         return fail(QStringLiteral("Corrupt house XML: %1").arg(xml.errorString()));
 
     m_houses = std::move(houses);
+    m_houseRootAttributes = std::move(rootAttributes);
     m_housesXmlLoaded = true;
     return true;
 }
@@ -1943,9 +1966,10 @@ bool OtbmReader::buildHousesXml(const QString &mapPath, QString &targetPath,
     if (m_houseFile.isEmpty())
         m_houseFile = QFileInfo(mapPath).completeBaseName() + QStringLiteral("-house.xml");
 
-    QHash<uint32_t, int> sizes;
+    QHash<uint32_t, int> sizes, rawSizes;
     for (const OtbmTile &t : m_tiles) {
         if (!t.is_house || t.house_id == 0) continue;
+        ++rawSizes[t.house_id];
         bool wall = false, table = false;
         for (const auto &item : t.items) {
             wall = wall || m_itemTypes.walls.test(item.server_id);
@@ -1968,8 +1992,12 @@ bool OtbmReader::buildHousesXml(const QString &mapPath, QString &targetPath,
     xml.setAutoFormattingIndent(-1);
     xml.writeStartDocument();
     xml.writeStartElement(QStringLiteral("houses"));
+    for (auto it = m_houseRootAttributes.cbegin(); it != m_houseRootAttributes.cend(); ++it)
+        xml.writeAttribute(it.key(),it.value());
     for (const OtbmHouse &h : m_houses) {
         xml.writeStartElement(QStringLiteral("house"));
+        for (auto it = h.extraAttributes.cbegin(); it != h.extraAttributes.cend(); ++it)
+            xml.writeAttribute(it.key(),it.value());
         xml.writeAttribute(QStringLiteral("name"), h.name);
         xml.writeAttribute(QStringLiteral("houseid"), QString::number(h.id));
         xml.writeAttribute(QStringLiteral("entryx"), QString::number(h.entryX));
@@ -1980,7 +2008,13 @@ bool OtbmReader::buildHousesXml(const QString &mapPath, QString &targetPath,
         xml.writeAttribute(QStringLiteral("townid"), QString::number(h.townId));
         // Use Canary brush geometry when available; standalone readers retain
         // the source value until item classifications have been supplied.
-        const int size = isCanaryFormat() && !m_itemTypes.houseGeometryKnown && h.size >= 0
+        // A declared classic-map size can intentionally differ from raw tile
+        // count. A plain save or metadata edit must not silently rewrite it.
+        // Recalculate only a house whose membership count actually changed.
+        const bool retainClassicSize = !isCanaryFormat() && h.size >= 0
+            && h.sourceTileCount == rawSizes.value(h.id,0);
+        const int size = retainClassicSize
+            || (isCanaryFormat() && !m_itemTypes.houseGeometryKnown && h.size >= 0)
             ? h.size : sizes.value(h.id, 0);
         xml.writeAttribute(QStringLiteral("size"), QString::number(size));
         if (h.clientId > 0) xml.writeAttribute(QStringLiteral("clientid"), QString::number(h.clientId));
@@ -3967,6 +4001,7 @@ struct OtbmReader::RecoverySnapshot {
     decltype(OtbmReader::m_descriptionOriginal) descriptionOriginal;
     decltype(OtbmReader::m_spawnFileOriginal) spawnFileOriginal;
     decltype(OtbmReader::m_houseFileOriginal) houseFileOriginal;
+    decltype(OtbmReader::m_houseRootAttributes) houseRootAttributes;
     decltype(OtbmReader::m_canary) canary;
     decltype(OtbmReader::m_spawnsXmlLoaded) spawnsXmlLoaded;
     decltype(OtbmReader::m_housesXmlLoaded) housesXmlLoaded;
@@ -4006,6 +4041,7 @@ std::shared_ptr<OtbmReader::RecoverySnapshot> OtbmReader::createRecoverySnapshot
     snapshot->descriptionOriginal = m_descriptionOriginal;
     snapshot->spawnFileOriginal = m_spawnFileOriginal;
     snapshot->houseFileOriginal = m_houseFileOriginal;
+    snapshot->houseRootAttributes = m_houseRootAttributes;
     snapshot->canary = m_canary;
     snapshot->spawnsXmlLoaded = m_spawnsXmlLoaded;
     snapshot->housesXmlLoaded = m_housesXmlLoaded;
@@ -4038,6 +4074,7 @@ QString OtbmReader::writeRecoverySnapshot(std::shared_ptr<RecoverySnapshot> snap
     writer.m_descriptionOriginal = std::move(snapshot->descriptionOriginal);
     writer.m_spawnFileOriginal = std::move(snapshot->spawnFileOriginal);
     writer.m_houseFileOriginal = std::move(snapshot->houseFileOriginal);
+    writer.m_houseRootAttributes = std::move(snapshot->houseRootAttributes);
     writer.m_canary = std::move(snapshot->canary);
     writer.m_spawnsXmlLoaded = std::move(snapshot->spawnsXmlLoaded);
     writer.m_housesXmlLoaded = std::move(snapshot->housesXmlLoaded);
