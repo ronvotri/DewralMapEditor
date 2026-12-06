@@ -746,6 +746,7 @@ QVariantList MapView::visibleZoneLabels() const
         if (labels.size() < 64) labels.append(QVariantMap{{"x", (x + .5 - ox) * ts}, {"y", (y + .5 - oy) * ts}, {"name",name}, {"color",color}, {"flags",flags}, {"worldX",x + .5}, {"worldY",y + .5}, {"zoneIds",zoneIds}});
     };
     // Numbered areas share the document's cached geometry, independent of flags.
+    QMap<quint64, QVector<int>> numberedLabels;
     if (showIds) for (const auto &value : m_otbm->zoneIds()) {
         const int id=value.toInt();
         for (const auto &entry : m_otbm->zoneAreas(id)) {
@@ -753,8 +754,20 @@ QVariantList MapView::visibleZoneLabels() const
             if (area.value("floor").toInt()!=m_navigationController.floor()) continue;
             const int x=area.value("x").toInt(), y=area.value("y").toInt();
             if (x<x0 || x>x1 || y<y0 || y>y1) continue;
-            addLabel(x,y,QStringLiteral("Zone %1").arg(id),numberedZoneColor(id).name(),0,QString::number(id));
+            numberedLabels[key(x,y)].append(id);
         }
+    }
+    // Different zones may use the same label anchor. Combine only their text,
+    // never their geometry or stored membership, so IDs remain readable.
+    for (auto it = numberedLabels.cbegin(); it != numberedLabels.cend(); ++it) {
+        auto ids = it.value();
+        std::sort(ids.begin(), ids.end());
+        ids.erase(std::unique(ids.begin(), ids.end()), ids.end());
+        QStringList names;
+        for (int id : ids) names.append(QString::number(id));
+        addLabel(int(it.key() >> 32), int(uint32_t(it.key())),
+                 QStringLiteral("Zone ") + names.join(QStringLiteral(", ")),
+                 numberedZoneColor(ids.front()).name(), 0, names.join(QLatin1Char(',')));
     }
     if (!showFlags) return labels;
     // Deterministic iteration prevents label flicker when chunk hash order changes.
