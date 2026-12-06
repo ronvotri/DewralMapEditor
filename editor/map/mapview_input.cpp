@@ -81,6 +81,22 @@ void MapView::setSelectionTargetMode(int mode)
     emit selectionOptionsChanged();
 }
 
+bool MapView::selectContextEntity(int mode)
+{
+    if (mode < 3 || mode > 5 || !m_otbm) return false;
+    setSelectionTargetMode(mode);
+    const SelectionHit hit = filteredTileSelection(m_itemController.contextX(), m_itemController.contextY(), m_navigationController.floor());
+    if (!hit.hit) return false;
+    clearSelection();
+    const quint64 key = selKey(hit.tile.x(), hit.tile.y(), m_navigationController.floor());
+    m_selectionController.selected().insert(key);
+    m_selectionController.entities.insert(key, hit.entity);
+    m_selectionController.wholeStack() = false;
+    notifySelectionChanged();
+    emit contentUpdated(); update();
+    return true;
+}
+
 MapView::SelectionHit MapView::filteredTileSelection(int x, int y, int z) const
 {
     const QPoint point(x, y);

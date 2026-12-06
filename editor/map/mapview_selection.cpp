@@ -367,6 +367,23 @@ void MapView::transformSelection(int dx, int dy, int dz, int quarterTurns)
             || targetZ < 0 || targetZ > 15) return;
     }
 
+    // Preflight the whole operation before touching any source. Never overwrite
+    // an unrelated creature/spawn; selected-source swaps remain valid.
+    for (const Snap &s : snap) {
+        const auto *target = m_otbm->tileAt(s.nx, s.ny, s.z + dz);
+        if (!target) continue;
+        const auto selectedSource = [&](bool creature) {
+            return std::any_of(snap.begin(), snap.end(), [&](const Snap &other) {
+                return other.x == s.nx && other.y == s.ny && other.z == s.z + dz
+                    && (creature ? !other.creature.isEmpty() : other.spawnRadius > 0);
+            });
+        };
+        if ((!s.creature.isEmpty() && !target->creature_name.isEmpty() && !selectedSource(true))
+            || (s.spawnRadius > 0 && target->spawn_radius > 0 && !selectedSource(false))) {
+            emit operationWarning(QStringLiteral("Move blocked: destination contains an unselected creature or spawn."));
+            return;
+        }
+    }
     QSet<quint64> newSel;
     if (quarterTurns != 0) {
         const QRect bounds(QPoint(minX, minY), QPoint(maxX, maxY));
@@ -889,9 +906,19 @@ void MapView::commitPasteAt(int px, int py)
 
     for (const ClipTile &ct : m_selectionController.clipboard()) {
         const int targetZ = m_navigationController.floor() + ct.dz;
-        if (targetZ < 0 || targetZ > 15) {
+        if (targetZ < 0 || targetZ > 15 || px + ct.dx < 0 || px + ct.dx > 65535
+            || py + ct.dy < 0 || py + ct.dy > 65535) {
             emit operationWarning(QStringLiteral(
                 "Cannot paste: the multi-floor selection would extend outside floors 0-15."));
+            return;
+        }
+    }
+
+    for (const ClipTile &ct : m_selectionController.clipboard()) {
+        const auto *target = m_otbm->tileAt(px + ct.dx, py + ct.dy, m_navigationController.floor() + ct.dz);
+        if (target && ((!ct.creature.isEmpty() && !target->creature_name.isEmpty())
+            || (ct.spawnRadius > 0 && target->spawn_radius > 0))) {
+            emit operationWarning(QStringLiteral("Paste blocked: destination contains a creature or spawn."));
             return;
         }
     }

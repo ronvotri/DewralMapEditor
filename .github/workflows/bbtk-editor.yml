@@ -29,6 +29,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
       - name: Selection and format regressions
         run: ctest --test-dir build/bbtk -C Release -R "^(map_creature_refresh|map_rubber_band|otbm_rme_compatibility|otbm_editing_storage|dme_startup)$" --output-on-failure
+      - name: Print test diagnostics
+        if: failure()
+        shell: pwsh
+        run: Get-Content build/bbtk/Testing/Temporary/LastTest.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:

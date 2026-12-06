@@ -412,6 +412,7 @@ public:
 
     int selectionTargetMode() const { return m_selectionController.targetMode; }
     void setSelectionTargetMode(int mode);
+    Q_INVOKABLE bool selectContextEntity(int mode);
     bool pixelPerfectSelection() const { return m_selectionController.pixelPerfect; }
     void setPixelPerfectSelection(bool value) {
         if (m_selectionController.pixelPerfect == value) return;

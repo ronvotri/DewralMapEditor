@@ -397,6 +397,42 @@ Item {
                 onTriggered: mapView.switchContextDoor()
             }
             DmeMenuItem {
+                text: mapArea.ctx.creatureIsNpc ? "Move NPC" : "Move Pokémon"
+                visible: mapArea.ctx.singleTile && mapArea.ctx.creatureName !== ""
+                height: visible ? implicitHeight : 0
+                onTriggered: mapView.selectContextEntity(mapArea.ctx.creatureIsNpc ? 4 : 3)
+            }
+            DmeMenuItem {
+                text: "Move Spawn"
+                visible: mapArea.ctx.singleTile && mapArea.ctx.spawnRadius > 0
+                height: visible ? implicitHeight : 0
+                onTriggered: mapView.selectContextEntity(5)
+            }
+            DmeMenuItem {
+                text: mapArea.ctx.creatureIsNpc ? "Duplicate NPC" : "Duplicate Pokémon"
+                visible: mapArea.ctx.singleTile && mapArea.ctx.creatureName !== ""
+                height: visible ? implicitHeight : 0
+                onTriggered: {
+                    if (mapView.selectContextEntity(mapArea.ctx.creatureIsNpc ? 4 : 3)) {
+                        mapView.copySelection(); mapView.startPasting()
+                    }
+                }
+            }
+            DmeMenuItem {
+                text: mapArea.ctx.creatureIsNpc ? "Delete NPC Only" : "Delete Pokémon Only"
+                visible: mapArea.ctx.singleTile && mapArea.ctx.creatureName !== ""
+                height: visible ? implicitHeight : 0
+                onTriggered: {
+                    if (mapView.selectContextEntity(mapArea.ctx.creatureIsNpc ? 4 : 3)) mapView.deleteSelectedTop()
+                }
+            }
+            DmeMenuItem {
+                text: "Delete Spawn Only"
+                visible: mapArea.ctx.singleTile && mapArea.ctx.spawnRadius > 0
+                height: visible ? implicitHeight : 0
+                onTriggered: { if (mapView.selectContextEntity(5)) mapView.deleteSelectedTop() }
+            }
+            DmeMenuItem {
                 text: "Select Creature Brush"
                 visible: mapArea.ctx.singleTile && mapArea.ctx.creatureName !== ""
                 height: visible ? implicitHeight : 0
