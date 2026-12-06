@@ -152,6 +152,12 @@ bool BbtkMapSync::saveEditableMap(const QVariantMap &configuration)
     if (!QDir::isAbsolutePath(relative) && relative != QLatin1String("..") && !relative.startsWith(QStringLiteral("../"))) {
         setStatus(QStringLiteral("Original Source is read-only. Open a separate editable map copy.")); return false;
     }
+    const QString baselineText = localPath(configuration.value(QStringLiteral("baseline")));
+    const QString baseline = baselineText.isEmpty() ? QString() : QFileInfo(baselineText).canonicalFilePath();
+    if (!baseline.isEmpty() && file == baseline) {
+        setStatus(QStringLiteral("The baseline map is read-only, even outside Original Source. Open a separate editable copy."));
+        return false;
+    }
     if (!map->saveFile(map->filePath())) { setStatus(map->errorString()); return false; }
     setStatus(QStringLiteral("Editable map saved. No Sync/Build/Deploy was started."));
     return true;

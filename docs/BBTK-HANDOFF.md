@@ -1,3 +1,7 @@
+## Baseline save guard (native CI pending)
+
+Save Map also refuses the exact configured baseline file when that file lives outside Original Source, e.g. a separately retained original OTBM. Native regression uses only temporary files and asserts rejection while dirty state remains. This is an additional service guard; ordinary editor Save/Save As still requires opening a separate editable copy. No user's original file was opened for writing to test the refusal.
+
 ## Real GUI Map Sync sizing regression (fix pending CI)
 
 Nativee0ac752passed all11CTest suites, but actual GUI Ctrl+Shift+M exposed a zero-size dialog: BbtkMapSyncDialog used its LazyToolHost parent (0x0) for width/height. It now sizes against the window Overlay and clamps to the viewport. Native smoke now asserts meaningful dialog AND content dimensions in addition to visibility/menu wiring. No assertion was relaxed. The private map was not saved during discovery; only a disposable restored copy was opened. Await repeat actual GUI Save/Analyze after this build before calling the flow verified.

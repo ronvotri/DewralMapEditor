@@ -67,6 +67,10 @@ int main(int argc,char **argv) {
             && service.status().startsWith("BLOCKED:"),"A completed analysis with blockers was displayed as successful")) return 1;
     if (!map->addItem(11,10,7,1000)) return 1;
     if (!check(!service.start("analyze",configuration),"Unsaved map accepted")) return 1;
+    QVariantMap protectedBaseline=configuration;
+    protectedBaseline.insert("baseline",editable);
+    if (!check(!service.saveEditableMap(protectedBaseline) && map->isDirty(),
+        "Configured baseline outside Original Source was overwritten")) return 1;
     if (!check(service.saveEditableMap(configuration),"Editable copy save rejected")) return 1;
     const QString originalMap=QDir(source).filePath("data/world/poke.otbm");
     if (!map->saveFile(originalMap)) return 1; // Test fixture only, not a user source.
