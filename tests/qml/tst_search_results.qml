@@ -25,6 +25,13 @@ Item {
             queryBusy = true;
             return true;
         }
+        function startEntitySearch(type, name) {
+            if (queryBusy) return false;
+            searches = searches.concat([{type: type, name: name}]);
+            queryBusy = true;
+            return true;
+        }
+        function focusEntityAt(x,y,z,type) { destination = [x,y,z,type]; return true; }
         function cancelMapQuery() { ++cancellations; }
         function centerOnPosition(x, y, z) { destination = [x, y, z]; }
         function finish(response) { queryBusy = false; itemSearchFinished(response); }
@@ -100,6 +107,24 @@ Item {
             panel.openSearch("unique", false);
         }
         function cleanup() { panel.close(); controller.finish({cancelled: true}); }
+
+        function test_entityEnterSearchesBeforeResultLimitAndFocusesFloor() {
+            controller.finish({results:[],total:0});
+            panel.openSearch("pokemon",false);
+            controller.finish({results:[],total:12000,truncated:true});
+            const filter = locate("searchResultsFilter");
+            verify(filter.placeholderText.indexOf("Enter") >= 0);
+            filter.text = "Voltorb";
+            filter.accepted();
+            compare(controller.searches[controller.searches.length-1].type,"pokemon");
+            compare(controller.searches[controller.searches.length-1].name,"Voltorb");
+            controller.finish({results:[{entityType:"pokemon",name:"Voltorb 40-50",x:100,y:200,z:12,
+                respawn:120,radius:4,hasOwner:true,ownerX:99,ownerY:200,ownerZ:12}],total:1});
+            tryCompare(panel,"visibleRowCount",1);
+            locate("searchResultsList").currentIndex=0;
+            panel.goToSelected();
+            compare(controller.destination,[100,200,12,"pokemon"]);
+        }
 
         function test_copyQuest_data() {
             return ["fluent-dark", "tibia-ui"]

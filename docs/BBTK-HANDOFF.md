@@ -1,3 +1,9 @@
+## Real-map search and house save QA
+
+6e979b3 was downloaded/hash-verified into its own directory, configured with a local copy of the existing creature definitions and tested in the real GUI. All3097Pokémon search results appear with sprites/levels/respawn/owner coordinates. Ctrl+S on a fresh copy now produces ZERO semantic changes across1153893tiles/2159groups/3097monsters/83NPCs/71houses/9towns. Original map and existing editor remain untouched.
+
+GUI QA caught the actor filter still displaying the old item placeholder and missing Enter dispatch (UTF-8-sensitive replacement had not applied). Fixed explicitly; new QML regression verifies backend name filtering happens before the10000row cap and selecting a result focuses its exact floor/entity. Existing search_results_qml suite is now explicitly built/run in BBTK CI, alongside native/sidebar/dialog/subprocess tests. No assertions removed.
+
 ## Explicit Map Sync menu (pending native CI)
 
 BBTK → Sync Map is a lazy QML tool backed by BbtkMapSync/QProcess with exact argv (no shell). Configuration is kept in the isolated editor settings. Save Map rejects Original Source; Backup and Analyze require a saved, non-loading editable copy. Analyze calls the game branch CLI: backup the exact XML references, inventory baseline/frozen copy, semantic diff and local report. Open Report accepts only a JSON file inside the analysis run. No automatic file watcher, runtime Sync, Build, deployment or runtime rollback is enabled.

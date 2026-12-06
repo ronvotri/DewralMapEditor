@@ -418,7 +418,9 @@ FocusScope {
         }
         DmeTextField {
             id: filter; objectName: "searchResultsFilter"
-            width: parent.width; placeholderText: "Filter name, item ID, AID or UID…"
+            width: parent.width
+            placeholderText: panel.entitySearch ? "Name / level variant (Enter searches all)…" : "Filter name, item ID, AID or UID…"
+            onAccepted: { if (panel.entitySearch) panel.runSearch(); }
             onTextChanged: { questMenu.close(); questExport.close(); panel.rebuildRows(); }
         }
         Row {
