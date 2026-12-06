@@ -74,16 +74,17 @@ QVector<QPoint> rasterLine(const QPoint &from, const QPoint &to)
 
 void MapView::setSelectionTargetMode(int mode)
 {
-    if (mode < 0 || mode > 5 || m_selectionController.targetMode == mode) return;
+    if (mode < 0 || mode > 6 || m_selectionController.targetMode == mode) return;
     clearSelection();
     m_selectionController.targetMode = mode;
     setSelectionMode(true);
+    setCursor(mode == 0 ? Qt::ArrowCursor : Qt::PointingHandCursor);
     emit selectionOptionsChanged();
 }
 
 bool MapView::selectContextEntity(int mode)
 {
-    if (mode < 3 || mode > 5 || !m_otbm) return false;
+    if (mode < 3 || mode > 6 || !m_otbm) return false;
     setSelectionTargetMode(mode);
     const SelectionHit hit = filteredTileSelection(m_itemController.contextX(), m_itemController.contextY(), m_navigationController.floor());
     if (!hit.hit) return false;
@@ -115,10 +116,44 @@ MapView::SelectionHit MapView::filteredTileSelection(int x, int y, int z) const
             return {point, -2, true};
         break;
     case 5:
+    case 6:
         if (tile->spawn_radius > 0) return {point, -3, true};
         break;
     }
     return {point};
+}
+
+void MapView::expandSpawnSelection()
+{
+    if (!m_otbm) return;
+    QSet<quint64> centers;
+    const auto original = m_selectionController.selected();
+    for (quint64 key : original) {
+        const int entity = m_selectionController.entity(key);
+        const auto *tile = m_otbm->tileAt(selX(key),selY(key),selZ(key));
+        if ((entity == -3 || entity == -4) && tile && tile->spawn_radius > 0) centers.insert(key);
+        else m_selectionController.selected().remove(key);
+    }
+    m_selectionController.entities.clear();
+    m_selectionController.wholeStack() = false;
+    for (quint64 center : centers) {
+        m_selectionController.selected().insert(center);
+        m_selectionController.entities.insert(center, -3);
+    }
+    // Stored XML ownership, never a geometric radius query: overlaps cannot
+    // steal another spawn's creatures. Unowned new actors need explicit binding.
+    for (quint64 center : centers) {
+        const quint64 owner = (quint64(selZ(center)) << 48)
+            | (quint64(selY(center)) << 24) | quint64(selX(center));
+        for (quint64 position : m_otbm->creatureSpawnMembers(owner + 1)) {
+            const int x = int(position & 0xffffff), y = int((position >> 24) & 0xffffff), z = int(position >> 48);
+            const auto *tile = m_otbm->tileAt(x,y,z);
+            if (!tile || tile->creature_name.isEmpty()) continue;
+            const quint64 key = selKey(x,y,z);
+            m_selectionController.selected().insert(key);
+            m_selectionController.entities.insert(key, centers.contains(key) ? -4 : -2);
+        }
+    }
 }
 
 MapView::SelectionHit MapView::pickSelection(const QPointF &position) const

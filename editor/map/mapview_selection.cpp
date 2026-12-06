@@ -42,6 +42,10 @@ void MapView::deleteSelectedTop()
                     removedHere = true;
                     invalidateSpawnIndex();
                 }
+            } else if (m_selectionController.entity(key) == -4) {
+                removedHere = m_otbm->clearCreatureAt(x,y,z);
+                removedHere = m_otbm->clearSpawnAt(x,y,z) || removedHere;
+                invalidateSpawnIndex();
             } else if (m_selectionController.entity(key) >= 0) {
                 removedHere = m_otbm->removeItemAt(x, y, z, m_selectionController.entity(key));
             } else if (m_selectionController.entity(key) == -2) {
@@ -87,6 +91,16 @@ void MapView::copySelection()
         const OtbmTile *t = m_otbm->tileAt(x, y, z);
         if (!t) continue;
         ClipTile ct;
+        ct.entityOnly = selectionTargetMode() != 0;
+        ct.spawnOwner = m_otbm->creatureSpawnOwnerAt(x,y,z);
+        if (ct.spawnOwner) {
+            const quint64 owner = ct.spawnOwner - 1;
+            const int ox = int(owner & 0xffffff), oy = int((owner >> 24) & 0xffffff), oz = int(owner >> 48);
+            const quint64 ownerKey = selKey(ox,oy,oz);
+            ct.ownerInSelection = m_selectionController.selected().contains(ownerKey)
+                && (m_selectionController.wholeStack() || m_selectionController.entity(ownerKey) == -3 || m_selectionController.entity(ownerKey) == -4);
+            ct.ownerDx = ox - minX; ct.ownerDy = oy - minY; ct.ownerDz = oz - m_navigationController.floor();
+        }
         ct.dx = x - minX;
         ct.dy = y - minY;
 
@@ -105,9 +119,14 @@ void MapView::copySelection()
         } else if (m_selectionController.entity(key) >= 0) {
             const int index = m_selectionController.entity(key);
             if (size_t(index) < t->items.size()) ct.items.push_back(t->items[size_t(index)]);
-        } else if (m_selectionController.entity(key) == -3) {
+        } else if (m_selectionController.entity(key) == -3 || m_selectionController.entity(key) == -4) {
             ct.spawnRadius = t->spawn_radius;
-            ct.npcRadius = selectionTargetMode() == 5 ? 0 : m_otbm->npcSpawnRadiusAt(t->x,t->y,t->z);
+            ct.npcRadius = 0;
+            if (m_selectionController.entity(key) == -4) {
+                ct.creature = t->creature_name; ct.spawntime = t->creature_spawntime;
+                ct.npc = t->creature_is_npc; ct.direction = t->creature_direction;
+                ct.monsterChoices = m_otbm->monsterChoicesAt(x,y,z);
+            }
         } else if (!t->creature_name.isEmpty() && m_selectionController.entity(key) != -3) {
             ct.creature = t->creature_name;
             ct.monsterChoices = m_otbm->monsterChoicesAt(t->x,t->y,t->z);
@@ -260,6 +279,11 @@ void MapView::cutSelection()
 
             const int entity = m_selectionController.entity(key);
             if (entity >= 0) { removedHere = m_otbm->removeItemAt(x, y, z, entity); any |= removedHere; }
+            else if (entity == -4) {
+                removedHere = m_otbm->clearCreatureAt(x,y,z);
+                removedHere = m_otbm->clearSpawnAt(x,y,z) || removedHere;
+                any |= removedHere; invalidateSpawnIndex();
+            }
             else if (entity == -3) {
                 removedHere = m_otbm->clearSpawnAt(x, y, z); any |= removedHere;
                 if (removedHere) invalidateSpawnIndex();
@@ -305,6 +329,7 @@ void MapView::transformSelection(int dx, int dy, int dz, int quarterTurns)
         QString creature; int spawntime = 60; bool npc = false; uint8_t direction = 0;
         int spawnRadius = 0;
         int npcRadius = 0;
+        quint64 spawnOwner = 0;
         QVector<OtbmSpawnAlternative> monsterChoices;
         int entity = -1;
         int targetEntity = -1;
@@ -317,6 +342,7 @@ void MapView::transformSelection(int dx, int dy, int dz, int quarterTurns)
         if (!t) continue;
         Snap s; s.x = x; s.y = y; s.z = z;
         s.entity = m_selectionController.wholeStack() ? -1 : m_selectionController.entity(key);
+        s.spawnOwner = m_otbm->creatureSpawnOwnerAt(x,y,z);
         s.nx = x + dx; s.ny = y + dy;
         if (quarterTurns != 0) {
             const QPoint target = rotatedSelectionPosition(QPoint(x, y),
@@ -336,9 +362,14 @@ void MapView::transformSelection(int dx, int dy, int dz, int quarterTurns)
             if (m_selectionController.wholeStack()) s.zoneIds = t->zone_ids;
         } else if (s.entity >= 0) {
             if (size_t(s.entity) < t->items.size()) s.items.push_back(t->items[size_t(s.entity)]);
-        } else if (s.entity == -3) {
+        } else if (s.entity == -3 || s.entity == -4) {
             s.spawnRadius = t->spawn_radius;
-            s.npcRadius = selectionTargetMode() == 5 ? 0 : m_otbm->npcSpawnRadiusAt(t->x,t->y,t->z);
+            s.npcRadius = 0;
+            if (s.entity == -4) {
+                s.creature = t->creature_name; s.spawntime = t->creature_spawntime;
+                s.npc = t->creature_is_npc; s.direction = static_cast<uint8_t>((t->creature_direction + quarterTurns + 4) % 4);
+                s.monsterChoices = m_otbm->monsterChoicesAt(x,y,z);
+            }
         } else if (!t->creature_name.isEmpty()) {
 
             s.creature = t->creature_name;
@@ -378,8 +409,8 @@ void MapView::transformSelection(int dx, int dy, int dz, int quarterTurns)
                     && (creature ? !other.creature.isEmpty() : other.spawnRadius > 0);
             });
         };
-        if ((!s.creature.isEmpty() && !target->creature_name.isEmpty() && !selectedSource(true))
-            || (s.spawnRadius > 0 && target->spawn_radius > 0 && !selectedSource(false))) {
+        if (selectionTargetMode() != 0 && ((!s.creature.isEmpty() && !target->creature_name.isEmpty() && !selectedSource(true))
+            || (s.spawnRadius > 0 && target->spawn_radius > 0 && !selectedSource(false)))) {
             emit operationWarning(QStringLiteral("Move blocked: destination contains an unselected creature or spawn."));
             return;
         }
@@ -394,6 +425,24 @@ void MapView::transformSelection(int dx, int dy, int dz, int quarterTurns)
         }
     }
 
+    const auto ownerKey = [](int x,int y,int z) {
+        return ((quint64(z) << 48) | (quint64(y) << 24) | quint64(x)) + 1;
+    };
+    QHash<quint64,quint64> movedOwners;
+    struct OwnerUpdate { int x,y,z; quint64 owner; };
+    std::vector<OwnerUpdate> stationaryOwners;
+    for (const Snap &s : snap) if (s.spawnRadius > 0) {
+        movedOwners.insert(ownerKey(s.x,s.y,s.z), ownerKey(s.nx,s.ny,s.z+dz));
+        for (quint64 member : m_otbm->creatureSpawnMembers(ownerKey(s.x,s.y,s.z))) {
+            const int mx = int(member & 0xffffff), my = int((member >> 24) & 0xffffff), mz = int(member >> 48);
+            const bool movingMember = std::any_of(snap.begin(),snap.end(),[&](const Snap &v){return v.x==mx && v.y==my && v.z==mz && !v.creature.isEmpty();});
+            if (!movingMember) stationaryOwners.push_back({mx,my,mz,ownerKey(s.nx,s.ny,s.z+dz)});
+            if (!movingMember && (mz != s.z+dz || std::abs(mx-s.nx)>s.spawnRadius || std::abs(my-s.ny)>s.spawnRadius)) {
+                emit operationWarning(QStringLiteral("Move Spawn would leave members outside its radius. Use Move Spawn + Pokémon or resize first."));
+                return;
+            }
+        }
+    }
     beginEditBatch();
     const bool savedBulk = m_brushController.bulkEdit();
     const bool savedFx = m_placeEffect;
@@ -443,6 +492,7 @@ void MapView::transformSelection(int dx, int dy, int dz, int quarterTurns)
         if (!s.creature.isEmpty()) {
             m_otbm->setCreatureAt(nx, ny, nz, s.creature, s.spawntime, s.npc, s.direction);
             if (!s.npc) m_otbm->setMonsterChoicesAt(nx,ny,nz,s.monsterChoices);
+            if (s.spawnOwner) m_otbm->setCreatureSpawnOwnerAt(nx,ny,nz,movedOwners.value(s.spawnOwner,s.spawnOwner));
             onTileEdited(nx, ny, nz);
         }
         if (!s.zoneIds.empty() && m_otbm->setTileZoneIds(nx, ny, nz, s.zoneIds)) onTileEdited(nx, ny, nz);
@@ -454,6 +504,9 @@ void MapView::transformSelection(int dx, int dy, int dz, int quarterTurns)
         newSel.insert(selKey(nx, ny, nz));
     }
     if (movedSpawn) invalidateSpawnIndex();
+
+    for (const auto &member : stationaryOwners)
+        m_otbm->setCreatureSpawnOwnerAt(member.x,member.y,member.z,member.owner);
 
     if (quarterTurns != 0 && m_brushController.store()) {
         auto *store = m_brushController.store();
@@ -916,7 +969,7 @@ void MapView::commitPasteAt(int px, int py)
 
     for (const ClipTile &ct : m_selectionController.clipboard()) {
         const auto *target = m_otbm->tileAt(px + ct.dx, py + ct.dy, m_navigationController.floor() + ct.dz);
-        if (target && ((!ct.creature.isEmpty() && !target->creature_name.isEmpty())
+        if (ct.entityOnly && target && ((!ct.creature.isEmpty() && !target->creature_name.isEmpty())
             || (ct.spawnRadius > 0 && target->spawn_radius > 0))) {
             emit operationWarning(QStringLiteral("Paste blocked: destination contains a creature or spawn."));
             return;
@@ -941,6 +994,12 @@ void MapView::commitPasteAt(int px, int py)
         if (!ct.creature.isEmpty()) {
             m_otbm->setCreatureAt(tx, ty, tz, ct.creature, ct.spawntime, ct.npc, ct.direction);
             if (!ct.npc) m_otbm->setMonsterChoicesAt(tx,ty,tz,ct.monsterChoices);
+            if (ct.spawnOwner) {
+                const int ox = ct.ownerInSelection ? px+ct.ownerDx : tx;
+                const int oy = ct.ownerInSelection ? py+ct.ownerDy : ty;
+                const int oz = ct.ownerInSelection ? m_navigationController.floor()+ct.ownerDz : tz;
+                m_otbm->setCreatureSpawnOwnerAt(tx,ty,tz,((quint64(oz)<<48)|(quint64(oy)<<24)|quint64(ox))+1);
+            }
             onTileEdited(tx, ty, tz);
         }
         if (!ct.zoneIds.empty() && m_otbm->setTileZoneIds(tx, ty, tz, ct.zoneIds)) onTileEdited(tx, ty, tz);

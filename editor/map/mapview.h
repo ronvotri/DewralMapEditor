@@ -929,7 +929,9 @@ private:
     SelectionHit pickSelection(const QPointF &position) const;
     SelectionHit filteredTileSelection(int x, int y, int z) const;
     void refreshSelectionTint();
+    void expandSpawnSelection();
     void notifySelectionChanged() {
+        if (selectionTargetMode() == 6) expandSpawnSelection();
         if (m_selectionController.wholeStack()) m_selectionController.entities.clear();
         else {
             auto &entities = m_selectionController.entities;

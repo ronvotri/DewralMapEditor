@@ -17,6 +17,10 @@ struct MapClipboardTile {
     int dz = 0;
     std::vector<OtbmMapItem> items;
     QString creature;
+    bool entityOnly = false;
+    quint64 spawnOwner = 0;
+    bool ownerInSelection = false;
+    int ownerDx = 0, ownerDy = 0, ownerDz = 0;
     int spawntime = 60;
     bool npc = false;
     uint8_t direction = 0;

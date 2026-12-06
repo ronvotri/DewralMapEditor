@@ -1,3 +1,9 @@
+## Follow-up in progress
+
+Sparse XML spawn ownership is now recorded and included in undo snapshots; saved overlapping groups no longer select members by geometry alone. Spawn+creatures selection/move/clipboard uses original parents, with occupied destinations guarded and parent-only movement blocked if members would fall outside the radius. A native format regression covers save/reload and undo/redo parent preservation. These changes still require the new CI run; do not claim complete phase1 or install on the only map copy.
+
+Updater service had a second hardcoded upstream URL: now redirected to the fork and explicitly disabled for BBTKMapEditor, with isolated updater settings too. Normal selection keeps legacy overwrite behavior; typed entity clipboard carries its own safety flag.
+
 # BBTK Edition — implementation in progress
 
 Fork baseline: upstream73888cc,1.1.58. Branch feature/bbtk-editor. No upstream write, tag, main merge, original-map edit or existing-editor replacement.

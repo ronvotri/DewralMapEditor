@@ -556,7 +556,7 @@ int main(int argc, char *argv[])
 
     const QStringList arguments = application.arguments().mid(1);
     const QSettings settings(QSettings::NativeFormat, QSettings::UserScope,
-                             QStringLiteral("Dewral"), QStringLiteral("DewralMapEditor"));
+                             QStringLiteral("BBTK"), QStringLiteral("BBTKMapEditor"));
     const QString theme = updaterTheme(
         argumentValue(arguments, QStringLiteral("--theme")),
         qEnvironmentVariable("DME_UI_STYLE_OVERRIDE"),

@@ -1605,7 +1605,7 @@ bool OtbmReader::loadSpawnsXml(const QString &mapPath)
     }
 
     struct ParsedSpawn { int x, y, z, radius; };
-    struct ParsedCreature { int x, y, z, spawnTime, direction; QString name; bool npc; };
+    struct ParsedCreature { int x, y, z, spawnTime, direction; QString name; bool npc; quint64 owner; };
     std::vector<ParsedSpawn> spawns;
     std::vector<ParsedCreature> creatures;
     QHash<quint64, int> spawnByPosition;
@@ -1690,12 +1690,13 @@ bool OtbmReader::loadSpawnsXml(const QString &mapPath)
             const auto existingCreature = creatureByPosition.constFind(creatureKey);
             if (existingCreature != creatureByPosition.constEnd()) {
                 const ParsedCreature &old = creatures[static_cast<size_t>(existingCreature.value())];
+                if (old.owner != spawnKey + 1) return fail(QStringLiteral("Creature belongs to multiple spawn centers; refusing ambiguous ownership"));
                 if (!(isCanaryFormat() && !isNpc && !old.npc)
                     && (old.name != name || old.spawnTime != spawnTime || old.npc != isNpc || old.direction != direction))
                     return fail(QStringLiteral("Conflicting monster/NPC entries on one tile"));
             } else {
                 creatureByPosition.insert(creatureKey, static_cast<int>(creatures.size()));
-                creatures.push_back({creatureXi, creatureYi, cz, spawnTime, direction, name, isNpc});
+                creatures.push_back({creatureXi, creatureYi, cz, spawnTime, direction, name, isNpc, spawnKey + 1});
             }
 
             if (xml.readNextStartElement())
@@ -1714,6 +1715,7 @@ bool OtbmReader::loadSpawnsXml(const QString &mapPath)
     for (const ParsedCreature &creature : creatures) {
         OtbmTile *tile = getOrCreateTileRaw(creature.x, creature.y, creature.z);
         if (!tile) return false;
+        m_canary.creatureSpawnOwners[posKey3d(creature.x,creature.y,creature.z)] = creature.owner;
         tile->creature_name = creature.name;
         tile->creature_spawntime = creature.spawnTime;
         tile->creature_is_npc = creature.npc;
@@ -1778,12 +1780,14 @@ bool OtbmReader::buildSpawnsXml(const QString &mapPath, QString &targetPath,
         xml.writeAttribute(QStringLiteral("centerz"), QString::number(z));
         xml.writeAttribute(QStringLiteral("radius"), QString::number(radius));
     };
-    const auto emitCreature = [&](const OtbmTile &tile, const OtbmTile &center) {
+    const auto emitCreature = [&](const OtbmTile &tile, const OtbmTile &center, bool orphan = false) {
         if (tile.creature_name.isEmpty() || (canary && tile.creature_is_npc) || tile.z != center.z
             || std::abs(int(tile.x) - center.x) > center.spawn_radius
             || std::abs(int(tile.y) - center.y) > center.spawn_radius) return;
         const quint64 key = posKey3d(tile.x, tile.y, tile.z);
         if (emittedCreatures.contains(key)) return;
+        const quint64 owner = m_canary.creatureSpawnOwners.value(key);
+        if (!orphan && owner && owner != posKey3d(center.x,center.y,center.z) + 1) return;
         xml.writeStartElement(tile.creature_is_npc ? QStringLiteral("npc")
                                                   : QStringLiteral("monster"));
         xml.writeAttribute(QStringLiteral("name"), tile.creature_name);
@@ -1837,7 +1841,7 @@ bool OtbmReader::buildSpawnsXml(const QString &mapPath, QString &targetPath,
         center.x = creature->x; center.y = creature->y; center.z = creature->z;
         center.spawn_radius = 1;
         startSpawn(center.x, center.y, center.z, center.spawn_radius);
-        emitCreature(*creature, center);
+        emitCreature(*creature, center, true);
         xml.writeEndElement();
     }
 
@@ -2405,6 +2409,24 @@ bool OtbmReader::setNpcSpawnAt(int x,int y,int z,int radius)
     return true;
 }
 
+bool OtbmReader::setCreatureSpawnOwnerAt(int x, int y, int z, quint64 owner)
+{
+    const auto *tile = tileAt(x,y,z);
+    if (!tile || tile->creature_name.isEmpty()) return false;
+    if (owner) {
+        const quint64 center = owner - 1;
+        if (!validPosition(int(center & 0xffffff), int((center >> 24) & 0xffffff), int(center >> 48))) return false;
+    }
+    const quint64 key = posKey3d(x,y,z);
+    if (m_canary.creatureSpawnOwners.value(key) == owner) return true;
+    recordTile(x,y,z);
+    if (owner) m_canary.creatureSpawnOwners[key] = owner;
+    else m_canary.creatureSpawnOwners.remove(key);
+    m_spawnsModified = true;
+    if (!m_undoGrouping) emit mapChanged();
+    return true;
+}
+
 bool OtbmReader::setSpawnAt(int x, int y, int z, int radius)
 {
     if (radius <= 0) return clearSpawnAt(x, y, z);
@@ -2461,6 +2483,7 @@ bool OtbmReader::clearCreatureAt(int x, int y, int z)
     if (t.creature_name.isEmpty()) return false;
     recordTile(x, y, z);
     m_canary.monsterChoices.remove(posKey3d(x,y,z));
+    m_canary.creatureSpawnOwners.remove(posKey3d(x,y,z));
     t.creature_name.clear();
     t.creature_direction = 0;
     m_spawnsModified = true;
@@ -3115,6 +3138,7 @@ void OtbmReader::recordTile(int x, int y, int z)
         snap.npcRadius = m_canary.npcSpawnRadius.value(posKey3d(t.x,t.y,t.z));
         snap.creature_name = t.creature_name;
         snap.creature_spawntime = t.creature_spawntime;
+        snap.creatureSpawnOwner = m_canary.creatureSpawnOwners.value(posKey3d(t.x,t.y,t.z));
         snap.creature_is_npc = t.creature_is_npc;
         snap.creature_direction = t.creature_direction;
         snap.is_house = t.is_house;
@@ -3241,6 +3265,7 @@ OtbmReader::TileSnapshot OtbmReader::currentSnapshot(int x, int y, int z) const
         snap.npcRadius = m_canary.npcSpawnRadius.value(posKey3d(t.x,t.y,t.z));
         snap.creature_name = t.creature_name;
         snap.creature_spawntime = t.creature_spawntime;
+        snap.creatureSpawnOwner = m_canary.creatureSpawnOwners.value(posKey3d(t.x,t.y,t.z));
         snap.creature_is_npc = t.creature_is_npc;
         snap.creature_direction = t.creature_direction;
         snap.is_house = t.is_house;
@@ -3297,7 +3322,8 @@ void OtbmReader::restoreSnapshots(const std::vector<TileSnapshot> &snapshots)
             || tile.creature_name != snap.creature_name
             || tile.creature_spawntime != snap.creature_spawntime
             || tile.creature_is_npc != snap.creature_is_npc
-            || tile.creature_direction != snap.creature_direction) {
+            || tile.creature_direction != snap.creature_direction
+            || creatureSpawnOwnerAt(tile.x,tile.y,tile.z) != snap.creatureSpawnOwner) {
             m_spawnsModified = true;
         }
         if (m_housesXmlLoaded
@@ -3310,6 +3336,8 @@ void OtbmReader::restoreSnapshots(const std::vector<TileSnapshot> &snapshots)
         tile.zone_ids = snap.zone_ids;
         tile.spawn_radius = snap.spawn_radius;
         const auto spawnKey = posKey3d(snap.x,snap.y,snap.z);
+        if (snap.creatureSpawnOwner) m_canary.creatureSpawnOwners[spawnKey] = snap.creatureSpawnOwner;
+        else m_canary.creatureSpawnOwners.remove(spawnKey);
         if (snap.monsterChoices.isEmpty()) m_canary.monsterChoices.remove(spawnKey);
         else m_canary.monsterChoices[spawnKey] = snap.monsterChoices;
         if (snap.npcRadius <= 0) m_canary.npcSpawnRadius.remove(spawnKey);
@@ -3327,6 +3355,7 @@ void OtbmReader::restoreSnapshots(const std::vector<TileSnapshot> &snapshots)
         const quint64 key = posKey3d(snap.x, snap.y, snap.z);
         if (!snap.existed) {
             m_canary.monsterChoices.remove(key);
+            m_canary.creatureSpawnOwners.remove(key);
             m_canary.npcSpawnRadius.remove(key);
         }
         const auto current = m_posIndex.constFind(key);
@@ -3358,6 +3387,8 @@ void OtbmReader::restoreSnapshots(const std::vector<TileSnapshot> &snapshots)
         tile.items = snap.items;
         tile.spawn_radius = snap.spawn_radius;
         const auto spawnKey = posKey3d(snap.x,snap.y,snap.z);
+        if (snap.creatureSpawnOwner) m_canary.creatureSpawnOwners[spawnKey] = snap.creatureSpawnOwner;
+        else m_canary.creatureSpawnOwners.remove(spawnKey);
         if (snap.monsterChoices.isEmpty()) m_canary.monsterChoices.remove(spawnKey);
         else m_canary.monsterChoices[spawnKey] = snap.monsterChoices;
         if (snap.npcRadius <= 0) m_canary.npcSpawnRadius.remove(spawnKey);

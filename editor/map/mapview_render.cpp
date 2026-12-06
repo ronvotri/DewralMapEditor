@@ -94,7 +94,8 @@ quint32 MapView::renderCollectChunkInstances(int z, quint64 key, bool groundOnly
 
         const float sel = ((m_selectionController.wholeStack()
                            || (m_selectionController.entity(selKey(q.tileX, q.tileY, z)) != -1
-                               ? q.itemIndex == m_selectionController.entity(selKey(q.tileX, q.tileY, z))
+                               ? (q.itemIndex == m_selectionController.entity(selKey(q.tileX, q.tileY, z))
+                                  || (m_selectionController.entity(selKey(q.tileX, q.tileY, z)) == -4 && q.itemIndex == -2))
                                : q.topItem))
                            && m_selectionController.selected().contains(selKey(q.tileX, q.tileY, z))) ? 1.0f : 0.0f;
         out.push_back(static_cast<float>(q.worldX));
@@ -1333,7 +1334,7 @@ void MapView::renderCollectGhostInstances(std::vector<float> &out)
         if (!m_selectionController.wholeStack() && entity != -1) {
             appendItemQuads(&previewTile, quads);
             quads.erase(std::remove_if(quads.begin(), quads.end(),
-                [entity](const QuadRef &q) { return q.itemIndex != entity; }), quads.end());
+                [entity](const QuadRef &q) { return q.itemIndex != entity && !(entity == -4 && q.itemIndex == -2); }), quads.end());
         } else appendTopItemQuads(&previewTile, quads);
         for (const QuadRef &q : quads) {
             const QRect &slot = atlasSlots[static_cast<size_t>(q.atlasSlot)];

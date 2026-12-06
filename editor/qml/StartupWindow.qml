@@ -131,7 +131,7 @@ Window {
     maximumHeight: loadingMap ? 190 : nativeDashboard ? 16777215 : 600
     x: Screen.width / 2 - width / 2
     y: Screen.height / 2 - height / 2
-    title: "Dewral Map Editor"
+    title: "Dewral Map Editor — BBTK Edition"
 
     flags: Qt.FramelessWindowHint | Qt.Window
     color: "transparent"
@@ -232,7 +232,7 @@ Window {
                     Column {
                         spacing: 4
                         Text {
-                            text: "Dewral Map Editor"
+                            text: "Dewral Map Editor — BBTK Edition"
                             color: (Colors.c("heading"))
                             font.family: (Colors.family())
                             font.pixelSize: 20

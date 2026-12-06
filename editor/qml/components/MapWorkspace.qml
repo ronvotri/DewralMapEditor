@@ -33,7 +33,7 @@ Item {
         anchors.left: parent.left
         anchors.margins: 8
         width: 210
-        model: ["Normal Selection", "Terrain Only", "Item Only", "Pokémon Only", "NPC Only", "Spawn Only"]
+        model: ["Normal Selection", "Terrain Only", "Item Only", "Pokémon Only", "NPC Only", "Spawn Only", "Spawn + Pokémon"]
         currentIndex: mapView.selectionTargetMode
         onActivated: mapView.selectionTargetMode = currentIndex
         ToolTip.visible: hovered
@@ -401,6 +401,12 @@ Item {
                 visible: mapArea.ctx.singleTile && mapArea.ctx.creatureName !== ""
                 height: visible ? implicitHeight : 0
                 onTriggered: mapView.selectContextEntity(mapArea.ctx.creatureIsNpc ? 4 : 3)
+            }
+            DmeMenuItem {
+                text: "Move Spawn + Pokémon"
+                visible: mapArea.ctx.singleTile && mapArea.ctx.spawnRadius > 0
+                height: visible ? implicitHeight : 0
+                onTriggered: mapView.selectContextEntity(6)
             }
             DmeMenuItem {
                 text: "Move Spawn"

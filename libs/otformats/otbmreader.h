@@ -314,6 +314,7 @@ struct OtbmSpawnAlternative {
 
 struct OtbmCanarySidecars {
     QHash<quint64, QVector<OtbmSpawnAlternative>> monsterChoices;
+    QHash<quint64, quint64> creatureSpawnOwners; // sparse creature position -> original center key + 1
     QString npcFile;
     QByteArray npcFileOriginal;
     QString zoneFile;
@@ -506,6 +507,15 @@ public:
 
     bool setSpawnAt(int x, int y, int z, int radius);
     bool setCreatureAt(int x, int y, int z, const QString &name, int spawntime, bool isNpc, int direction = -1);
+    quint64 creatureSpawnOwnerAt(int x, int y, int z) const { return m_canary.creatureSpawnOwners.value(posKey3d(x,y,z)); }
+    bool setCreatureSpawnOwnerAt(int x, int y, int z, quint64 owner);
+    QVector<quint64> creatureSpawnMembers(quint64 owner) const {
+        QVector<quint64> result;
+        if (!owner) return result;
+        for (auto it = m_canary.creatureSpawnOwners.cbegin(); it != m_canary.creatureSpawnOwners.cend(); ++it)
+            if (it.value() == owner) result.append(it.key());
+        return result;
+    }
     bool clearSpawnAt(int x, int y, int z);
     bool clearCreatureAt(int x, int y, int z);
 
@@ -633,6 +643,7 @@ private:
         int spawn_radius = 0;
         QString creature_name;
         int creature_spawntime = 60;
+        quint64 creatureSpawnOwner = 0;
         bool creature_is_npc = false;
         uint8_t creature_direction = 0;
         bool is_house = false;

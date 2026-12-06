@@ -140,5 +140,26 @@ static bool testSelectionDelete(OtbReader &otb, DatReader &dat, SprReader &spr)
                      "Typed deletion removed terrain")) return false;
         view.undo();
     }
+    const auto owner = [](int x,int y,int z) { return ((quint64(z)<<48)|(quint64(y)<<24)|quint64(x))+1; };
+    if (!map.setSpawnAt(102,100,7,3)
+        || !map.setCreatureAt(101,100,7,QStringLiteral("Other"),90,false)
+        || !map.setCreatureSpawnOwnerAt(100,100,7,owner(100,100,7))
+        || !map.setCreatureSpawnOwnerAt(101,100,7,owner(102,100,7))) return false;
+    view.setSelectionTargetMode(6);
+    pointer(QEvent::MouseButtonPress,100,Qt::NoModifier);
+    pointer(QEvent::MouseButtonRelease,100,Qt::NoModifier);
+    if (!require(view.selectionCount()==1,"Spawn group selection included overlapping owner's creature")) return false;
+    view.moveSelection(0,1,0);
+    if (!require(map.tileAt(100,101,7) && map.tileAt(100,101,7)->spawn_radius==4
+        && map.tileAt(100,101,7)->creature_name==QStringLiteral("Rat")
+        && map.tileAt(100,100,7)->items.size()==3
+        && map.tileAt(101,100,7)->creature_name==QStringLiteral("Other")
+        && map.creatureSpawnOwnerAt(101,100,7)==owner(102,100,7),
+        "Group movement changed ground or stole an overlapping owner's creature")) return false;
+    if (!require(map.creatureSpawnOwnerAt(100,101,7)==owner(100,101,7),"Group movement lost ownership")) return false;
+    view.undo();
+    if (!require(map.tileAt(100,100,7)->spawn_radius==4
+        && map.tileAt(100,100,7)->creature_name==QStringLiteral("Rat")
+        && map.creatureSpawnOwnerAt(100,100,7)==owner(100,100,7),"Group undo lost spawn membership")) return false;
     return true;
 }

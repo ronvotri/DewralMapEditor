@@ -402,7 +402,7 @@ bool MapView::setContextFromSelection()
     if (!tile || tile->items.empty()) return false;
 
     const int entity = m_selectionController.entity(key);
-    if (entity == -2 || entity == -3) return false;
+    if (entity == -2 || entity == -3 || entity == -4) return false;
     m_itemController.setContext(x, y, entity >= 0 ? entity : int(tile->items.size()) - 1);
     return true;
 }
