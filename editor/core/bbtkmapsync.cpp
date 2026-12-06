@@ -1,0 +1,154 @@
+#include "bbtkmapsync.h"
+#include "documentmanager.h"
+#include <QDir>
+#include <QFileInfo>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QProcessEnvironment>
+#include <QDesktopServices>
+#include <QUrl>
+#include <QUuid>
+#include <QTimer>
+
+namespace {
+QString localPath(const QVariant &value) {
+    const QString text = value.toString().trimmed();
+    const QUrl url(text);
+    return url.isLocalFile() ? url.toLocalFile() : text;
+}
+}
+
+BbtkMapSync::BbtkMapSync(DocumentManager *documents, QObject *parent)
+    : QObject(parent), m_documents(documents)
+{
+    connect(&m_process,&QProcess::readyReadStandardOutput,this,&BbtkMapSync::readOutput);
+    connect(&m_process,&QProcess::readyReadStandardError,this,&BbtkMapSync::readOutput);
+    connect(&m_process,&QProcess::stateChanged,this,[this] { emit busyChanged(); });
+    connect(&m_process,&QProcess::errorOccurred,this,[this](QProcess::ProcessError error) {
+        if (error == QProcess::FailedToStart) setStatus(QStringLiteral("Could not start Python: ") + m_process.errorString());
+    });
+    connect(&m_process,qOverload<int,QProcess::ExitStatus>(&QProcess::finished),this,
+        [this](int code,QProcess::ExitStatus exit) {
+        readOutput();
+        if (m_cancelled) { setStatus(QStringLiteral("Cancelled. Incomplete candidates are not usable.")); return; }
+        if (exit != QProcess::NormalExit || code != 0) {
+            setStatus(QStringLiteral("BLOCKED. Review the diagnostic output; runtime was not changed.")); return;
+        }
+        const auto lines = m_output.trimmed().split('\n');
+        const auto result = QJsonDocument::fromJson(lines.isEmpty() ? QByteArray() : lines.last()).object();
+        if (result.isEmpty()) { setStatus(QStringLiteral("BLOCKED: missing structured result.")); return; }
+        m_report = result.value(QStringLiteral("report")).toString();
+        emit reportChanged();
+        setStatus(m_command == QLatin1String("backup") ? QStringLiteral("Backup complete.")
+            : QStringLiteral("Analysis complete. Runtime/overlay/save checks are still pending."));
+    });
+}
+
+void BbtkMapSync::readOutput()
+{
+    m_output += m_process.readAllStandardOutput();
+    m_errors += m_process.readAllStandardError();
+    // Bound GUI memory while preserving complete trailing JSON response.
+    if (m_output.size() > 1024*1024) m_output = m_output.right(1024*1024);
+    if (m_errors.size() > 1024*1024) m_errors = m_errors.right(1024*1024);
+    emit logChanged();
+}
+
+void BbtkMapSync::setStatus(const QString &value)
+{
+    if (m_status == value) return;
+    m_status = value;
+    emit statusChanged();
+}
+
+bool BbtkMapSync::start(const QString &command,const QVariantMap &configuration)
+{
+    if (busy()) return false;
+    if (command != QLatin1String("backup") && command != QLatin1String("analyze")) {
+        setStatus(QStringLiteral("Sync/Build are unavailable until runtime validation is implemented.")); return false;
+    }
+    auto *map = m_documents ? m_documents->current() : nullptr;
+    if (!map || map->isLoading() || map->isDirty() || !QFileInfo(map->filePath()).isFile()) {
+        setStatus(QStringLiteral("Save the current editable map first, then retry.")); return false;
+    }
+    const QString repositoryText = localPath(configuration.value(QStringLiteral("repository")));
+    const QString sourceText = localPath(configuration.value(QStringLiteral("source")));
+    if (repositoryText.isEmpty() || sourceText.isEmpty()) {
+        setStatus(QStringLiteral("Choose the repository and original source first.")); return false;
+    }
+    const QString repository = QDir(repositoryText).canonicalPath();
+    const QString source = QDir(sourceText).canonicalPath();
+    const QString backups = localPath(configuration.value(QStringLiteral("backups")));
+    const QString analysis = localPath(configuration.value(QStringLiteral("analysis")));
+    const QString script = QDir(repository).filePath(QStringLiteral("tools/map-sync.py"));
+    if (repository.isEmpty() || source.isEmpty() || backups.isEmpty()
+        || !QFileInfo(QDir(source).filePath(QStringLiteral("data/items/items.otb"))).isFile()
+        || !QFileInfo(script).isFile() || (command == QLatin1String("analyze") && analysis.isEmpty())) {
+        setStatus(QStringLiteral("Choose the BBTK repository, original source and separate backup/analysis folders.")); return false;
+    }
+    QStringList arguments{script,command};
+    if (command == QLatin1String("backup")) {
+        arguments << map->filePath() << QStringLiteral("--directory") << backups
+            << QStringLiteral("--original-source") << source;
+    } else {
+        QString baseline = localPath(configuration.value(QStringLiteral("baseline")));
+        if (baseline.isEmpty()) baseline = QDir(source).filePath(QStringLiteral("data/world/poke.otbm"));
+        if (!QFileInfo(baseline).isFile()) { setStatus(QStringLiteral("The baseline OTBM was not found.")); return false; }
+        m_outputRoot = QDir(analysis).filePath(QStringLiteral("analyze-") + QUuid::createUuid().toString(QUuid::WithoutBraces));
+        arguments << QStringLiteral("--map") << map->filePath() << QStringLiteral("--baseline") << baseline
+            << QStringLiteral("--output-directory") << m_outputRoot
+            << QStringLiteral("--backup-directory") << backups << QStringLiteral("--original-source") << source;
+    }
+    m_output.clear(); m_errors.clear(); m_report.clear(); m_cancelled = false; m_command = command;
+    ++m_generation;
+    emit logChanged(); emit reportChanged();
+    auto environment = QProcessEnvironment::systemEnvironment();
+    environment.insert(QStringLiteral("PYTHONUTF8"),QStringLiteral("1"));
+    m_process.setProcessEnvironment(environment);
+    m_process.setWorkingDirectory(repository);
+    QString program = localPath(configuration.value(QStringLiteral("python")));
+    if (program.isEmpty()) program = QStringLiteral("python");
+    setStatus(QStringLiteral("Running local ") + command + QStringLiteral("…"));
+    m_process.start(program,arguments);
+    return true;
+}
+
+void BbtkMapSync::cancel()
+{
+    if (!busy()) return;
+    m_cancelled = true;
+    const auto generation = m_generation;
+    m_process.terminate();
+    QTimer::singleShot(3000,this,[this,generation] { if (generation == m_generation && busy()) m_process.kill(); });
+}
+
+bool BbtkMapSync::openReport() const
+{
+    const QString file = QFileInfo(m_report).canonicalFilePath();
+    if (file.isEmpty() || QFileInfo(file).suffix() != QLatin1String("json")) return false;
+    const QString root = QFileInfo(m_outputRoot).canonicalFilePath();
+    if (root.isEmpty()) return false;
+    const QString relative = QDir(root).relativeFilePath(file);
+    if (relative == QLatin1String("..") || relative.startsWith(QStringLiteral("../")) || QDir::isAbsolutePath(relative)) return false;
+    return QDesktopServices::openUrl(QUrl::fromLocalFile(file));
+}
+
+bool BbtkMapSync::saveEditableMap(const QVariantMap &configuration)
+{
+    if (busy()) return false;
+    auto *map = m_documents ? m_documents->current() : nullptr;
+    const QString sourceText = localPath(configuration.value(QStringLiteral("source")));
+    const QString source = sourceText.isEmpty() ? QString() : QDir(sourceText).canonicalPath();
+    const QString file = map ? QFileInfo(map->filePath()).canonicalFilePath() : QString();
+    if (!map || source.isEmpty() || file.isEmpty() || map->isLoading()
+        || !QFileInfo(QDir(source).filePath(QStringLiteral("data/items/items.otb"))).isFile()) {
+        setStatus(QStringLiteral("Configure Original Source and open a saved editable-world copy first.")); return false;
+    }
+    const QString relative = QDir(source).relativeFilePath(file);
+    if (!QDir::isAbsolutePath(relative) && relative != QLatin1String("..") && !relative.startsWith(QStringLiteral("../"))) {
+        setStatus(QStringLiteral("Original Source is read-only. Open a separate editable map copy.")); return false;
+    }
+    if (!map->saveFile(map->filePath())) { setStatus(map->errorString()); return false; }
+    setStatus(QStringLiteral("Editable map saved. No Sync/Build/Deploy was started."));
+    return true;
+}

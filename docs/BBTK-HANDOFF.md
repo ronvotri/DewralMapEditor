@@ -1,3 +1,9 @@
+## Explicit Map Sync menu (pending native CI)
+
+BBTK → Sync Map is a lazy QML tool backed by BbtkMapSync/QProcess with exact argv (no shell). Configuration is kept in the isolated editor settings. Save Map rejects Original Source; Backup and Analyze require a saved, non-loading editable copy. Analyze calls the game branch CLI: backup the exact XML references, inventory baseline/frozen copy, semantic diff and local report. Open Report accepts only a JSON file inside the analysis run. No automatic file watcher, runtime Sync, Build, deployment or runtime rollback is enabled.
+
+Game branch must include the analyze/restore-copy CLI checkpoint. Python3 is required on the user's PC for this development tool. Native tests now include the real dialog, guarded unconfigured actions, exact Python subprocess argv with spaces/ampersands and source-save rejection; this is separate from private-map runtime validation. Search sidebar smoke assertions were updated to the deliberate Select Creature/Spawn Brush names and extended typed actions, not removed.
+
 ## Real-map Save regression found (fix pending native CI)
 
 Actual GUI Ctrl+S on a disposable copy of the1,153,893-tile map preserved the exact OTBM bytes and all2159spawn parents/3097monsters/83NPCs. XML spawn formatting changed only. Semantic diff correctly found71house size changes, e.g.98→172, despite no house edits. Do NOT normalize away this difference.

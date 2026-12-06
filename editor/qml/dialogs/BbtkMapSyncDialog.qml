@@ -1,0 +1,124 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Dialogs
+import Tibia 1.0
+import "../style"
+import "../themes/fluent/Colors.js" as FluentColors
+
+DmeDialog {
+    id: dialog
+    required property var settings
+    title: "BBTK Map Sync"
+    movable: false
+    width: Math.min(760, parent ? parent.width - 24 : 760)
+    height: Math.min(640, parent ? parent.height - 24 : 640)
+    readonly property var service: Backend.mapSync
+    function configuration() {
+        return {repository:repositoryField.text, source:sourceField.text,
+            backups:backupField.text, analysis:analysisField.text,
+            baseline:baselineField.text, python:pythonField.text};
+    }
+    function remember() { settings.bbtkMapSyncJson = JSON.stringify(configuration()); }
+    function choose(target) { folderPicker.destination = target; folderPicker.open(); }
+    onOpened: {
+        let c = ({});
+        try { c = JSON.parse(settings.bbtkMapSyncJson || "{}"); } catch (e) {}
+        repositoryField.text = c.repository || "";
+        sourceField.text = c.source || "";
+        backupField.text = c.backups || "";
+        analysisField.text = c.analysis || "";
+        baselineField.text = c.baseline || "";
+        pythonField.text = c.python || "python";
+    }
+    FolderDialog {
+        id: folderPicker
+        property string destination: ""
+        onAccepted: {
+            const value = selectedFolder.toString();
+            if (destination === "repository") repositoryField.text = value;
+            else if (destination === "source") sourceField.text = value;
+            else if (destination === "backups") backupField.text = value;
+            else analysisField.text = value;
+        }
+    }
+    FileDialog {
+        id: baselinePicker
+        nameFilters: ["OTBM maps (*.otbm)"]
+        onAccepted: baselineField.text = selectedFile.toString()
+    }
+    contentItem: Flickable {
+        clip: true
+        contentHeight: form.implicitHeight
+        boundsBehavior: Flickable.StopAtBounds
+        ScrollBar.vertical: ScrollBar {}
+        Column {
+            id: form
+            width: parent.width
+            spacing: 8
+            Text {
+                width: parent.width; wrapMode: Text.Wrap; color: FluentColors.c("text")
+                text: "Original Source stays read-only. Save, analysis and backup are separate actions; nothing deploys automatically."
+            }
+            Text { text: "BBTK repository"; color: FluentColors.c("text") }
+            Row {
+                width: parent.width; spacing: 6
+                DmeTextField { id: repositoryField; objectName: "bbtkSyncRepository"; width: parent.width - 76; enabled: !dialog.service.busy }
+                DmeButton { text: "Browse"; width: 70; enabled: !dialog.service.busy; onClicked: dialog.choose("repository") }
+            }
+            Text { text: "Original Source (server folder)"; color: FluentColors.c("text") }
+            Row {
+                width: parent.width; spacing: 6
+                DmeTextField { id: sourceField; objectName: "bbtkSyncSource"; width: parent.width - 76; enabled: !dialog.service.busy }
+                DmeButton { text: "Browse"; width: 70; enabled: !dialog.service.busy; onClicked: dialog.choose("source") }
+            }
+            Text { text: "Immutable backups"; color: FluentColors.c("text") }
+            Row {
+                width: parent.width; spacing: 6
+                DmeTextField { id: backupField; width: parent.width - 76; enabled: !dialog.service.busy }
+                DmeButton { text: "Browse"; width: 70; enabled: !dialog.service.busy; onClicked: dialog.choose("backups") }
+            }
+            Text { text: "Analysis / test candidates folder"; color: FluentColors.c("text") }
+            Row {
+                width: parent.width; spacing: 6
+                DmeTextField { id: analysisField; width: parent.width - 76; enabled: !dialog.service.busy }
+                DmeButton { text: "Browse"; width: 70; enabled: !dialog.service.busy; onClicked: dialog.choose("analysis") }
+            }
+            Text { text: "Baseline OTBM (blank uses Original Source/data/world/poke.otbm)"; color: FluentColors.c("text") }
+            Row {
+                width: parent.width; spacing: 6
+                DmeTextField { id: baselineField; width: parent.width - 76; enabled: !dialog.service.busy }
+                DmeButton { text: "Browse"; width: 70; enabled: !dialog.service.busy; onClicked: baselinePicker.open() }
+            }
+            Row {
+                width: parent.width; spacing: 8
+                Text { text: "Python 3"; color: FluentColors.c("text"); anchors.verticalCenter: parent.verticalCenter }
+                DmeTextField { id: pythonField; width: Math.max(160, parent.width - 100); enabled: !dialog.service.busy }
+            }
+            Text {
+                width: parent.width; wrapMode: Text.Wrap; color: FluentColors.c("text")
+                text: "Editable World: " + (Backend.otbmReader.filePath || "Open a map copy first")
+            }
+            Flow {
+                width: parent.width; spacing: 6
+                DmeButton { text: "Save Map"; enabled: !dialog.service.busy; onClicked: { dialog.remember(); dialog.service.saveEditableMap(dialog.configuration()); } }
+                DmeButton { text: "Backup Map"; enabled: !dialog.service.busy; onClicked: { dialog.remember(); dialog.service.start("backup",dialog.configuration()); } }
+                DmeButton { text: "Analyze Changes"; objectName: "bbtkAnalyzeChanges"; enabled: !dialog.service.busy; onClicked: { dialog.remember(); dialog.service.start("analyze",dialog.configuration()); } }
+                DmeButton { text: "Cancel job"; enabled: dialog.service.busy; onClicked: dialog.service.cancel() }
+                DmeButton { text: "Open Change Report"; enabled: dialog.service.reportPath.length > 0; onClicked: dialog.service.openReport() }
+            }
+            Text { width: parent.width; wrapMode: Text.Wrap; color: FluentColors.c("accent"); text: dialog.service.status }
+            Text {
+                width: parent.width; wrapMode: Text.Wrap; color: FluentColors.c("muted")
+                text: "Sync / Build Test / runtime Rollback remain unavailable until overlay, collision and old-save validation are complete. Python 3 is required for this development build."
+            }
+            TextArea {
+                objectName: "bbtkSyncLog"; width: parent.width; height: 130
+                readOnly: true; text: dialog.service.log; wrapMode: TextEdit.Wrap
+                selectByMouse: true
+                color: FluentColors.c("text")
+                background: Rectangle { color: FluentColors.c("field"); border.color: FluentColors.c("border") }
+            }
+        }
+    }
+}

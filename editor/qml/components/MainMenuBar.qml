@@ -26,6 +26,7 @@ DmeMenuBar {
     required property var townsDialog
     required property var waypointsDialog
     required property var creatureManagerDialog
+    property var mapSyncDialog: null
     property var weatherDialog
     property var animationPreviewDialog
     property var numberedZonesDialog
@@ -844,6 +845,16 @@ DmeMenuBar {
             checkable: true
             checked: menuBar.mapView.showZonesAlways
             onTriggered: menuBar.mapView.showZonesAlways = !menuBar.mapView.showZonesAlways
+        }
+    }
+
+    DmeMenu {
+        title: "BBTK"
+        focus: false
+        DmeMenuItem {
+            text: "Sync Map..."
+            enabled: menuBar.mapSyncDialog !== null
+            onTriggered: menuBar.mapSyncDialog.open()
         }
     }
 

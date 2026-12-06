@@ -21,7 +21,7 @@ DmeWindow {
     readonly property alias profileMapView: workspace.mapView
 
     function toolEnvironment() {
-        return ({activityLoader: activityLoader, aiMapAssistantLoader: aiMapAssistantLoader, app: app, browseFieldLoader: browseFieldLoader, brushEditorLoader: brushEditorLoader, cleanupLoader: cleanupLoader, colorizeLoader: colorizeLoader, containerDialog: containerDialog, containerLoader: containerLoader, creatureManagerLoader: creatureManagerLoader, customMapGeneratorLoader: customMapGeneratorLoader, dungeonGeneratorLoader: dungeonGeneratorLoader, exportMinimapLoader: exportMinimapLoader, findItemLoader: findItemLoader, gotoPosLoader: gotoPosLoader, groundClusterGeneratorLoader: groundClusterGeneratorLoader, importMapLoader: importMapLoader, luaGeneratorLoader: luaGeneratorLoader, mapPropsLoader: mapPropsLoader, newMapLoader: newMapLoader, numberedZonesLoader: numberedZonesLoader, palette: palette, prefs: prefs, propsDialog: propsDialog, propsDialogLoader: propsDialogLoader, searchResultsLoader: searchResultsLoader, selectionItemLoader: selectionItemLoader, statsLoader: statsLoader, terrainGeneratorLoader: terrainGeneratorLoader, themeLoader: themeLoader, tileMapGenDialog: tileMapGenDialog, tileMapGenLoader: tileMapGenLoader, townsLoader: townsLoader, waypointsLoader: waypointsLoader, weatherLoader: weatherLoader, workspace: workspace});
+        return ({activityLoader: activityLoader, aiMapAssistantLoader: aiMapAssistantLoader, app: app, browseFieldLoader: browseFieldLoader, brushEditorLoader: brushEditorLoader, cleanupLoader: cleanupLoader, colorizeLoader: colorizeLoader, containerDialog: containerDialog, containerLoader: containerLoader, creatureManagerLoader: creatureManagerLoader, customMapGeneratorLoader: customMapGeneratorLoader, dungeonGeneratorLoader: dungeonGeneratorLoader, exportMinimapLoader: exportMinimapLoader, findItemLoader: findItemLoader, gotoPosLoader: gotoPosLoader, groundClusterGeneratorLoader: groundClusterGeneratorLoader, importMapLoader: importMapLoader, luaGeneratorLoader: luaGeneratorLoader, mapPropsLoader: mapPropsLoader, mapSyncLoader: mapSyncLoader, newMapLoader: newMapLoader, numberedZonesLoader: numberedZonesLoader, palette: palette, prefs: prefs, propsDialog: propsDialog, propsDialogLoader: propsDialogLoader, searchResultsLoader: searchResultsLoader, selectionItemLoader: selectionItemLoader, statsLoader: statsLoader, terrainGeneratorLoader: terrainGeneratorLoader, themeLoader: themeLoader, tileMapGenDialog: tileMapGenDialog, tileMapGenLoader: tileMapGenLoader, townsLoader: townsLoader, waypointsLoader: waypointsLoader, weatherLoader: weatherLoader, workspace: workspace});
     }
     property int smokeDocumentTiles: 0
     property bool smokeCreateDialog: false
@@ -117,15 +117,23 @@ DmeWindow {
         if (!tileMapGenLoader.ensureLoaded()) return false;
         return tileMapGenLoader.status === Loader.Ready && tileMapGenLoader.item !== null;
     }
+    function smokeBbtkMapSync() {
+        if (!mapSyncLoader.ensureLoaded() || !Backend.mapSync) return false;
+        mapSyncLoader.item.open();
+        return mapSyncLoader.item.visible && !Backend.mapSync.start("sync", {})
+            && !Backend.mapSync.saveEditableMap({}) && !Backend.mapSync.busy;
+    }
     function smokeSearchResults() {
         const menu=workspace.mapContextMenu;
         const entries=[];
         for(let i=0;i<menu.count;++i) entries.push(menu.itemAt(i).text || "");
         const copy=entries.indexOf("Copy");
-        const selectors=["Select Creature","Select Spawn","Select RAW","Select Wallbrush",
+        const selectors=["Select Creature Brush","Select Spawn Brush","Select RAW","Select Wallbrush",
             "Select Carpetbrush","Select Tablebrush","Select Doodadbrush","Select Doorbrush",
             "Select Groundbrush","Select Collection","Select House"];
         const first=entries.indexOf(selectors[0]);
+        for (const typed of ["Move Spawn", "Duplicate Spawn + Pokémon", "Delete Spawn + Pokémon"])
+            if (entries.indexOf(typed) < 0 || entries.indexOf(typed) >= first) return false;
         if(entries[0]!=="Cut" || first<=entries.indexOf("Copy Item Name")
             || entries[copy+1]!=="Paste" || entries[copy+2]!=="Delete") return false;
         for(let i=0;i<selectors.length;++i) if(entries[first+i]!==selectors[i]) return false;
@@ -441,6 +449,7 @@ DmeWindow {
         townsDialog: townsDialog
         waypointsDialog: waypointsDialog
         creatureManagerDialog: creatureManagerDialog
+        mapSyncDialog: mapSyncDialog
         weatherDialog: weatherDialog
         animationPreviewDialog: animationPreviewDialog
         numberedZonesDialog: numberedZonesDialog
@@ -1317,6 +1326,20 @@ DmeWindow {
     LazyToolHost {
         id: waypointsLoader
         toolSource: Qt.resolvedUrl("tools/WaypointsDialogTool.qml")
+        initialProperties: ({environment: toolEnvironment()})
+        onLoadFailed: message => app.showToast(message)
+    }
+
+    QtObject {
+        id: mapSyncDialog
+        function open() {
+            if (!mapSyncLoader.ensureLoaded()) return false;
+            mapSyncLoader.item["open"]();
+        }
+    }
+    LazyToolHost {
+        id: mapSyncLoader
+        toolSource: Qt.resolvedUrl("tools/BbtkMapSyncDialogTool.qml")
         initialProperties: ({environment: toolEnvironment()})
         onLoadFailed: message => app.showToast(message)
     }
