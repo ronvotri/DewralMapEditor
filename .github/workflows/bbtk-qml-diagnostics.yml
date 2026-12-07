@@ -1,5 +1,8 @@
 name: BBTK focused QML diagnostics (not native certification)
 on:
+  push:
+    branches: [feature/bbtk-editor]
+    paths: [.github/workflows/bbtk-qml-diagnostics.yml]
   workflow_dispatch:
 permissions:
   contents: read
