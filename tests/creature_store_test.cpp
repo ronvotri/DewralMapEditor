@@ -96,8 +96,29 @@ int main(int argc, char **argv)
     filter.setTypeFilter(QStringLiteral("monster"));
     passed = passed && filter.rowCount() == 1;
 
+    filter.setTypeFilter(QStringLiteral("all"));
+    filter.setQuickCreatures({QStringLiteral("n:item npc"),QStringLiteral("m:item monster")});
+    filter.setQuickOnly(true);
+    passed = passed && filter.rowCount()==2
+        && filter.index(0,0).data(CreatureStore::NameRole).toString()==QStringLiteral("Item NPC")
+        && filter.sourceRow(0)==reloaded.rowForCreature(QStringLiteral("Item NPC"),true);
+    filter.setQuickCreatures({QStringLiteral("m:ITEM MONSTER"),QStringLiteral("n:Item NPC")});
+    passed = passed && filter.index(0,0).data(CreatureStore::NameRole).toString()==QStringLiteral("Item Monster");
+    filter.setSearchText(QStringLiteral("monster"));
+    passed = passed && filter.rowCount()==1;
+    filter.setTypeFilter(QStringLiteral("npc"));
+    passed = passed && filter.rowCount()==0;
+    filter.setSearchText({});
+    passed = passed && filter.rowCount()==1;
+    filter.setQuickCreatures({});
+    passed = passed && filter.rowCount()==0;
+    filter.setQuickOnly(false);filter.setTypeFilter(QStringLiteral("monster"));
+    passed = passed && filter.rowCount()==1;
+
     reloaded.setUsageProbe([](const QString &,bool) { return 2; });
-    const auto templateCreature = *reloaded.byNameAndType(QStringLiteral("Item Monster"),false);
+    const auto *templatePointer = reloaded.byNameAndType(QStringLiteral("Item Monster"),false);
+    if (!templatePointer) return EXIT_FAILURE;
+    const auto templateCreature = *templatePointer;
     passed = passed && reloaded.saveCreature({},QStringLiteral("Item Monster 60-65"),false,
         templateCreature.lookType,templateCreature.lookItem,1,2,3,4)
         && !reloaded.saveCreature({},QStringLiteral("Item Monster 60-65"),false,0,5710,0,0,0,0)

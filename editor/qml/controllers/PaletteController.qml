@@ -8,14 +8,20 @@ QtObject {
     property var customPalettes: ({})
     property var recentByProfile: ({})
     property var favoritesByProfile: ({})
+    property var recentCreaturesByProfile: ({})
+    property var favoriteCreaturesByProfile: ({})
     readonly property var customPaletteNames: Object.keys(customPalettes).sort()
     readonly property int iconSizePx: settings.iconSize
     readonly property string storageKey: profileKey && profileKey.length > 0
                                          ? profileKey : "default"
     readonly property var recentBrushIds: recentByProfile[storageKey] || []
     readonly property var favoriteBrushIds: favoritesByProfile[storageKey] || []
+    readonly property var recentCreatureKeys: { const rows=recentCreaturesByProfile[storageKey]; return Array.isArray(rows) ? rows.filter(v=>typeof v === "string") : []; }
+    readonly property var favoriteCreatureKeys: { const rows=favoriteCreaturesByProfile[storageKey]; return Array.isArray(rows) ? rows.filter(v=>typeof v === "string") : []; }
 
     function load() {
+        try { recentCreaturesByProfile = JSON.parse(settings.recentCreatureBrushesJson || "{}") || ({}); } catch (e) { recentCreaturesByProfile = ({}); }
+        try { favoriteCreaturesByProfile = JSON.parse(settings.favoriteCreatureBrushesJson || "{}") || ({}); } catch (e) { favoriteCreaturesByProfile = ({}); }
         try {
             customPalettes = JSON.parse(settings.customPalettesJson) || ({});
         } catch (e) {
@@ -84,6 +90,28 @@ QtObject {
         copy[storageKey] = [];
         recentByProfile = copy;
         saveQuickCollections();
+    }
+
+    function creatureKey(name, isNpc) { return (isNpc ? "n:" : "m:") + name.toLowerCase(); }
+    function recordCreatureUse(name, isNpc) {
+        if (!name || name.trim().length === 0) return;
+        const key = creatureKey(name, isNpc);
+        if (recentCreatureKeys.length > 0 && recentCreatureKeys[0] === key) return;
+        const current = recentCreatureKeys.filter(value => value !== key);
+        current.unshift(key);
+        if (current.length > 20) current.length = 20;
+        const copy = Object.assign({}, recentCreaturesByProfile);
+        copy[storageKey] = current; recentCreaturesByProfile = copy;
+        settings.recentCreatureBrushesJson = JSON.stringify(copy);
+    }
+    function isCreatureFavorite(name, isNpc) { return favoriteCreatureKeys.includes(creatureKey(name,isNpc)); }
+    function toggleCreatureFavorite(name, isNpc) {
+        if (!name || name.trim().length === 0) return;
+        const key = creatureKey(name,isNpc), current = favoriteCreatureKeys.slice(), index = current.indexOf(key);
+        if (index < 0) current.unshift(key); else current.splice(index,1);
+        const copy = Object.assign({}, favoriteCreaturesByProfile);
+        copy[storageKey] = current; favoriteCreaturesByProfile = copy;
+        settings.favoriteCreatureBrushesJson = JSON.stringify(copy);
     }
 
     function addCustomPalette(name) {

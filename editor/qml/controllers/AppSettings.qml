@@ -26,6 +26,8 @@ Settings {
     property string customPalettesJson: "{}"
     property string recentBrushesJson: "{}"
     property string favoriteBrushesJson: "{}"
+    property string recentCreatureBrushesJson: "{}"
+    property string favoriteCreatureBrushesJson: "{}"
     property bool autosaveEnabled: true
     property int autosaveIntervalMinutes: 3
     property int renderMaxFps: 60

@@ -50,6 +50,41 @@ int CreatureFilter::rowForCreature(const QString &name, bool isNpc) const
     return proxyIndex.isValid() ? proxyIndex.row() : -1;
 }
 
+static QString creatureQuickKey(const QModelIndex &index)
+{
+    return (index.data(CreatureStore::IsNpcRole).toBool() ? QStringLiteral("n:") : QStringLiteral("m:"))
+        + index.data(CreatureStore::NameRole).toString().toCaseFolded();
+}
+
+void CreatureFilter::setQuickCreatures(const QStringList &keys)
+{
+    if (m_quickCreatures == keys) return;
+    m_quickCreatures = keys;
+    m_quickRanks.clear();
+    for (int i=0; i<keys.size(); ++i) {
+        const QString key=keys[i].toCaseFolded();
+        if ((key.startsWith(QLatin1String("m:")) || key.startsWith(QLatin1String("n:"))) && !m_quickRanks.contains(key))
+            m_quickRanks.insert(key,i);
+    }
+    invalidate();
+    emit quickCreaturesChanged();
+}
+
+void CreatureFilter::setQuickOnly(bool enabled)
+{
+    if (m_quickOnly == enabled) return;
+    m_quickOnly=enabled;
+    invalidate(); sort(enabled ? 0 : -1);
+    emit quickOnlyChanged();
+}
+
+bool CreatureFilter::lessThan(const QModelIndex &left,const QModelIndex &right) const
+{
+    if (!m_quickOnly) return QSortFilterProxyModel::lessThan(left,right);
+    return m_quickRanks.value(creatureQuickKey(left),m_quickRanks.size())
+        < m_quickRanks.value(creatureQuickKey(right),m_quickRanks.size());
+}
+
 int CreatureFilter::sourceRow(int proxyRow) const
 {
     if (proxyRow < 0 || proxyRow >= rowCount()) return -1;
@@ -64,6 +99,7 @@ bool CreatureFilter::filterAcceptsRow(int sourceRow,
     if (!source) return false;
     const QModelIndex index = source->index(sourceRow, 0, sourceParent);
     const bool isNpc = index.data(CreatureStore::IsNpcRole).toBool();
+    if (m_quickOnly && !m_quickRanks.contains(creatureQuickKey(index))) return false;
 
     if (m_typeFilter == QLatin1String("npc") && !isNpc) return false;
     if (m_typeFilter == QLatin1String("monster") && isNpc) return false;

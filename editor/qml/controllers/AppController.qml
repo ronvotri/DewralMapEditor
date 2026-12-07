@@ -45,6 +45,11 @@ Item {
     property alias iconSizePx: palettes.iconSizePx
     property alias recentBrushIds: palettes.recentBrushIds
     property alias favoriteBrushIds: palettes.favoriteBrushIds
+    property alias recentCreatureKeys: palettes.recentCreatureKeys
+    property alias favoriteCreatureKeys: palettes.favoriteCreatureKeys
+    function recordCreatureUse(name,isNpc) { palettes.recordCreatureUse(name,isNpc); }
+    function isCreatureFavorite(name,isNpc) { return palettes.isCreatureFavorite(name,isNpc); }
+    function toggleCreatureFavorite(name,isNpc) { palettes.toggleCreatureFavorite(name,isNpc); }
 
 
 

@@ -5,6 +5,10 @@ ListModel {
     property string searchText: ""
     property string typeFilter: "all"
     property list<string> collectionMonsters: []
+    property list<string> quickCreatures: []
+    property bool quickOnly: false
+    onQuickCreaturesChanged: refresh()
+    onQuickOnlyChanged: refresh()
     onSourceModelChanged: refresh()
     onSearchTextChanged: refresh()
     onTypeFilterChanged: refresh()
@@ -13,6 +17,8 @@ ListModel {
     function refresh() {
         clear();
         for (const creature of sourceModel || []) {
+            const quickKey=(creature.isNpc ? "n:" : "m:") + creature.name.toLowerCase();
+            if (quickOnly && !quickCreatures.includes(quickKey)) continue;
             if (typeFilter === "npc" && !creature.isNpc
                     || typeFilter === "monster" && creature.isNpc
                     || typeFilter === "collection" && (creature.isNpc || !collectionMonsters.includes(creature.name)))
