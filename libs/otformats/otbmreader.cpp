@@ -3391,6 +3391,11 @@ void OtbmReader::endUndoGroup()
     if (pushed) emit mapChanged();
 }
 
+bool OtbmReader::undoGroupFitsHistory() const
+{
+    return m_undoGrouping && m_undoLimit > 0 && estimateActionBytes(m_currentGroup) <= kHistoryByteLimit;
+}
+
 void OtbmReader::cancelUndoGroup()
 {
     if(!m_undoGrouping)return;

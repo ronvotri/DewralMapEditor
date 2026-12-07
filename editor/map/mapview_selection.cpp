@@ -302,6 +302,98 @@ void MapView::cutSelection()
     }
 }
 
+QVariantMap MapView::previewSelectedActorBatch(const QVariantMap &options)
+{
+    std::lock_guard<std::recursive_mutex> lock(m_dataMutex);
+    m_actorBatchPreview.clear();
+    const auto fail=[](const QString &message) -> QVariantMap { return {{"success",false},{"error",message}}; };
+    if (!m_otbm || m_otbm->isLoading() || !m_otbm->isLoaded()) return fail(QStringLiteral("No editable map is ready."));
+    if (m_otbm->undoLimit() <= 0) return fail(QStringLiteral("Enable Undo history before a bulk edit."));
+    const QString operation=options.value("operation").toString();
+    if (operation != QLatin1String("respawn") && operation != QLatin1String("replace")
+        && operation != QLatin1String("delete") && operation != QLatin1String("radius"))
+        return fail(QStringLiteral("Unsupported batch operation."));
+    const QString match=options.value("match").toString().trimmed();
+    const QString replacement=options.value("name").toString().trimmed();
+    const int seconds=options.value("seconds").toInt(), radius=options.value("radius").toInt();
+    if (operation == QLatin1String("respawn") && (seconds<1 || seconds>86400)) return fail(QStringLiteral("Respawn must be 1–86400 seconds."));
+    if (operation == QLatin1String("radius") && (radius<1 || radius>65535)) return fail(QStringLiteral("Radius must be 1–65535."));
+    if (operation == QLatin1String("replace") && (!m_creatureStore || !m_creatureStore->byNameAndType(replacement,false)))
+        return fail(QStringLiteral("Choose an exact existing Pokémon definition (including its level range)."));
+    auto keys=m_selectionController.selected().values();
+    std::sort(keys.begin(),keys.end());
+    QVariantList changes;
+    for (quint64 key : keys) {
+        const int x=selX(key), y=selY(key), z=selZ(key);
+        const auto *tile=m_otbm->tileAt(x,y,z);
+        if (!tile) continue;
+        const int entity=m_selectionController.entity(key);
+        if (operation == QLatin1String("radius")) {
+            if (tile->spawn_radius<=0 || (!m_selectionController.wholeStack() && entity!=-3 && entity!=-4)
+                || tile->spawn_radius==radius) continue;
+            const quint64 owner=((quint64(z)<<48)|(quint64(y)<<24)|quint64(x))+1;
+            for (quint64 member : m_otbm->creatureSpawnMembers(owner)) {
+                if (int(member>>48)!=z || std::abs(int(member&0xffffff)-x)>radius
+                    || std::abs(int((member>>24)&0xffffff)-y)>radius)
+                    return fail(QStringLiteral("Radius would exclude a recorded member of spawn %1,%2,%3.").arg(x).arg(y).arg(z));
+            }
+            changes.append(QVariantMap{{"x",x},{"y",y},{"z",z},{"before",tile->spawn_radius},{"after",radius}});
+        } else {
+            if (tile->creature_name.isEmpty() || tile->creature_is_npc
+                || (!m_selectionController.wholeStack() && entity!=-2 && entity!=-4)
+                || (!match.isEmpty() && tile->creature_name.value().compare(match,Qt::CaseInsensitive)!=0)) continue;
+            QVariant before = tile->creature_name.value(), after = replacement;
+            if (operation == QLatin1String("respawn")) { before=tile->creature_spawntime; after=seconds; }
+            else if (operation == QLatin1String("delete")) after=QStringLiteral("(remove Pokémon only)");
+            if (before==after) continue;
+            changes.append(QVariantMap{{"x",x},{"y",y},{"z",z},{"name",tile->creature_name.value()},
+                {"owner",QVariant::fromValue(m_otbm->creatureSpawnOwnerAt(x,y,z))},{"direction",tile->creature_direction},
+                {"seconds",tile->creature_spawntime},{"before",before},{"after",after}});
+        }
+    }
+    if (changes.isEmpty()) return fail(QStringLiteral("No matching Pokémon or spawn centers are selected."));
+    m_actorBatchPreview={{"success",true},{"options",options},{"changes",changes},
+        {"revision",QVariant::fromValue(m_generationRevision)}};
+    return m_actorBatchPreview;
+}
+
+bool MapView::applySelectedActorBatch(const QVariantMap &preview)
+{
+    std::lock_guard<std::recursive_mutex> lock(m_dataMutex);
+    if (!preview.value("success").toBool() || m_actorBatchPreview.isEmpty() || preview!=m_actorBatchPreview) return false;
+    if (previewSelectedActorBatch(preview.value("options").toMap())!=preview) {
+        m_actorBatchPreview.clear();
+        emit operationWarning(QStringLiteral("Map or selection changed. Review a fresh batch preview."));
+        return false;
+    }
+    m_actorBatchPreview.clear();
+    const QString operation=preview.value("options").toMap().value("operation").toString();
+    const auto changes=preview.value("changes").toList();
+    m_otbm->beginUndoGroup();
+    for (const auto &value : changes) {
+        const auto row=value.toMap(); const int x=row.value("x").toInt(),y=row.value("y").toInt(),z=row.value("z").toInt();
+        bool ok=false;
+        if (operation==QLatin1String("radius")) ok=m_otbm->setSpawnAt(x,y,z,row.value("after").toInt());
+        else if (operation==QLatin1String("delete")) ok=m_otbm->clearCreatureAt(x,y,z);
+        else ok=m_otbm->setCreatureAt(x,y,z,operation==QLatin1String("replace") ? row.value("after").toString() : row.value("name").toString(),
+            operation==QLatin1String("respawn") ? row.value("after").toInt() : row.value("seconds").toInt(),false,row.value("direction").toInt());
+        if (!ok || !m_otbm->undoGroupFitsHistory()) {
+            m_otbm->cancelUndoGroup();
+            emit operationWarning(QStringLiteral("Batch was rolled back because it could not be retained as one Undo action."));
+            return false;
+        }
+    }
+    m_otbm->endUndoGroup();
+    for (const auto &value : changes) {
+        const auto row=value.toMap();
+        onTileEdited(row.value("x").toInt(),row.value("y").toInt(),row.value("z").toInt());
+    }
+    if (operation==QLatin1String("radius")) invalidateSpawnIndex();
+    flushEditedChunksLocked();
+    refreshAfterEdit(0);
+    return true;
+}
+
 void MapView::moveSelection(int dx, int dy, int dz)
 {
     transformSelection(dx, dy, dz, 0);

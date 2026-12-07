@@ -754,6 +754,8 @@ public:
     void setOptionalBorderMode(bool on);
 
     void moveSelection(int dx, int dy, int dz = 0);
+    Q_INVOKABLE QVariantMap previewSelectedActorBatch(const QVariantMap &options);
+    Q_INVOKABLE bool applySelectedActorBatch(const QVariantMap &preview);
     void transformSelection(int dx, int dy, int dz, int quarterTurns);
 
     Q_INVOKABLE void borderizeSelection();
@@ -1056,6 +1058,7 @@ private:
     MapEditController m_editController;
     MapBrushController m_brushController;
     quint64 m_preferredSpawnParent = 0;
+    QVariantMap m_actorBatchPreview;
     MapSelectionController m_selectionController;
     MapNavigationController m_navigationController;
     MapItemController m_itemController;

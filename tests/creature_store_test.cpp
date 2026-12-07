@@ -118,7 +118,7 @@ int main(int argc, char **argv)
 
     // Grouping is presentation-only: exact names, NPC separation, reveal and
     // filtered/favorite variants remain addressable after source resets.
-    for (const QString &name : {QStringLiteral("Abra"), QStringLiteral("Abra40-50"), QStringLiteral("Abra 60Ã¢â‚¬â€œ65")})
+    for (const QString &name : {QStringLiteral("Abra"), QStringLiteral("Abra40-50"), QStringLiteral("Abra 60–65")})
         passed = passed && reloaded.saveCreature({}, name, false, 1, 0, 0, 0, 0, 0);
     const QString familyNpc = sourceDirectory.filePath(QStringLiteral("family-npc.xml"));
     passed = passed && writeFile(familyNpc,QByteArrayLiteral("<npc name=\"Abra\"><look type=\"2\"/></npc>"))
@@ -135,7 +135,7 @@ int main(int argc, char **argv)
     passed = passed && filter.rowCount() == 7 && filter.rowForCreature(QStringLiteral("Abra40-50"), false) >= 0;
     filter.toggleFamily(QStringLiteral("Abra40-50"), false);
     passed = passed && filter.rowCount() == 5
-        && filter.revealCreature(QStringLiteral("Abra 60Ã¢â‚¬â€œ65"), false) >= 0;
+        && filter.revealCreature(QStringLiteral("Abra 60–65"), false) >= 0;
     filter.toggleFamily(QStringLiteral("Abra"), false);
     filter.setSearchText(QStringLiteral("Abra"));
     passed = passed && filter.rowCount() == 4;

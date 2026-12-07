@@ -33,7 +33,7 @@ Item {
         anchors.left: parent.left
         anchors.margins: 8
         width: 210
-        model: ["Normal Selection", "Terrain Only", "Item Only", "PokÃ©mon Only", "NPC Only", "Spawn Only", "Spawn + PokÃ©mon"]
+        model: ["Normal Selection", "Terrain Only", "Item Only", "Pokémon Only", "NPC Only", "Spawn Only", "Spawn + Pokémon"]
         currentIndex: mapView.selectionTargetMode
         onActivated: mapView.selectionTargetMode = currentIndex
         ToolTip.visible: hovered
@@ -54,7 +54,7 @@ Item {
             if (checked && mapView.selectionTargetMode < 3) mapView.selectionTargetMode = 3;
         }
         ToolTip.visible: hovered
-        ToolTip.text: "Protect tiles, items, house/zone painting, imports and cleanup. PokÃ©mon, NPC and Spawn editing remain available."
+        ToolTip.text: "Protect tiles, items, house/zone painting, imports and cleanup. Pokémon, NPC and Spawn editing remain available."
     }
 
     Text {
@@ -68,6 +68,89 @@ Item {
         styleColor: "black"
         font.pixelSize: 11
         visible: mapView.creatureBrush !== ""
+    }
+
+    Dialog {
+        id: actorBatchDialog
+        title: "Batch edit selected Pokémon / spawn centers"
+        parent: Overlay.overlay
+        modal: true
+        width: Math.min(740, parent.width - 24)
+        height: Math.min(580, parent.height - 24)
+        anchors.centerIn: parent
+        property var preview: ({})
+        onOpened: preview = ({})
+        Column {
+            anchors.fill: parent
+            spacing: 8
+            ComboBox {
+                id: batchOperation
+                width: parent.width
+                model: ["Change respawn time", "Replace exact Pokémon definition / level variant", "Remove Pokémon only", "Change selected spawn radii"]
+                onCurrentIndexChanged: actorBatchDialog.preview = ({})
+            }
+            DmeTextField {
+                id: batchMatch
+                width: parent.width
+                placeholderText: "Optional exact current Pokémon name (empty = all selected)"
+                visible: batchOperation.currentIndex !== 3
+                onTextChanged: actorBatchDialog.preview = ({})
+            }
+            DmeTextField {
+                id: batchReplacement
+                width: parent.width
+                placeholderText: "Exact existing definition, e.g. Abra40-50"
+                visible: batchOperation.currentIndex === 1
+                onTextChanged: actorBatchDialog.preview = ({})
+            }
+            DmeSpinBox {
+                id: batchNumber
+                width: parent.width
+                visible: batchOperation.currentIndex === 0 || batchOperation.currentIndex === 3
+                from: 1; to: batchOperation.currentIndex === 3 ? 65535 : 86400
+                value: 60
+                onValueModified: actorBatchDialog.preview = ({})
+            }
+            Row {
+                spacing: 8
+                DmeButton {
+                    text: "Preview changes"
+                    onClicked: actorBatchDialog.preview = mapView.previewSelectedActorBatch({
+                        operation: ["respawn", "replace", "delete", "radius"][batchOperation.currentIndex],
+                        match: batchMatch.text, name: batchReplacement.text,
+                        seconds: batchNumber.value, radius: batchNumber.value
+                    })
+                }
+                DmeButton {
+                    text: "Confirm batch"
+                    enabled: actorBatchDialog.preview.success === true
+                    onClicked: {
+                        if (mapView.applySelectedActorBatch(actorBatchDialog.preview)) actorBatchDialog.close();
+                        else actorBatchDialog.preview = {error: "Map/selection changed or Undo could not be guaranteed. Review again."};
+                    }
+                }
+                DmeButton { text: "Cancel"; onClicked: actorBatchDialog.close() }
+            }
+            Label {
+                width: parent.width
+                wrapMode: Text.Wrap
+                text: actorBatchDialog.preview.success ? actorBatchDialog.preview.changes.length + " changes. Terrain, items and foreign spawn members stay intact. One Undo restores the batch."
+                    : actorBatchDialog.preview.error || "Select Pokémon or spawn centers first. Preview does not change the map."
+            }
+            ListView {
+                width: parent.width
+                height: Math.max(40, actorBatchDialog.availableHeight - y)
+                clip: true
+                model: actorBatchDialog.preview.changes || []
+                delegate: Label {
+                    required property var modelData
+                    width: ListView.view.width
+                    text: modelData.x + ", " + modelData.y + ", " + modelData.z + " · " + (modelData.name || "Spawn") + " · " + modelData.before + " → " + modelData.after
+                    elide: Text.ElideRight
+                }
+                ScrollBar.vertical: ScrollBar {}
+            }
+        }
     }
 
     MapViewSettings {
@@ -342,15 +425,15 @@ Item {
                 title: "Rotate Selection"
                 enabled: mapView.selectionCount > 0
                 Action {
-                    text: "90Â° clockwise"
+                    text: "90° clockwise"
                     onTriggered: mapView.rotateSelection(1)
                 }
                 Action {
-                    text: "180Â°"
+                    text: "180°"
                     onTriggered: mapView.rotateSelection(2)
                 }
                 Action {
-                    text: "90Â° counterclockwise"
+                    text: "90° counterclockwise"
                     onTriggered: mapView.rotateSelection(3)
                 }
             }
@@ -358,6 +441,11 @@ Item {
                 text: "Generate Path from Prefabs..."
                 enabled: Backend.otbmReader.loaded
                 onTriggered: pathBuilderDialog.openForMap()
+            }
+            Action {
+                text: "Batch edit selected Pokémon / spawns..."
+                enabled: mapView.selectionCount > 0
+                onTriggered: actorBatchDialog.open()
             }
             Action {
                 text: "Copy Position"
@@ -427,13 +515,13 @@ Item {
                 onTriggered: mapView.switchContextDoor()
             }
             DmeMenuItem {
-                text: mapArea.ctx.creatureIsNpc ? "Move NPC" : "Move PokÃ©mon"
+                text: mapArea.ctx.creatureIsNpc ? "Move NPC" : "Move Pokémon"
                 visible: mapArea.ctx.singleTile && mapArea.ctx.creatureName !== ""
                 height: visible ? implicitHeight : 0
                 onTriggered: mapView.selectContextEntity(mapArea.ctx.creatureIsNpc ? 4 : 3)
             }
             DmeMenuItem {
-                text: "Move Spawn + PokÃ©mon"
+                text: "Move Spawn + Pokémon"
                 visible: mapArea.ctx.singleTile && mapArea.ctx.spawnRadius > 0
                 height: visible ? implicitHeight : 0
                 onTriggered: mapView.selectContextEntity(6)
@@ -445,7 +533,7 @@ Item {
                 onTriggered: mapView.selectContextEntity(5)
             }
             DmeMenuItem {
-                text: mapArea.ctx.creatureIsNpc ? "Duplicate NPC" : "Duplicate PokÃ©mon"
+                text: mapArea.ctx.creatureIsNpc ? "Duplicate NPC" : "Duplicate Pokémon"
                 visible: mapArea.ctx.singleTile && mapArea.ctx.creatureName !== ""
                 height: visible ? implicitHeight : 0
                 onTriggered: {
@@ -455,7 +543,7 @@ Item {
                 }
             }
             DmeMenuItem {
-                text: mapArea.ctx.creatureIsNpc ? "Delete NPC Only" : "Delete PokÃ©mon Only"
+                text: mapArea.ctx.creatureIsNpc ? "Delete NPC Only" : "Delete Pokémon Only"
                 visible: mapArea.ctx.singleTile && mapArea.ctx.creatureName !== ""
                 height: visible ? implicitHeight : 0
                 onTriggered: {
@@ -471,7 +559,7 @@ Item {
                 }
             }
             DmeMenuItem {
-                text: "Duplicate Spawn + PokÃ©mon"
+                text: "Duplicate Spawn + Pokémon"
                 visible: mapArea.ctx.singleTile && mapArea.ctx.spawnRadius > 0
                 height: visible ? implicitHeight : 0
                 onTriggered: {
@@ -479,7 +567,7 @@ Item {
                 }
             }
             DmeMenuItem {
-                text: "Delete Spawn + PokÃ©mon"
+                text: "Delete Spawn + Pokémon"
                 visible: mapArea.ctx.singleTile && mapArea.ctx.spawnRadius > 0
                 height: visible ? implicitHeight : 0
                 onTriggered: { if (mapView.selectContextEntity(6)) mapView.deleteSelectedTop() }

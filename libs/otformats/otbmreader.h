@@ -572,6 +572,7 @@ public:
     void beginUndoGroup();
     void endUndoGroup();
     void cancelUndoGroup();
+    bool undoGroupFitsHistory() const;
     Q_INVOKABLE bool undo();
     Q_INVOKABLE bool redo();
 
