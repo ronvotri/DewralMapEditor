@@ -46,6 +46,9 @@ jobs:
           Copy-Item -LiteralPath "$env:QT_ROOT_DIR/qml/QtTest" -Destination "$destination/qml/QtTest" -Recurse
           New-Item -ItemType Directory -Path "$destination/plugins/platforms" -Force | Out-Null
           Copy-Item -LiteralPath "$env:QT_ROOT_DIR/plugins/platforms/qoffscreen.dll" -Destination "$destination/plugins/platforms"
+          Copy-Item -LiteralPath LICENSE,NOTICE -Destination $destination
+          git archive --format=zip --output="$destination/Corresponding-Source.zip" HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Corresponding source archive failed' }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
