@@ -364,6 +364,8 @@ class OtbmReader : public QObject
 public:
     explicit OtbmReader(QObject *parent = nullptr);
     ~OtbmReader() override;
+    static void setProtectedWriteDirectories(const QStringList &directories);
+    static bool isWriteProtected(const QString &path);
 
     bool isLoaded() const { return m_loaded; }
     bool isLoading() const { return m_loading; }

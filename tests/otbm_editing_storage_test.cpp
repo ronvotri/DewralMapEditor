@@ -4,6 +4,7 @@
 #include <QTemporaryDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QDir>
 
 #include <cstdlib>
 #include <iostream>
@@ -339,6 +340,32 @@ static bool testTerrainLock(const QString &output)
         "Lock was serialized or prevented ordinary safe Save/reload");
 }
 
+static bool testProtectedWriteRoots(const QString &directory)
+{
+    const QString original=QDir(directory).filePath(QStringLiteral("read-only-original"));
+    if (!QDir().mkpath(original)) return false;
+    const QString source=QDir(original).filePath(QStringLiteral("source.otbm"));
+    OtbmReader map;
+    if (!map.newMap(512,512,854,2,22) || !map.addItem(10,10,7,1000) || !map.saveFile(source)) return false;
+    QFile before(source);if(!before.open(QIODevice::ReadOnly))return false;
+    const QByteArray bytes=before.readAll();before.close();
+    OtbmReader::setProtectedWriteDirectories({original});
+    if (!map.addItem(11,10,7,1000)) return false;
+    const QString nested=QDir(original).filePath(QStringLiteral("new/sub/map.otbm"));
+    bool passed=require(!map.saveFile(source) && !map.saveRecoveryFile(source) && !map.saveFile(nested)
+        && map.isDirty() && map.errorString().contains(QStringLiteral("read-only"))
+        && !QFileInfo(QDir(original).filePath(QStringLiteral("new"))).exists(),
+        "Original/backup/recovery/nested paths bypassed common write protection");
+#ifdef Q_OS_WIN
+    passed=passed && require(OtbmReader::isWriteProtected(source.toUpper()),"Case alias bypassed write protection");
+#endif
+    passed=passed && before.open(QIODevice::ReadOnly);
+    if (before.isOpen()) {passed=passed && before.readAll()==bytes;before.close();}
+    passed=passed && map.saveFile(QDir(directory).filePath(QStringLiteral("safe-source-copy.otbm")));
+    OtbmReader::setProtectedWriteDirectories({});
+    return passed;
+}
+
 int main(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
@@ -364,5 +391,6 @@ int main(int argc, char **argv)
     if (!testPaintingStress()) return EXIT_FAILURE;
     if (!testItemStackReordering()) return EXIT_FAILURE;
     if (!testTerrainLock(directory.filePath(QStringLiteral("locked-copy.otbm")))) return EXIT_FAILURE;
+    if (!testProtectedWriteRoots(directory.path())) return EXIT_FAILURE;
     return EXIT_SUCCESS;
 }

@@ -24,7 +24,11 @@ DmeDialog {
             backups:backupField.text, analysis:analysisField.text,
             baseline:baselineField.text, python:pythonField.text};
     }
-    function remember() { settings.bbtkMapSyncJson = JSON.stringify(configuration()); }
+    function remember() {
+        settings.bbtkMapSyncJson = JSON.stringify(configuration());
+        service.configureReadOnlyRoots(configuration());
+    }
+    onClosed: remember()
     function choose(target) { folderPicker.destination = target; folderPicker.open(); }
     onOpened: {
         let c = ({});
@@ -35,6 +39,7 @@ DmeDialog {
         analysisField.text = c.analysis || "";
         baselineField.text = c.baseline || "";
         pythonField.text = c.python || "python";
+        service.configureReadOnlyRoots(configuration());
     }
     FolderDialog {
         id: folderPicker
@@ -90,7 +95,7 @@ DmeDialog {
                 DmeTextField { id: analysisField; width: parent.width - 76; enabled: !dialog.service.busy }
                 DmeButton { text: "Browse"; width: 70; enabled: !dialog.service.busy; onClicked: dialog.choose("analysis") }
             }
-            Text { text: "Baseline OTBM (blank uses Original Source/data/world/poke.otbm)"; color: FluentColors.c("text") }
+            Text { text: "Baseline OTBM (keep its read-only folder separate from Editable World)"; color: FluentColors.c("text") }
             Row {
                 width: parent.width; spacing: 6
                 DmeTextField { id: baselineField; width: parent.width - 76; enabled: !dialog.service.busy }

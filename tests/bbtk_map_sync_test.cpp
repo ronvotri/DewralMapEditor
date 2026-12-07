@@ -53,6 +53,12 @@ int main(int argc,char **argv) {
     auto *map=documents.current();
     QDir().mkpath(QFileInfo(editable).absolutePath());
     if (!map->newMap(64,64,854,2,22) || !map->addItem(10,10,7,1000) || !map->saveFile(editable)) return 1;
+    const QString originalMap=QDir(source).filePath("data/world/poke.otbm");
+    QFile::remove(originalMap); // Replace only this test's temporary marker.
+    if (!map->saveFile(originalMap) || !map->saveFile(editable)) return 1;
+    QFile originalInput(originalMap);
+    if (!originalInput.open(QIODevice::ReadOnly)) return 1;
+    const QByteArray originalBytes=originalInput.readAll(); originalInput.close();
     const QVariantMap configuration{{"repository",repo},{"source",source},{"backups",temp.filePath("backups")},
         {"analysis",temp.filePath("analysis")},{"python",QStringLiteral("python")}};
     if (!check(service.start("analyze",configuration) && waitForJob(service),"Python process did not finish")
@@ -76,6 +82,10 @@ int main(int argc,char **argv) {
     const auto buildValues=QJsonDocument::fromJson(buildArguments.readAll()).array();
     if (!check(buildValues[1].toString()=="build-test" && buildValues[3].toString()==editable,
         "Build Test argv lost command or editable map path")) return 1;
+    if (!write(script,"import sys\nfrom pathlib import Path\np=Path(sys.argv[sys.argv.index('--output-directory')+1])/'analysis'/'changes.json'\np.parent.mkdir(parents=True)\np.write_text('{\"status\":\"BLOCKED\"}',encoding='utf8')\nraise SystemExit(2)\n")
+        || !check(service.start("build-test",configuration) && waitForJob(service)
+            && service.status().startsWith("BLOCKED.") && service.reportPath().endsWith("analysis/changes.json"),
+            "Failed Build Test hid the available analysis report")) return 1;
     if (!map->addItem(11,10,7,1000)) return 1;
     if (!check(!service.start("analyze",configuration),"Unsaved map accepted")) return 1;
     QVariantMap protectedBaseline=configuration;
@@ -83,10 +93,14 @@ int main(int argc,char **argv) {
     if (!check(!service.saveEditableMap(protectedBaseline) && map->isDirty(),
         "Configured baseline outside Original Source was overwritten")) return 1;
     if (!check(service.saveEditableMap(configuration),"Editable copy save rejected")) return 1;
-    const QString originalMap=QDir(source).filePath("data/world/poke.otbm");
-    if (!map->saveFile(originalMap)) return 1; // Test fixture only, not a user source.
+    if (!map->loadFile(originalMap)) return 1;
     if (!map->addItem(12,10,7,1000)) return 1;
-    if (!check(!service.saveEditableMap(configuration) && map->isDirty(),"Original Source save was not blocked")) return 1;
+    if (!check(!service.saveEditableMap(configuration) && !map->saveFile(originalMap) && map->isDirty(),
+        "Original Source was not protected through service and ordinary Save")) return 1;
+    if (!originalInput.open(QIODevice::ReadOnly) || !check(originalInput.readAll()==originalBytes,"Protected source bytes changed")) return 1;
+    originalInput.close();
+    if (!check(map->saveFile(temp.filePath("saved-as-copy.otbm")),"Save As outside Original Source was rejected")) return 1;
     documents.markCleanShutdown();
+    OtbmReader::setProtectedWriteDirectories({});
     return 0;
 }

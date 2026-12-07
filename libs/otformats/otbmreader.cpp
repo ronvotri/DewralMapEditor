@@ -14,6 +14,7 @@
 #include <QHash>
 #include <QXmlStreamReader>
 #include <QXmlStreamWriter>
+#include <QReadWriteLock>
 #include <algorithm>
 #include <cstdlib>
 #include <cstring>
@@ -66,6 +67,25 @@ OtbmItemExtra &OtbmItemExtra::operator=(const OtbmItemExtra &other)
 }
 
 namespace {
+
+QReadWriteLock protectedWriteLock;
+QStringList protectedWriteDirectories;
+
+QString resolvedWritePath(const QString &path)
+{
+    QFileInfo cursor(QFileInfo(path).absoluteFilePath());
+    QStringList remaining;
+    while (!cursor.exists()) {
+        const QString parent=cursor.dir().absolutePath();
+        if (parent==cursor.absoluteFilePath()) break;
+        remaining.prepend(cursor.fileName());
+        cursor.setFile(parent);
+    }
+    QString resolved=cursor.canonicalFilePath();
+    if (resolved.isEmpty()) resolved=cursor.absoluteFilePath();
+    for (const auto &part:remaining) resolved=QDir(resolved).filePath(part);
+    return QDir::cleanPath(resolved);
+}
 
 struct NodeWriter {
     explicit NodeWriter(QIODevice *device) : m_device(device) {
@@ -4054,6 +4074,34 @@ void OtbmReader::restoreHouseSnapshots(
         }
 }
 
+void OtbmReader::setProtectedWriteDirectories(const QStringList &directories)
+{
+    QStringList canonical;
+    for (const auto &directory:directories) {
+        const QString root=QDir(directory).canonicalPath();
+        if (!root.isEmpty() && !canonical.contains(root)) canonical.append(root);
+    }
+    QWriteLocker locker(&protectedWriteLock);
+    protectedWriteDirectories=canonical;
+}
+
+bool OtbmReader::isWriteProtected(const QString &path)
+{
+    if (path.isEmpty()) return false;
+    const QString target=resolvedWritePath(path);
+#ifdef Q_OS_WIN
+    constexpr auto pathCase=Qt::CaseInsensitive;
+#else
+    constexpr auto pathCase=Qt::CaseSensitive;
+#endif
+    QReadLocker locker(&protectedWriteLock);
+    for (const auto &root:protectedWriteDirectories) {
+        const QString prefix=root.endsWith(QLatin1Char('/')) ? root : root+QLatin1Char('/');
+        if (target.compare(root,pathCase)==0 || target.startsWith(prefix,pathCase)) return true;
+    }
+    return false;
+}
+
 bool OtbmReader::saveFile(const QString &path)
 {
     const bool result = saveFileInternal(path, false);
@@ -4237,6 +4285,10 @@ void OtbmReader::adoptRecoveryIdentity(const QString &originalPath,
 
 bool OtbmReader::saveFileInternal(const QString &path, bool recoveryMode)
 {
+    if (isWriteProtected(path)) {
+        setError(QStringLiteral("Original Source/baseline directory is read-only. Save a separate editable-world copy."));
+        return false;
+    }
     if (!m_loaded) {
         setError(QStringLiteral("No loaded map to save"));
         return false;
@@ -4315,6 +4367,11 @@ bool OtbmReader::saveFileInternal(const QString &path, bool recoveryMode)
     // volumes mounted on platforms other than Windows.
     constexpr auto pathCase = Qt::CaseInsensitive;
     for (qsizetype i = 0; i < targets.size(); ++i) {
+        if (isWriteProtected(targets[i])) {
+            restoreDocumentMetadata();
+            setError(QStringLiteral("A map/XML/backup target points into a read-only Original Source/baseline directory."));
+            return false;
+        }
         for (qsizetype j = 0; j < i; ++j) {
             if (targets[i].compare(targets[j], pathCase) != 0) continue;
             restoreDocumentMetadata();

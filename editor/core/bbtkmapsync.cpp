@@ -9,6 +9,7 @@
 #include <QUrl>
 #include <QUuid>
 #include <QTimer>
+#include <QSettings>
 
 namespace {
 QString localPath(const QVariant &value) {
@@ -21,6 +22,8 @@ QString localPath(const QVariant &value) {
 BbtkMapSync::BbtkMapSync(DocumentManager *documents, QObject *parent)
     : QObject(parent), m_documents(documents)
 {
+    QSettings saved;
+    configureReadOnlyRoots(QJsonDocument::fromJson(saved.value(QStringLiteral("bbtkMapSyncJson")).toString().toUtf8()).object().toVariantMap());
     connect(&m_process,&QProcess::readyReadStandardOutput,this,&BbtkMapSync::readOutput);
     connect(&m_process,&QProcess::readyReadStandardError,this,&BbtkMapSync::readOutput);
     connect(&m_process,&QProcess::stateChanged,this,[this] { emit busyChanged(); });
@@ -32,6 +35,8 @@ BbtkMapSync::BbtkMapSync(DocumentManager *documents, QObject *parent)
         readOutput();
         if (m_cancelled) { setStatus(QStringLiteral("Cancelled. Incomplete candidates are not usable.")); return; }
         if (exit != QProcess::NormalExit || code != 0) {
+            const QString analysis=QDir(m_outputRoot).filePath(QStringLiteral("analysis/changes.json"));
+            if (QFileInfo(analysis).isFile()) { m_report=analysis; emit reportChanged(); }
             setStatus(QStringLiteral("BLOCKED. Review the diagnostic output; runtime was not changed.")); return;
         }
         const auto lines = m_output.trimmed().split('\n');
@@ -77,6 +82,7 @@ void BbtkMapSync::setStatus(const QString &value)
 
 bool BbtkMapSync::start(const QString &command,const QVariantMap &configuration)
 {
+    configureReadOnlyRoots(configuration);
     if (busy()) return false;
     if (command != QLatin1String("backup") && command != QLatin1String("analyze") && command != QLatin1String("build-test")) {
         setStatus(QStringLiteral("Use Backup, Analyze or isolated Build Test. Active-runtime Sync is unavailable.")); return false;
@@ -149,6 +155,7 @@ bool BbtkMapSync::openReport() const
 
 bool BbtkMapSync::saveEditableMap(const QVariantMap &configuration)
 {
+    configureReadOnlyRoots(configuration);
     if (busy()) return false;
     auto *map = m_documents ? m_documents->current() : nullptr;
     const QString sourceText = localPath(configuration.value(QStringLiteral("source")));
@@ -170,5 +177,17 @@ bool BbtkMapSync::saveEditableMap(const QVariantMap &configuration)
     }
     if (!map->saveFile(map->filePath())) { setStatus(map->errorString()); return false; }
     setStatus(QStringLiteral("Editable map saved. No Sync/Build/Deploy was started."));
+    return true;
+}
+
+bool BbtkMapSync::configureReadOnlyRoots(const QVariantMap &configuration)
+{
+    const QString sourceText=localPath(configuration.value(QStringLiteral("source")));
+    const QString source=sourceText.isEmpty() ? QString() : QDir(sourceText).canonicalPath();
+    if (source.isEmpty() || !QFileInfo(QDir(source).filePath(QStringLiteral("data/items/items.otb"))).isFile()) return false;
+    QStringList directories{source};
+    const QString baseline=localPath(configuration.value(QStringLiteral("baseline")));
+    if (!baseline.isEmpty() && QFileInfo(baseline).isFile()) directories.append(QFileInfo(baseline).absolutePath());
+    OtbmReader::setProtectedWriteDirectories(directories);
     return true;
 }

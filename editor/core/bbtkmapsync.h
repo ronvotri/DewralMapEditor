@@ -23,6 +23,7 @@ public:
     Q_INVOKABLE void cancel();
     Q_INVOKABLE bool saveEditableMap(const QVariantMap &configuration);
     Q_INVOKABLE bool openReport() const;
+    Q_INVOKABLE bool configureReadOnlyRoots(const QVariantMap &configuration);
 signals:
     void busyChanged();
     void statusChanged();
