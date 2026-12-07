@@ -65,6 +65,17 @@ int main(int argc,char **argv) {
     if (!write(script,"import json\nprint(json.dumps({'status':'BLOCKED','runtimeWritten':False,'runtimeReady':False,'report':''}))\n")
         || !check(service.start("analyze",configuration) && waitForJob(service)
             && service.status().startsWith("BLOCKED:"),"A completed analysis with blockers was displayed as successful")) return 1;
+    if (!write(script,"import json\nprint(json.dumps({'status':'PASS','runtimeWritten':False,'runtimeReady':False,'report':''}))\n")
+        || !check(service.start("build-test",configuration) && waitForJob(service)
+            && service.status().startsWith("BLOCKED:"),"Unverified build was accepted")) return 1;
+    if (!write(script,"import sys,json\nfrom pathlib import Path\nPath(__file__).with_name('build-args.json').write_text(json.dumps(sys.argv),encoding='utf8')\nprint(json.dumps({'status':'PASS','runtimeWritten':False,'stagedRuntimeWritten':True,'runtimeReady':True,'report':''}))\n")
+        || !check(service.start("build-test",configuration) && waitForJob(service)
+            && service.status().startsWith("Build Test passed"),"Verified isolated build result was rejected")) return 1;
+    QFile buildArguments(QDir(repo).filePath("tools/build-args.json"));
+    if (!buildArguments.open(QIODevice::ReadOnly)) return 1;
+    const auto buildValues=QJsonDocument::fromJson(buildArguments.readAll()).array();
+    if (!check(buildValues[1].toString()=="build-test" && buildValues[3].toString()==editable,
+        "Build Test argv lost command or editable map path")) return 1;
     if (!map->addItem(11,10,7,1000)) return 1;
     if (!check(!service.start("analyze",configuration),"Unsaved map accepted")) return 1;
     QVariantMap protectedBaseline=configuration;

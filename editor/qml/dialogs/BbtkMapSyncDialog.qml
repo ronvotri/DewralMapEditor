@@ -110,13 +110,14 @@ DmeDialog {
                 DmeButton { text: "Save Map"; enabled: !dialog.service.busy; onClicked: { dialog.remember(); dialog.service.saveEditableMap(dialog.configuration()); } }
                 DmeButton { text: "Backup Map"; enabled: !dialog.service.busy; onClicked: { dialog.remember(); dialog.service.start("backup",dialog.configuration()); } }
                 DmeButton { text: "Analyze Changes"; objectName: "bbtkAnalyzeChanges"; enabled: !dialog.service.busy; onClicked: { dialog.remember(); dialog.service.start("analyze",dialog.configuration()); } }
+                DmeButton { text: "Build Test (lossless save)"; objectName: "bbtkBuildTest"; enabled: !dialog.service.busy; onClicked: { dialog.remember(); dialog.service.start("build-test",dialog.configuration()); } }
                 DmeButton { text: "Cancel job"; enabled: dialog.service.busy; onClicked: dialog.service.cancel() }
                 DmeButton { text: "Open Change Report"; enabled: dialog.service.reportPath.length > 0; onClicked: dialog.service.openReport() }
             }
             Text { width: parent.width; wrapMode: Text.Wrap; color: FluentColors.c("accent"); text: dialog.service.status }
             Text {
                 width: parent.width; wrapMode: Text.Wrap; color: FluentColors.c("muted")
-                text: "Sync / Build Test / runtime Rollback remain unavailable until overlay, collision and old-save validation are complete. Python 3 is required for this development build."
+                text: "Build Test accepts lossless editor saves only: every tile, actor, quest binding and opaque field must survive. It runs logic and browser tests in a NEW runtime copy. Changed terrain/actors remain blocked. Python 3, Pillow, Node/npm and a first-time browser download are required. No active game, save or original map is replaced."
             }
             TextArea {
                 objectName: "bbtkSyncLog"; width: parent.width; height: 130

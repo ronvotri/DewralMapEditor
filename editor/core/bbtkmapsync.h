@@ -5,7 +5,7 @@
 #include <QtQml/qqmlregistration.h>
 class DocumentManager;
 
-// Explicit local read-only analysis. No shell, deployment or active-runtime writes.
+// Local analysis / isolated candidate builds. No deployment or active-runtime writes.
 class BbtkMapSync : public QObject {
     Q_OBJECT
     QML_ANONYMOUS

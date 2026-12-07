@@ -43,8 +43,18 @@ BbtkMapSync::BbtkMapSync(DocumentManager *documents, QObject *parent)
             setStatus(QStringLiteral("BLOCKED: analysis found unsafe changes. Open the change report; runtime was not changed."));
             return;
         }
-        setStatus(m_command == QLatin1String("backup") ? QStringLiteral("Backup complete.")
-            : QStringLiteral("Analysis complete. Runtime/overlay/save checks are still pending."));
+        if (m_command == QLatin1String("build-test")) {
+            if (result.value(QStringLiteral("status")).toString() != QLatin1String("PASS")
+                || !result.value(QStringLiteral("runtimeReady")).toBool()
+                || !result.value(QStringLiteral("stagedRuntimeWritten")).toBool()
+                || result.value(QStringLiteral("runtimeWritten")).toBool()) {
+                setStatus(QStringLiteral("BLOCKED: Build Test did not return a verified isolated runtime.")); return;
+            }
+            setStatus(QStringLiteral("Build Test passed. Separate candidate only; active game and original map unchanged."));
+        } else {
+            setStatus(m_command == QLatin1String("backup") ? QStringLiteral("Backup complete.")
+                : QStringLiteral("Analysis complete. Runtime/overlay/save checks are still pending."));
+        }
     });
 }
 
@@ -68,8 +78,8 @@ void BbtkMapSync::setStatus(const QString &value)
 bool BbtkMapSync::start(const QString &command,const QVariantMap &configuration)
 {
     if (busy()) return false;
-    if (command != QLatin1String("backup") && command != QLatin1String("analyze")) {
-        setStatus(QStringLiteral("Sync/Build are unavailable until runtime validation is implemented.")); return false;
+    if (command != QLatin1String("backup") && command != QLatin1String("analyze") && command != QLatin1String("build-test")) {
+        setStatus(QStringLiteral("Use Backup, Analyze or isolated Build Test. Active-runtime Sync is unavailable.")); return false;
     }
     auto *map = m_documents ? m_documents->current() : nullptr;
     if (!map || map->isLoading() || map->isDirty() || !QFileInfo(map->filePath()).isFile()) {
@@ -87,7 +97,7 @@ bool BbtkMapSync::start(const QString &command,const QVariantMap &configuration)
     const QString script = QDir(repository).filePath(QStringLiteral("tools/map-sync.py"));
     if (repository.isEmpty() || source.isEmpty() || backups.isEmpty()
         || !QFileInfo(QDir(source).filePath(QStringLiteral("data/items/items.otb"))).isFile()
-        || !QFileInfo(script).isFile() || (command == QLatin1String("analyze") && analysis.isEmpty())) {
+        || !QFileInfo(script).isFile() || (command != QLatin1String("backup") && analysis.isEmpty())) {
         setStatus(QStringLiteral("Choose the BBTK repository, original source and separate backup/analysis folders.")); return false;
     }
     QStringList arguments{script,command};
@@ -98,7 +108,7 @@ bool BbtkMapSync::start(const QString &command,const QVariantMap &configuration)
         QString baseline = localPath(configuration.value(QStringLiteral("baseline")));
         if (baseline.isEmpty()) baseline = QDir(source).filePath(QStringLiteral("data/world/poke.otbm"));
         if (!QFileInfo(baseline).isFile()) { setStatus(QStringLiteral("The baseline OTBM was not found.")); return false; }
-        m_outputRoot = QDir(analysis).filePath(QStringLiteral("analyze-") + QUuid::createUuid().toString(QUuid::WithoutBraces));
+        m_outputRoot = QDir(analysis).filePath(command + QLatin1Char('-') + QUuid::createUuid().toString(QUuid::WithoutBraces));
         arguments << QStringLiteral("--map") << map->filePath() << QStringLiteral("--baseline") << baseline
             << QStringLiteral("--output-directory") << m_outputRoot
             << QStringLiteral("--backup-directory") << backups << QStringLiteral("--original-source") << source;
