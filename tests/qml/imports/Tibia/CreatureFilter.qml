@@ -7,6 +7,7 @@ ListModel {
     property list<string> collectionMonsters: []
     property list<string> quickCreatures: []
     property bool quickOnly: false
+    property bool groupVariants: false
     onQuickCreaturesChanged: refresh()
     onQuickOnlyChanged: refresh()
     onSourceModelChanged: refresh()
@@ -24,7 +25,7 @@ ListModel {
                     || typeFilter === "collection" && (creature.isNpc || !collectionMonsters.includes(creature.name)))
                 continue;
             if (creature.name.toLowerCase().includes(searchText.toLowerCase()))
-                append(creature);
+                append(Object.assign({}, creature, {familyName: creature.name, familyCount: 1, familyExpanded: false}));
         }
     }
 
@@ -36,6 +37,8 @@ ListModel {
         }
         return -1;
     }
+    function toggleFamily(name, isNpc) {}
+    function revealCreature(name, isNpc) { return rowForCreature(name, isNpc); }
     function sourceRow(row) {
         if (row < 0 || row >= count) return -1;
         const value = get(row);

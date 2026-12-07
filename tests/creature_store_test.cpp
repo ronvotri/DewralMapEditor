@@ -115,6 +115,28 @@ int main(int argc, char **argv)
     filter.setQuickOnly(false);filter.setTypeFilter(QStringLiteral("monster"));
     passed = passed && filter.rowCount()==1;
 
+    // Grouping is presentation-only: exact names, NPC separation, reveal and
+    // filtered/favorite variants remain addressable after source resets.
+    for (const QString &name : {QStringLiteral("Abra"), QStringLiteral("Abra40-50"), QStringLiteral("Abra 60–65")})
+        passed = passed && reloaded.saveCreature({}, name, false, 1, 0, 0, 0, 0, 0);
+    passed = passed && reloaded.saveCreature({}, QStringLiteral("Abra"), true, 2, 0, 0, 0, 0, 0);
+    filter.setTypeFilter(QStringLiteral("all")); filter.setGroupVariants(true);
+    passed = passed && filter.rowCount() == 5;
+    const int collapsed = filter.rowForCreature(QStringLiteral("Abra"), false);
+    passed = passed && collapsed >= 0 && filter.index(collapsed,0).data(CreatureFilter::FamilyCountRole).toInt() == 3
+        && filter.rowForCreature(QStringLiteral("Abra40-50"), false) == -1;
+    filter.toggleFamily(QStringLiteral("Abra"), false);
+    passed = passed && filter.rowCount() == 7 && filter.rowForCreature(QStringLiteral("Abra40-50"), false) >= 0;
+    filter.toggleFamily(QStringLiteral("Abra40-50"), false);
+    passed = passed && filter.rowCount() == 5
+        && filter.revealCreature(QStringLiteral("Abra 60–65"), false) >= 0;
+    filter.toggleFamily(QStringLiteral("Abra"), false);
+    filter.setSearchText(QStringLiteral("Abra"));
+    passed = passed && filter.rowCount() == 4;
+    filter.setSearchText({}); filter.setQuickCreatures({QStringLiteral("m:abra40-50")}); filter.setQuickOnly(true);
+    passed = passed && filter.rowCount() == 1
+        && filter.index(0,0).data(CreatureStore::NameRole).toString() == QStringLiteral("Abra40-50");
+    filter.setQuickOnly(false); filter.setGroupVariants(false); filter.setTypeFilter(QStringLiteral("monster"));
     reloaded.setUsageProbe([](const QString &,bool) { return 2; });
     const auto *templatePointer = reloaded.byNameAndType(QStringLiteral("Item Monster"),false);
     if (!templatePointer) return EXIT_FAILURE;

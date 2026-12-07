@@ -20,7 +20,7 @@ Column {
     spacing: 4
 
     function positionCreature(name, isNpc) {
-        const row = creatureFilter.rowForCreature(name, isNpc);
+        const row = creatureFilter.revealCreature(name, isNpc);
         if (row >= 0) {
             creatureGrid.currentIndex = row;
             creatureGrid.positionViewAtIndex(row, GridView.Center);
@@ -30,6 +30,7 @@ Column {
     CreatureFilter {
         id: creatureFilter
         sourceModel: Backend.creatureStore
+        groupVariants: true
         searchText: root.searchText
         typeFilter: root.filterMode
         collectionMonsters: root.collectionMonsters
@@ -129,6 +130,10 @@ Column {
                 required property string name
                 required property bool isNpc
                 required property int lookType
+                required property string familyName
+                required property int familyCount
+                required property bool familyExpanded
+                readonly property bool collapsedFamily: familyCount > 1 && !familyExpanded
                 required property int lookItem
 
                 width: creatureGrid.cellWidth - 2
@@ -173,7 +178,7 @@ Column {
                         }
                     }
                     Text {
-                        text: creatureDelegate.name
+                        text: creatureDelegate.collapsedFamily ? creatureDelegate.familyName + " (" + creatureDelegate.familyCount + ")" : creatureDelegate.name
                         color: (("#c0c0c0"))
                         font.pixelSize: 10
                         width: creatureGrid.cellWidth - 8
@@ -201,6 +206,10 @@ Column {
                     }
 
                     onClicked: mouse => {
+                        if (creatureDelegate.collapsedFamily) {
+                            creatureFilter.toggleFamily(creatureDelegate.name, creatureDelegate.isNpc);
+                            return;
+                        }
                         if (mouse.button === Qt.RightButton)
                             root.monsterContextMenuRequested(creatureDelegate.name);
                         else if (creatureDelegate.isBrush)
@@ -215,6 +224,18 @@ Column {
                 }
                 ToolButton {
                     z: 2
+                    visible: creatureDelegate.familyCount > 1
+                    anchors.top: parent.top; anchors.left: parent.left
+                    width: Math.min(16, creatureGrid.cellWidth / 3); height: width
+                    text: creatureDelegate.familyExpanded ? "▾" : "▸"
+                    font.pixelSize: Math.min(12, width)
+                    ToolTip.visible: hovered
+                    ToolTip.text: creatureDelegate.familyExpanded ? "Collapse level variants" : "Expand exact server definitions"
+                    onClicked: creatureFilter.toggleFamily(creatureDelegate.name, creatureDelegate.isNpc)
+                }
+                ToolButton {
+                    z: 2
+                    visible: !creatureDelegate.collapsedFamily
                     anchors.top: parent.top; anchors.right: parent.right
                     width: Math.min(16, creatureGrid.cellWidth / 3); height: width
                     text: creatureDelegate.favorite ? "★" : "☆"
