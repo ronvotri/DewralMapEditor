@@ -286,6 +286,59 @@ bool testItemStackReordering()
 
 }
 
+static bool testTerrainLock(const QString &output)
+{
+    OtbmReader map;
+    if (!map.newMap(512,512,854,2,22) || !map.addItem(10,10,7,1000)
+        || !map.placeItem(10,10,7,1001,1,false,false) || !map.setTileFlags(10,10,7,1)
+        || !map.setSpawnAt(10,10,7,3) || !map.setCreatureAt(10,10,7,QStringLiteral("Rat"),60,false)
+        || !map.saveFile(output)) return false;
+    map.setUndoLimit(0); map.setUndoLimit(500);
+    int notifications=0;
+    QObject::connect(&map,&OtbmReader::terrainLockedChanged,[&] { ++notifications; });
+    map.setTerrainLocked(true); map.setTerrainLocked(true);
+    if (!require(notifications==1 && !map.isDirty(),"Lock state dirtied map or emitted duplicate signals")) return false;
+    const int count=map.itemCount();
+    if (!require(!map.addItem(11,10,7,1000) && !map.placeItem(10,10,7,1002,0,true,true)
+        && !map.removeTopItem(10,10,7) && !map.removeItemAt(10,10,7,0)
+        && !map.moveItemAt(10,10,7,0,1) && !map.setItemServerIdAt(10,10,7,1,1002)
+        && !map.setItemTextAt(10,10,7,1,QStringLiteral("blocked"))
+        && !map.setTopItemCount(10,10,7,2) && !map.addContainerChild(10,10,7,{1},1002)
+        && !map.setTileFlags(10,10,7,0) && !map.setHouseTileAt(10,10,7,1)
+        && !map.setTileZoneIds(10,10,7,TileZoneIds{})
+        && !map.replaceItemsById(10,10,7,1000,1002) && !map.replaceItemsOnMap(1000,1002)
+        && !map.removeItemsById(10,10,7,{1000},true) && !map.removeItemsOnMap(1000)
+        && !map.importFile(output,0,0,0,true,true,1).value(QStringLiteral("success")).toBool()
+        && !map.cleanupMap({},true,true,true,true,true).value(QStringLiteral("success")).toBool()
+        && map.itemCount()==count && !map.isDirty() && map.undoCount()==0,
+        "Locked map accepted a tile/item/metadata/import/bulk edit")) return false;
+    map.beginUndoGroup();
+    if (!map.setCreatureAt(10,10,7,QStringLiteral("Abra"),45,false) || !map.setSpawnAt(10,10,7,4)) return false;
+    map.endUndoGroup();
+    if (!require(map.undo() && map.tileAt(10,10,7)->creature_name==QStringLiteral("Rat")
+        && map.tileAt(10,10,7)->spawn_radius==3 && map.redo()
+        && map.tileAt(10,10,7)->creature_name==QStringLiteral("Abra")
+        && map.itemCount()==count && map.tileFlags(10,10,7)==1,
+        "Lock prevented creature/spawn Undo/Redo or changed terrain")) return false;
+    map.setTerrainLocked(false);
+    map.beginUndoGroup();
+    if (!map.setItemServerIdAt(10,10,7,1,1003)) return false;
+    map.endUndoGroup();
+    map.setTerrainLocked(true);
+    const int history=map.undoCount();
+    if (!require(!map.undo() && map.undoCount()==history && map.tileAt(10,10,7)->items[1].server_id==1003,
+        "Locked Undo changed terrain or discarded history")) return false;
+    map.setTerrainLocked(false);
+    if (!map.undo() || map.tileAt(10,10,7)->items[1].server_id!=1001) return false;
+    map.setTerrainLocked(true);
+    if (!require(!map.redo(),"Locked Redo changed terrain")) return false;
+    if (!map.saveFile(output)) return false;
+    OtbmReader reloaded;
+    return require(reloaded.loadFile(output) && !reloaded.terrainLocked()
+        && reloaded.itemCount()==count && reloaded.tileFlags(10,10,7)==1,
+        "Lock was serialized or prevented ordinary safe Save/reload");
+}
+
 int main(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
@@ -310,5 +363,6 @@ int main(int argc, char **argv)
         return EXIT_FAILURE;
     if (!testPaintingStress()) return EXIT_FAILURE;
     if (!testItemStackReordering()) return EXIT_FAILURE;
+    if (!testTerrainLock(directory.filePath(QStringLiteral("locked-copy.otbm")))) return EXIT_FAILURE;
     return EXIT_SUCCESS;
 }

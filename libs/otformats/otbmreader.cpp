@@ -837,6 +837,7 @@ bool OtbmReader::setMapProperties(const QString &description,
                                   const QString &spawnFile,
                                   const QString &houseFile)
 {
+    if (m_terrainLocked) return false;
     if (!m_loaded) {
         setError(QStringLiteral("No loaded map to edit"));
         return false;
@@ -1361,6 +1362,7 @@ OtbmMapItem OtbmReader::makeItem(uint16_t serverId) const
 
 bool OtbmReader::addItem(int x, int y, int z, uint16_t serverId)
 {
+    if (m_terrainLocked) return false;
     if (serverId == 0 || !validPosition(x, y, z)) {
         return false;
     }
@@ -1392,6 +1394,7 @@ bool OtbmReader::addItem(int x, int y, int z, uint16_t serverId)
 bool OtbmReader::placeItem(int x, int y, int z, uint16_t serverId,
                            int index, bool replace, bool isGround)
 {
+    if (m_terrainLocked) return false;
     OtbmMapItem item = makeItem(serverId);
     return placeItem(x, y, z, item, index, replace, isGround);
 }
@@ -1399,6 +1402,7 @@ bool OtbmReader::placeItem(int x, int y, int z, uint16_t serverId,
 bool OtbmReader::placeItem(int x, int y, int z, const OtbmMapItem &src,
                            int index, bool replace, bool isGround)
 {
+    if (m_terrainLocked) return false;
     if (src.server_id == 0 || !validPosition(x, y, z)) {
         return false;
     }
@@ -1509,6 +1513,7 @@ int removeMatches(ItemContainer &items, const std::vector<uint16_t> &ids,
 
 int OtbmReader::replaceItemsById(int x, int y, int z, uint16_t fromId, uint16_t toId)
 {
+    if (m_terrainLocked) return 0;
     if (fromId == 0 || toId == 0 || fromId == toId) return 0;
     auto it = m_posIndex.find(posKey3d(x, y, z));
     if (it == m_posIndex.end()) return 0;
@@ -2313,6 +2318,7 @@ QVariantList OtbmReader::housesList() const
 
 int OtbmReader::addHouse(int townId)
 {
+    if (m_terrainLocked) return 0;
     uint32_t maxId = 0;
     for (const OtbmHouse &h : m_houses) maxId = std::max(maxId, h.id);
     for (const OtbmTile &tile : m_tiles)
@@ -2330,6 +2336,7 @@ int OtbmReader::addHouse(int townId)
 
 void OtbmReader::setHouseTownId(int id, int townId)
 {
+    if (m_terrainLocked) return;
     OtbmHouse *h = houseById(id);
     if (!h || h->townId == townId) return;
     h->townId = townId;
@@ -2339,6 +2346,7 @@ void OtbmReader::setHouseTownId(int id, int townId)
 
 void OtbmReader::removeHouse(int id)
 {
+    if (m_terrainLocked) return;
     auto it = std::find_if(m_houses.begin(), m_houses.end(),
                            [id](const OtbmHouse &h) { return static_cast<int>(h.id) == id; });
     if (it == m_houses.end()) return;
@@ -2355,6 +2363,7 @@ void OtbmReader::removeHouse(int id)
 
 void OtbmReader::setHouseName(int id, const QString &name)
 {
+    if (m_terrainLocked) return;
     OtbmHouse *h = houseById(id);
     if (!h || h->name == name || name.isEmpty()) return;
     h->name = name;
@@ -2364,6 +2373,7 @@ void OtbmReader::setHouseName(int id, const QString &name)
 
 void OtbmReader::setHouseRent(int id, int rent)
 {
+    if (m_terrainLocked) return;
     OtbmHouse *h = houseById(id);
     if (!h || h->rent == rent || rent < 0) return;
     h->rent = rent;
@@ -2373,6 +2383,7 @@ void OtbmReader::setHouseRent(int id, int rent)
 
 void OtbmReader::setHouseEntry(int id, int x, int y, int z)
 {
+    if (m_terrainLocked) return;
     OtbmHouse *h = houseById(id);
     if (!h) return;
     if (x < 0 || x > 65535 || y < 0 || y > 65535 || z < 0 || z > 15
@@ -2388,6 +2399,7 @@ void OtbmReader::setHouseEntry(int id, int x, int y, int z)
 
 bool OtbmReader::setHouseTileAt(int x, int y, int z, uint32_t houseId)
 {
+    if (m_terrainLocked) return false;
     if (houseId == 0) return clearHouseTileAt(x, y, z);
     OtbmTile *t = tileForSpawnEdit(x, y, z);
     if (!t) return false;
@@ -2402,6 +2414,7 @@ bool OtbmReader::setHouseTileAt(int x, int y, int z, uint32_t houseId)
 
 bool OtbmReader::clearHouseTileAt(int x, int y, int z)
 {
+    if (m_terrainLocked) return false;
     auto it = m_posIndex.find(posKey3d(x, y, z));
     if (it == m_posIndex.end()) return false;
     OtbmTile &t = m_tiles[static_cast<size_t>(it.value())];
@@ -2527,6 +2540,7 @@ bool OtbmReader::clearCreatureAt(int x, int y, int z)
 
 bool OtbmReader::setTopItemCount(int x, int y, int z, uint16_t count)
 {
+    if (m_terrainLocked) return false;
     auto it = m_posIndex.find(posKey3d(x, y, z));
     if (it == m_posIndex.end()) {
         return false;
@@ -2548,6 +2562,7 @@ bool OtbmReader::setTopItemCount(int x, int y, int z, uint16_t count)
 template <typename Mut>
 bool OtbmReader::mutateTopItem(int x, int y, int z, Mut mut)
 {
+    if (m_terrainLocked) return false;
     auto it = m_posIndex.find(posKey3d(x, y, z));
     if (it == m_posIndex.end()) return false;
     OtbmTile &tile = m_tiles[static_cast<size_t>(it.value())];
@@ -2565,6 +2580,7 @@ bool OtbmReader::mutateTopItem(int x, int y, int z, Mut mut)
 template <typename Mut>
 bool OtbmReader::mutateItemAt(int x, int y, int z, int index, Mut mut)
 {
+    if (m_terrainLocked) return false;
     auto it = m_posIndex.find(posKey3d(x, y, z));
     if (it == m_posIndex.end()) return false;
     OtbmTile &tile = m_tiles[static_cast<size_t>(it.value())];
@@ -2613,6 +2629,7 @@ const OtbmMapItem *OtbmReader::itemAtPath(int x, int y, int z,
 
 bool OtbmReader::setItemCountAt(int x, int y, int z, int index, uint16_t count)
 {
+    if (m_terrainLocked) return false;
     return mutateItemAt(x, y, z, index, [count](OtbmMapItem &item) {
         if (item.count == count && item.has_subtype_attribute) return false;
         item.count = count;
@@ -2624,6 +2641,7 @@ bool OtbmReader::setItemCountAt(int x, int y, int z, int index, uint16_t count)
 bool OtbmReader::setItemServerIdAt(int x, int y, int z, int index,
                                    uint16_t serverId)
 {
+    if (m_terrainLocked) return false;
     if (serverId == 0) return false;
     return mutateItemAt(x, y, z, index, [serverId](OtbmMapItem &item) {
         if (item.server_id == serverId) return false;
@@ -2634,6 +2652,7 @@ bool OtbmReader::setItemServerIdAt(int x, int y, int z, int index,
 
 bool OtbmReader::setItemActionIdAt(int x, int y, int z, int index, uint16_t actionId)
 {
+    if (m_terrainLocked) return false;
     return mutateItemAt(x, y, z, index, [actionId](OtbmMapItem &item) {
         if (item.actionId() == actionId) return false;
         item.setActionId(actionId);
@@ -2643,6 +2662,7 @@ bool OtbmReader::setItemActionIdAt(int x, int y, int z, int index, uint16_t acti
 
 bool OtbmReader::setItemUniqueIdAt(int x, int y, int z, int index, uint16_t uniqueId)
 {
+    if (m_terrainLocked) return false;
     return mutateItemAt(x, y, z, index, [uniqueId](OtbmMapItem &item) {
         if (item.uniqueId() == uniqueId) return false;
         item.setUniqueId(uniqueId);
@@ -2652,6 +2672,7 @@ bool OtbmReader::setItemUniqueIdAt(int x, int y, int z, int index, uint16_t uniq
 
 bool OtbmReader::setItemTextAt(int x, int y, int z, int index, const QString &text)
 {
+    if (m_terrainLocked) return false;
     return mutateItemAt(x, y, z, index, [&text](OtbmMapItem &item) {
         const QString current = item.extra ? item.extra->text : QString();
         if (current == text || (text.isEmpty() && !item.extra)) return false;
@@ -2663,6 +2684,7 @@ bool OtbmReader::setItemTextAt(int x, int y, int z, int index, const QString &te
 bool OtbmReader::setItemDescriptionAt(int x, int y, int z, int index,
                                       const QString &description)
 {
+    if (m_terrainLocked) return false;
     return mutateItemAt(x, y, z, index, [&description](OtbmMapItem &item) {
         const QString current = item.extra ? item.extra->description : QString();
         if (current == description || (description.isEmpty() && !item.extra)) return false;
@@ -2673,6 +2695,7 @@ bool OtbmReader::setItemDescriptionAt(int x, int y, int z, int index,
 
 bool OtbmReader::setItemDepotIdAt(int x, int y, int z, int index, uint16_t depotId)
 {
+    if (m_terrainLocked) return false;
     return mutateItemAt(x, y, z, index, [depotId](OtbmMapItem &item) {
         if (item.depotId() == depotId) return false;
         item.setDepotId(depotId);
@@ -2682,6 +2705,7 @@ bool OtbmReader::setItemDepotIdAt(int x, int y, int z, int index, uint16_t depot
 
 bool OtbmReader::setItemDoorIdAt(int x, int y, int z, int index, uint8_t doorId)
 {
+    if (m_terrainLocked) return false;
     return mutateItemAt(x, y, z, index, [doorId](OtbmMapItem &item) {
         const uint8_t current = item.extra ? item.extra->door_id : 0;
         if (current == doorId || (doorId == 0 && !item.extra)) return false;
@@ -2692,6 +2716,7 @@ bool OtbmReader::setItemDoorIdAt(int x, int y, int z, int index, uint8_t doorId)
 
 bool OtbmReader::setItemTierAt(int x, int y, int z, int index, uint8_t tier)
 {
+    if (m_terrainLocked) return false;
     return mutateItemAt(x, y, z, index, [tier](OtbmMapItem &item) {
         const uint32_t current = item.extra ? item.extra->tier : 0;
         if (current == tier || (tier == 0 && !item.extra)) return false;
@@ -2703,6 +2728,7 @@ bool OtbmReader::setItemTierAt(int x, int y, int z, int index, uint8_t tier)
 bool OtbmReader::setItemAttributeMapAt(int x, int y, int z, int index,
                                        const QVariantList &attributes)
 {
+    if (m_terrainLocked) return false;
     if (m_otbmVersion < static_cast<uint32_t>(OtbmVersion::V4)) return false;
 
     const OtbmMapItem *originalItem = itemAtPath(x, y, z, {index});
@@ -2798,6 +2824,7 @@ bool OtbmReader::setItemAttributeMapAt(int x, int y, int z, int index,
 bool OtbmReader::setItemTeleportAt(int x, int y, int z, int index,
                                    int destX, int destY, int destZ)
 {
+    if (m_terrainLocked) return false;
     const bool clear = destX < 0 || destY < 0 || destZ < 0 || destZ > 15;
     return mutateItemAt(x, y, z, index,
                         [clear, destX, destY, destZ](OtbmMapItem &item) {
@@ -2824,6 +2851,7 @@ bool OtbmReader::setItemTeleportAt(int x, int y, int z, int index,
 bool OtbmReader::addContainerChild(int x, int y, int z,
                                    const std::vector<int> &path, uint16_t serverId)
 {
+    if (m_terrainLocked) return false;
     auto tileIt = m_posIndex.find(posKey3d(x, y, z));
     if (tileIt == m_posIndex.end() || serverId == 0) return false;
     OtbmTile &tile = m_tiles[static_cast<size_t>(tileIt.value())];
@@ -2841,6 +2869,7 @@ bool OtbmReader::addContainerChild(int x, int y, int z,
 bool OtbmReader::removeContainerChild(int x, int y, int z,
                                       const std::vector<int> &path, int childIndex)
 {
+    if (m_terrainLocked) return false;
     auto tileIt = m_posIndex.find(posKey3d(x, y, z));
     if (tileIt == m_posIndex.end()) return false;
     OtbmTile &tile = m_tiles[static_cast<size_t>(tileIt.value())];
@@ -2861,6 +2890,7 @@ bool OtbmReader::moveContainerChild(int x, int y, int z,
                                     const std::vector<int> &path,
                                     int childIndex, int delta)
 {
+    if (m_terrainLocked) return false;
     auto tileIt = m_posIndex.find(posKey3d(x, y, z));
     if (tileIt == m_posIndex.end() || delta == 0) return false;
     OtbmTile &tile = m_tiles[static_cast<size_t>(tileIt.value())];
@@ -2880,6 +2910,7 @@ bool OtbmReader::moveContainerChild(int x, int y, int z,
 
 bool OtbmReader::setTopItemActionId(int x, int y, int z, uint16_t actionId)
 {
+    if (m_terrainLocked) return false;
     return mutateTopItem(x, y, z, [actionId](OtbmMapItem &i) {
         if (i.actionId() == actionId) return false;
         i.setActionId(actionId);
@@ -2889,6 +2920,7 @@ bool OtbmReader::setTopItemActionId(int x, int y, int z, uint16_t actionId)
 
 bool OtbmReader::setTopItemUniqueId(int x, int y, int z, uint16_t uniqueId)
 {
+    if (m_terrainLocked) return false;
     return mutateTopItem(x, y, z, [uniqueId](OtbmMapItem &i) {
         if (i.uniqueId() == uniqueId) return false;
         i.setUniqueId(uniqueId);
@@ -2898,6 +2930,7 @@ bool OtbmReader::setTopItemUniqueId(int x, int y, int z, uint16_t uniqueId)
 
 bool OtbmReader::setTopItemText(int x, int y, int z, const QString &text)
 {
+    if (m_terrainLocked) return false;
     return mutateTopItem(x, y, z, [&text](OtbmMapItem &i) {
         const QString cur = i.extra ? i.extra->text : QString();
         if (cur == text) return false;
@@ -2910,6 +2943,7 @@ bool OtbmReader::setTopItemText(int x, int y, int z, const QString &text)
 
 bool OtbmReader::setTopItemTeleport(int x, int y, int z, int destX, int destY, int destZ)
 {
+    if (m_terrainLocked) return false;
     const bool clear = destX < 0 || destY < 0 || destZ < 0 || destZ > 15;
     return mutateTopItem(x, y, z, [clear, destX, destY, destZ](OtbmMapItem &i) {
         const bool had = i.extra && i.extra->has_teleport;
@@ -2964,6 +2998,7 @@ QVariantMap OtbmReader::findFirstItemOnMap(int serverId) const
 
 int OtbmReader::replaceItemsOnMap(uint16_t fromId, uint16_t toId)
 {
+    if (m_terrainLocked) return 0;
     if (fromId == 0 || toId == 0 || fromId == toId) return 0;
     int n = 0;
     m_lastAffected.clear();
@@ -2981,6 +3016,7 @@ int OtbmReader::replaceItemsOnMap(uint16_t fromId, uint16_t toId)
 
 int OtbmReader::removeItemsOnMap(uint16_t serverId)
 {
+    if (m_terrainLocked) return 0;
     if (serverId == 0) return 0;
     int n = 0;
     m_lastAffected.clear();
@@ -3016,6 +3052,7 @@ void OtbmReader::setNumberedZonesEnabled(bool enabled)
 
 bool OtbmReader::setTileZoneIds(int x, int y, int z, const TileZoneIds &ids)
 {
+    if (m_terrainLocked) return false;
     if (!m_loaded || x < 0 || x > 65535 || y < 0 || y > 65535 || z < 0 || z > 15) return false;
     auto *tile = tileAt(x, y, z);
     if (tile ? tile->zone_ids.values() == ids.values() : ids.empty()) return false;
@@ -3029,6 +3066,7 @@ bool OtbmReader::setTileZoneIds(int x, int y, int z, const TileZoneIds &ids)
 
 bool OtbmReader::editNumberedZone(int x,int y,int z,int id,bool erase)
 {
+    if (m_terrainLocked) return false;
     if(!m_numberedZonesEnabled || id<0 || id>65535)return false;
     const auto *tile=tileAt(x,y,z);TileZoneIds ids=tile?tile->zone_ids:TileZoneIds{};
     if(!id)ids.clear();else if(erase)ids.remove(uint16_t(id));else ids.add(uint16_t(id));
@@ -3036,6 +3074,7 @@ bool OtbmReader::editNumberedZone(int x,int y,int z,int id,bool erase)
 }
 bool OtbmReader::setTileFlags(int x, int y, int z, uint32_t flags)
 {
+    if (m_terrainLocked) return false;
     auto it = m_posIndex.find(posKey3d(x, y, z));
     if (it == m_posIndex.end()) {
         return false;
@@ -3053,6 +3092,7 @@ bool OtbmReader::setTileFlags(int x, int y, int z, uint32_t flags)
 
 bool OtbmReader::removeTopItem(int x, int y, int z)
 {
+    if (m_terrainLocked) return false;
     auto it = m_posIndex.find(posKey3d(x, y, z));
     if (it == m_posIndex.end()) {
         return false;
@@ -3070,6 +3110,7 @@ bool OtbmReader::removeTopItem(int x, int y, int z)
 
 bool OtbmReader::removeItemAt(int x, int y, int z, int index)
 {
+    if (m_terrainLocked) return false;
     auto it = m_posIndex.find(posKey3d(x, y, z));
     if (it == m_posIndex.end()) {
         return false;
@@ -3090,6 +3131,7 @@ bool OtbmReader::removeItemAt(int x, int y, int z, int index)
 
 bool OtbmReader::moveItemAt(int x, int y, int z, int index, int targetIndex)
 {
+    if (m_terrainLocked) return false;
     auto it = m_posIndex.find(posKey3d(x, y, z));
     if (it == m_posIndex.end()) return false;
 
@@ -3116,6 +3158,7 @@ bool OtbmReader::moveItemAt(int x, int y, int z, int index, int targetIndex)
 
 int OtbmReader::removeItemsById(int x, int y, int z, const std::vector<uint16_t> &ids, bool deep)
 {
+    if (m_terrainLocked) return 0;
     if (ids.empty()) return 0;
     auto it = m_posIndex.find(posKey3d(x, y, z));
     if (it == m_posIndex.end()) return 0;
@@ -3463,8 +3506,41 @@ void OtbmReader::restoreSnapshots(const std::vector<TileSnapshot> &snapshots)
     }
 }
 
+bool OtbmReader::undoTouchesTerrain(const UndoAction &action) const
+{
+    if (!action.houses.empty()) return true;
+    // Compare persisted item bytes, including nested/extra attributes. Spawn
+    // and creature fields are deliberately excluded so their Undo stays usable.
+    const auto itemBytes = [](const std::vector<OtbmMapItem> &items) {
+        QByteArray bytes;
+        QBuffer buffer(&bytes);
+        buffer.open(QIODevice::WriteOnly);
+        NodeWriter writer(&buffer);
+        for (const auto &item : items) {
+            writer.data(item.is_ground ? 1 : 0);
+            writeMapItem(writer, item);
+        }
+        const bool valid = writer.finish() && writer.ok();
+        return std::make_pair(valid, bytes);
+    };
+    for (const auto &before : action.tiles) {
+        const auto *now = tileAt(before.x, before.y, before.z);
+        if (before.flags != (now ? now->flags : 0)
+            || before.is_house != (now && now->is_house)
+            || before.house_id != (now ? now->house_id : 0)
+            || before.zone_ids.values() != (now ? now->zone_ids.values() : std::vector<uint16_t>{})) return true;
+        const auto oldItems = itemBytes(before.items);
+        const std::vector<OtbmMapItem> current = now
+            ? std::vector<OtbmMapItem>(now->items.begin(), now->items.end()) : std::vector<OtbmMapItem>{};
+        const auto newItems = itemBytes(current);
+        if (!oldItems.first || !newItems.first || oldItems.second != newItems.second) return true;
+    }
+    return false;
+}
+
 bool OtbmReader::undo()
 {
+    if (m_terrainLocked && !m_undoStack.empty() && undoTouchesTerrain(m_undoStack.back())) return false;
     invalidateZoneIndex();
     if (m_undoStack.empty()) return false;
     UndoAction action = std::move(m_undoStack.back());
@@ -3498,6 +3574,7 @@ bool OtbmReader::undo()
 
 bool OtbmReader::redo()
 {
+    if (m_terrainLocked && !m_redoStack.empty() && undoTouchesTerrain(m_redoStack.back())) return false;
     invalidateZoneIndex();
     if (m_redoStack.empty()) return false;
     UndoAction action = std::move(m_redoStack.back());
@@ -3534,6 +3611,7 @@ QVariantMap OtbmReader::importFile(const QString &path, int offsetX, int offsetY
                                    bool importHouses, bool importSpawns,
                                    int collisionMode)
 {
+    if (m_terrainLocked) return {{QStringLiteral("success"), false}, {QStringLiteral("error"), QStringLiteral("Terrain/items are locked. Unlock before importing or cleaning map tiles.")}};
     QVariantMap result;
     result.insert(QStringLiteral("success"), false);
     result.insert(QStringLiteral("importedTiles"), 0);
@@ -3819,6 +3897,7 @@ QVariantMap OtbmReader::cleanupMap(const QSet<uint16_t> &validServerIds,
                                    bool clearDuplicateUniqueIds,
                                    bool removeUnusedHouses)
 {
+    if (m_terrainLocked) return {{QStringLiteral("success"), false}, {QStringLiteral("error"), QStringLiteral("Terrain/items are locked. Unlock before importing or cleaning map tiles.")}};
     QVariantMap result;
     int removedItems = 0;
     int removedTiles = 0;
@@ -4605,6 +4684,7 @@ QVariantList OtbmReader::waypointsList() const
 
 int OtbmReader::addWaypoint()
 {
+    if (m_terrainLocked) return 0;
     QSet<QString> names;
     for (const OtbmWaypoint &waypoint : m_waypoints) names.insert(waypoint.name);
     QString name = QStringLiteral("New Waypoint");
@@ -4621,6 +4701,7 @@ int OtbmReader::addWaypoint()
 
 void OtbmReader::removeWaypoint(int index)
 {
+    if (m_terrainLocked) return;
     if (index < 0 || index >= static_cast<int>(m_waypoints.size())) return;
     m_waypoints.erase(m_waypoints.begin() + index);
     emit mapChanged();
@@ -4628,6 +4709,7 @@ void OtbmReader::removeWaypoint(int index)
 
 void OtbmReader::renameWaypoint(int index, const QString &name)
 {
+    if (m_terrainLocked) return;
     const QString trimmed = name.trimmed();
     if (index < 0 || index >= static_cast<int>(m_waypoints.size())
         || trimmed.isEmpty()) return;
@@ -4642,6 +4724,7 @@ void OtbmReader::renameWaypoint(int index, const QString &name)
 
 void OtbmReader::setWaypointPosition(int index, int x, int y, int z)
 {
+    if (m_terrainLocked) return;
     if (index < 0 || index >= static_cast<int>(m_waypoints.size())
         || x < 0 || x > 65535 || y < 0 || y > 65535 || z < 0 || z > 15) return;
     OtbmWaypoint &waypoint = m_waypoints[static_cast<size_t>(index)];
@@ -4654,6 +4737,7 @@ void OtbmReader::setWaypointPosition(int index, int x, int y, int z)
 
 int OtbmReader::addTown()
 {
+    if (m_terrainLocked) return 0;
     uint32_t maxId = 0;
     for (const OtbmTown &t : m_towns) maxId = std::max(maxId, t.id);
     OtbmTown town;
@@ -4666,6 +4750,7 @@ int OtbmReader::addTown()
 
 void OtbmReader::removeTown(int id)
 {
+    if (m_terrainLocked) return;
     auto it = std::find_if(m_towns.begin(), m_towns.end(),
                             [id](const OtbmTown &t) { return static_cast<int>(t.id) == id; });
     if (it == m_towns.end()) return;
@@ -4675,6 +4760,7 @@ void OtbmReader::removeTown(int id)
 
 void OtbmReader::renameTown(int id, const QString &name)
 {
+    if (m_terrainLocked) return;
     for (OtbmTown &t : m_towns) {
         if (static_cast<int>(t.id) == id) {
             t.name = name;
@@ -4686,6 +4772,7 @@ void OtbmReader::renameTown(int id, const QString &name)
 
 void OtbmReader::setTownTemple(int id, int x, int y, int z)
 {
+    if (m_terrainLocked) return;
     if (x < 0 || x > 65535 || y < 0 || y > 65535 || z < 0 || z > 15) return;
     for (OtbmTown &t : m_towns) {
         if (static_cast<int>(t.id) == id) {

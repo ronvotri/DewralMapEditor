@@ -359,6 +359,7 @@ class OtbmReader : public QObject
     Q_PROPERTY(int redoCount READ redoCount NOTIFY mapChanged)
     Q_PROPERTY(qint64 editOperationCount READ editOperationCount NOTIFY mapChanged)
     Q_PROPERTY(qint64 changedTileCount READ changedTileCount NOTIFY mapChanged)
+    Q_PROPERTY(bool terrainLocked READ terrainLocked WRITE setTerrainLocked NOTIFY terrainLockedChanged)
 
 public:
     explicit OtbmReader(QObject *parent = nullptr);
@@ -369,6 +370,11 @@ public:
     int loadingProgress() const { return m_loadingProgress; }
     QString loadingStage() const { return m_loadingStage; }
     bool isDirty() const { return m_dirty; }
+    bool terrainLocked() const { return m_terrainLocked; }
+    void setTerrainLocked(bool locked) {
+        if (m_terrainLocked == locked) return;
+        m_terrainLocked = locked; emit terrainLockedChanged();
+    }
     QString filePath() const { return m_filePath; }
 
     Q_INVOKABLE bool newMap(int width, int height, int clientVersion,
@@ -578,6 +584,7 @@ public:
     Q_INVOKABLE void setUndoLimit(int n);
 
 signals:
+    void terrainLockedChanged();
     void zonesChanged();
     void zonesImported(const QString &source, const QVariantMap &mapping);
     void loadedChanged();
@@ -661,6 +668,7 @@ private:
         std::vector<HouseSnapshot> houses;
         qsizetype bytes = 0;
     };
+    bool undoTouchesTerrain(const UndoAction &action) const;
     void recordTile(int x, int y, int z);
     void recordHouse(uint32_t id);
     void restoreHouseSnapshots(const std::vector<UndoAction::HouseSnapshot> &snapshots);
@@ -738,6 +746,7 @@ private:
     void invalidateZoneIndex();
     void updateZoneIndex(int x,int y,int z,const TileZoneIds &before,const TileZoneIds &after);
     bool m_loaded = false;
+    bool m_terrainLocked = false; // Editing guard only; never serialized into a map.
     bool m_loading = false;
     int m_loadingProgress = 0;
     QString m_loadingStage;

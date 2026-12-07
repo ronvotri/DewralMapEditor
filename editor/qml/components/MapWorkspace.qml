@@ -40,6 +40,23 @@ Item {
         ToolTip.text: "Select objects without moving or deleting the terrain underneath"
     }
 
+    CheckBox {
+        z: 100
+        anchors.top: parent.top
+        anchors.left: selectionTarget.right
+        anchors.topMargin: 8
+        anchors.leftMargin: 8
+        objectName: "bbtkTerrainLock"
+        text: checked ? "Terrain / items locked" : "Lock terrain / items"
+        checked: Backend.otbmReader.terrainLocked
+        onClicked: {
+            Backend.otbmReader.terrainLocked = checked;
+            if (checked && mapView.selectionTargetMode < 3) mapView.selectionTargetMode = 3;
+        }
+        ToolTip.visible: hovered
+        ToolTip.text: "Protect tiles, items, house/zone painting, imports and cleanup. Pokémon, NPC and Spawn editing remain available."
+    }
+
     MapViewSettings {
         settings: workspace.settings
         mapView: workspace.mapView
