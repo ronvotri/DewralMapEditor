@@ -23,7 +23,14 @@ BbtkMapSync::BbtkMapSync(DocumentManager *documents, QObject *parent)
     : QObject(parent), m_documents(documents)
 {
     QSettings saved;
-    configureReadOnlyRoots(QJsonDocument::fromJson(saved.value(QStringLiteral("bbtkMapSyncJson")).toString().toUtf8()).object().toVariantMap());
+    const auto configuration=QJsonDocument::fromJson(saved.value(QStringLiteral("bbtkMapSyncJson")).toString().toUtf8()).object().toVariantMap();
+    configureReadOnlyRoots(configuration);
+    configureAutomaticBuild(configuration);
+    m_saveDebounce.setSingleShot(true);
+    m_saveDebounce.setInterval(600);
+    connect(&m_saveDebounce,&QTimer::timeout,this,&BbtkMapSync::startPendingBuild);
+    if (m_documents) connect(m_documents,&DocumentManager::currentChanged,this,&BbtkMapSync::watchCurrentMap);
+    watchCurrentMap();
     connect(&m_process,&QProcess::readyReadStandardOutput,this,&BbtkMapSync::readOutput);
     connect(&m_process,&QProcess::readyReadStandardError,this,&BbtkMapSync::readOutput);
     connect(&m_process,&QProcess::stateChanged,this,[this] { emit busyChanged(); });
@@ -61,6 +68,42 @@ BbtkMapSync::BbtkMapSync(DocumentManager *documents, QObject *parent)
                 : QStringLiteral("Analysis complete. Runtime/overlay/save checks are still pending."));
         }
     });
+    connect(&m_process,qOverload<int,QProcess::ExitStatus>(&QProcess::finished),this,[this] {
+        if (m_pendingMap) m_saveDebounce.start();
+    });
+}
+
+void BbtkMapSync::configureAutomaticBuild(const QVariantMap &configuration)
+{
+    if (configuration == m_automaticConfiguration) return;
+    m_saveDebounce.stop();
+    m_pendingMap.clear(); m_pendingPath.clear();
+    m_automaticConfiguration = configuration;
+}
+
+void BbtkMapSync::watchCurrentMap()
+{
+    disconnect(m_saveConnection);
+    auto *map=m_documents ? m_documents->current() : nullptr;
+    if (!map) return;
+    m_saveConnection=connect(map,&OtbmReader::activitySave,this,[this,map](bool automatic,bool success) {
+        if (automatic || !success || !m_automaticConfiguration.value(QStringLiteral("autoBuild")).toBool()
+            || !m_documents || m_documents->current()!=map) return;
+        m_pendingMap=map;
+        m_pendingPath=QFileInfo(map->filePath()).canonicalFilePath();
+        m_saveDebounce.start();
+    });
+}
+
+void BbtkMapSync::startPendingBuild()
+{
+    if (busy()) return; // One latest save remains queued until the worker ends.
+    auto map=m_pendingMap;
+    m_pendingMap.clear();
+    const QString path=m_pendingPath; m_pendingPath.clear();
+    if (!map || !m_documents || m_documents->current()!=map || map->isDirty() || map->isLoading()
+        || path.isEmpty() || QFileInfo(map->filePath()).canonicalFilePath()!=path) return;
+    start(QStringLiteral("build-test"),m_automaticConfiguration);
 }
 
 void BbtkMapSync::readOutput()
@@ -142,6 +185,7 @@ bool BbtkMapSync::start(const QString &command,const QVariantMap &configuration)
 
 void BbtkMapSync::cancel()
 {
+    m_saveDebounce.stop(); m_pendingMap.clear(); m_pendingPath.clear();
     if (!busy()) return;
     m_cancelled = true;
     const auto generation = m_generation;

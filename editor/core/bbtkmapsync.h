@@ -2,8 +2,11 @@
 #include <QObject>
 #include <QProcess>
 #include <QVariantMap>
+#include <QPointer>
+#include <QTimer>
 #include <QtQml/qqmlregistration.h>
 class DocumentManager;
+class OtbmReader;
 
 // Local analysis / isolated candidate builds. No deployment or active-runtime writes.
 class BbtkMapSync : public QObject {
@@ -24,6 +27,7 @@ public:
     Q_INVOKABLE bool saveEditableMap(const QVariantMap &configuration);
     Q_INVOKABLE bool openReport() const;
     Q_INVOKABLE bool configureReadOnlyRoots(const QVariantMap &configuration);
+    Q_INVOKABLE void configureAutomaticBuild(const QVariantMap &configuration);
 signals:
     void busyChanged();
     void statusChanged();
@@ -32,6 +36,8 @@ signals:
 private:
     void readOutput();
     void setStatus(const QString &value);
+    void watchCurrentMap();
+    void startPendingBuild();
     DocumentManager *m_documents;
     QProcess m_process;
     QByteArray m_output, m_errors;
@@ -39,4 +45,9 @@ private:
     QString m_protectedSource, m_protectedBaseline;
     bool m_cancelled = false;
     quint64 m_generation = 0;
+    QVariantMap m_automaticConfiguration;
+    QMetaObject::Connection m_saveConnection;
+    QPointer<OtbmReader> m_pendingMap;
+    QString m_pendingPath;
+    QTimer m_saveDebounce;
 };

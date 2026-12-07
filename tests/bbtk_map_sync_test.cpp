@@ -31,6 +31,11 @@ static bool waitForJob(BbtkMapSync &service) {
     if (service.busy()) loop.exec();
     return !service.busy() && timer.isActive();
 }
+static void processFor(int milliseconds) {
+    QEventLoop loop;
+    QTimer::singleShot(milliseconds,&loop,&QEventLoop::quit);
+    loop.exec();
+}
 int main(int argc,char **argv) {
     QCoreApplication app(argc,argv);
     QStandardPaths::setTestModeEnabled(true);
@@ -99,6 +104,31 @@ int main(int argc,char **argv) {
     if (!check(placementValues.last().toString()=="monster-placement-v1", "Explicit placement policy was not forwarded")) return 1;
     placementConfiguration.insert("policy","allow-any-edit");
     if (!check(!service.start("build-test",placementConfiguration) && !service.busy(),"Unknown import policy started a process")) return 1;
+    const QString automaticLog=QDir(repo).filePath("tools/automatic-jobs.txt");
+    if (!write(script,"import json\nfrom pathlib import Path\np=Path(__file__).with_name('automatic-jobs.txt')\nwith p.open('ab') as f: f.write(b'build\\n')\nprint(json.dumps({'status':'PASS','runtimeWritten':False,'stagedRuntimeWritten':True,'runtimeReady':True,'report':''}))\n")) return 1;
+    if (!map->saveFile(editable)) return 1;
+    processFor(850);
+    if (!check(!QFileInfo::exists(automaticLog),"Save unexpectedly started a build without opt-in")) return 1;
+    QVariantMap automaticConfiguration=configuration;
+    automaticConfiguration.insert("autoBuild",true);
+    service.configureAutomaticBuild(automaticConfiguration);
+    if (!map->saveFile(editable) || !map->saveFile(editable)) return 1;
+    processFor(850);
+    if (!check(waitForJob(service),"Automatic build did not finish")) return 1;
+    QFile automaticJobs(automaticLog);
+    if (!automaticJobs.open(QIODevice::ReadOnly)) return 1;
+    if (!check(automaticJobs.readAll()=="build\n","Repeated Save did not coalesce into one isolated build")) return 1;
+    automaticJobs.close();
+    if (!map->saveFile(editable)) return 1;
+    service.cancel(); // Cancel also removes a pending job before it starts.
+    processFor(850);
+    map->activitySave(true,true); // Recovery/autosave must not run gameplay QA.
+    map->activitySave(false,false); // Failed manual Save must not run QA either.
+    processFor(850);
+    if (!automaticJobs.open(QIODevice::ReadOnly)) return 1;
+    if (!check(automaticJobs.readAll()=="build\n","Cancel/recovery/failed Save started an automatic job")) return 1;
+    automaticJobs.close();
+    service.configureAutomaticBuild(configuration);
     if (!write(script,"import sys\nfrom pathlib import Path\np=Path(sys.argv[sys.argv.index('--output-directory')+1])/'analysis'/'changes.json'\np.parent.mkdir(parents=True)\np.write_text('{\"status\":\"BLOCKED\"}',encoding='utf8')\nraise SystemExit(2)\n")
         || !check(service.start("build-test",configuration) && waitForJob(service)
             && service.status().startsWith("BLOCKED.") && service.reportPath().endsWith("analysis/changes.json"),

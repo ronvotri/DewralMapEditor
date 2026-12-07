@@ -23,11 +23,13 @@ DmeDialog {
         return {repository:repositoryField.text, source:sourceField.text,
             backups:backupField.text, analysis:analysisField.text,
             baseline:baselineField.text, python:pythonField.text,
-            policy:policyField.currentIndex === 1 ? "monster-placement-v1" : "lossless-editor-save-v1"};
+            policy:policyField.currentIndex === 1 ? "monster-placement-v1" : "lossless-editor-save-v1",
+            autoBuild:autoBuildField.checked};
     }
     function remember() {
         settings.bbtkMapSyncJson = JSON.stringify(configuration());
         service.configureReadOnlyRoots(configuration());
+        service.configureAutomaticBuild(configuration());
     }
     onClosed: remember()
     function choose(target) { folderPicker.destination = target; folderPicker.open(); }
@@ -41,7 +43,9 @@ DmeDialog {
         baselineField.text = c.baseline || "";
         pythonField.text = c.python || "python";
         policyField.currentIndex = c.policy === "monster-placement-v1" ? 1 : 0;
+        autoBuildField.checked = c.autoBuild === true;
         service.configureReadOnlyRoots(configuration());
+        service.configureAutomaticBuild(configuration());
     }
     FolderDialog {
         id: folderPicker
@@ -127,6 +131,12 @@ DmeDialog {
                 DmeButton { text: "Build Test"; objectName: "bbtkBuildTest"; enabled: !dialog.service.busy; onClicked: { dialog.remember(); dialog.service.start("build-test",dialog.configuration()); } }
                 DmeButton { text: "Cancel job"; enabled: dialog.service.busy; onClicked: dialog.service.cancel() }
                 DmeButton { text: "Open Change Report"; enabled: dialog.service.reportPath.length > 0; onClicked: dialog.service.openReport() }
+            }
+            CheckBox {
+                id: autoBuildField; objectName: "bbtkAutoBuild"
+                text: "Build a separate test candidate after Save (slow; no publish)"
+                enabled: !dialog.service.busy
+                onToggled: dialog.remember()
             }
             Text { width: parent.width; wrapMode: Text.Wrap; color: FluentColors.c("accent"); text: dialog.service.status }
             Text {
