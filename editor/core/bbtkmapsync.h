@@ -36,6 +36,7 @@ private:
     QProcess m_process;
     QByteArray m_output, m_errors;
     QString m_status, m_report, m_outputRoot, m_command;
+    QString m_protectedSource, m_protectedBaseline;
     bool m_cancelled = false;
     quint64 m_generation = 0;
 };

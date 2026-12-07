@@ -76,8 +76,7 @@ DmeDialog {
         creatureList.currentIndex = -1;
         statusError = false;
         statusText = "New palette draft. Review its name and Save; server XML and gameplay definitions are unchanged.";
-        nameField.forceActiveFocus();
-        nameField.selectAll();
+        nameField.focusEditor();
     }
 
     function saveCurrent() {

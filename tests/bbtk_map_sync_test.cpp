@@ -61,6 +61,11 @@ int main(int argc,char **argv) {
     const QByteArray originalBytes=originalInput.readAll(); originalInput.close();
     const QVariantMap configuration{{"repository",repo},{"source",source},{"backups",temp.filePath("backups")},
         {"analysis",temp.filePath("analysis")},{"python",QStringLiteral("python")}};
+    if (!check(service.configureReadOnlyRoots(configuration),"Source protection configuration failed")) return 1;
+    QVariantMap unavailableSource=configuration;
+    unavailableSource.insert("source",temp.filePath("temporarily-unavailable"));
+    if (!check(!service.configureReadOnlyRoots(unavailableSource) && OtbmReader::isWriteProtected(originalMap),
+        "A partial/unavailable source path disabled existing protection")) return 1;
     if (!check(service.start("analyze",configuration) && waitForJob(service),"Python process did not finish")
         || !check(service.status().startsWith("Analysis complete"),qPrintable(service.log()))) return 1;
     QFile arguments(QDir(repo).filePath("tools/args.json"));

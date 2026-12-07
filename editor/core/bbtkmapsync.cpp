@@ -184,10 +184,16 @@ bool BbtkMapSync::configureReadOnlyRoots(const QVariantMap &configuration)
 {
     const QString sourceText=localPath(configuration.value(QStringLiteral("source")));
     const QString source=sourceText.isEmpty() ? QString() : QDir(sourceText).canonicalPath();
-    if (source.isEmpty() || !QFileInfo(QDir(source).filePath(QStringLiteral("data/items/items.otb"))).isFile()) return false;
-    QStringList directories{source};
+    const bool sourceValid=!source.isEmpty() && QFileInfo(QDir(source).filePath(QStringLiteral("data/items/items.otb"))).isFile();
+    if (sourceValid) m_protectedSource=source;
+    QStringList directories;
+    if (!m_protectedSource.isEmpty()) directories.append(m_protectedSource);
     const QString baseline=localPath(configuration.value(QStringLiteral("baseline")));
-    if (!baseline.isEmpty() && QFileInfo(baseline).isFile()) directories.append(QFileInfo(baseline).absolutePath());
-    OtbmReader::setProtectedWriteDirectories(directories);
-    return true;
+    if (baseline.isEmpty()) m_protectedBaseline.clear();
+    else if (QFileInfo(baseline).isFile()) m_protectedBaseline=QFileInfo(baseline).absolutePath();
+    if (!m_protectedBaseline.isEmpty()) directories.append(m_protectedBaseline);
+    // Partially typed/temporarily unavailable paths must not remove an already
+    // configured source guard. Baseline protection also works without source.
+    if (!directories.isEmpty()) OtbmReader::setProtectedWriteDirectories(directories);
+    return sourceValid;
 }
