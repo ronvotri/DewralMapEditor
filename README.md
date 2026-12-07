@@ -1,5 +1,7 @@
 # Dewral Map Editor
 
+**BBTK Edition development branch:** typed actor/spawn editing and a read-only Map Sync preflight. See [current QA and unfinished scope](docs/BBTK-HANDOFF.md). RuntimeSync/Build remain disabled; use disposable map copies.
+
 **Tools → Tile Map Generator…** connects to the local generator in
 `C:\github2\TileMapGenerator` when its executable or prepared Python environment
 is present. Choose a style, dimensions, floors, seed and active-client materials

@@ -1,3 +1,15 @@
+## Verified editor checkpoint — 2026-12-07
+
+Code `f5ccd98` passed all 11 Windows CTest suites: https://github.com/ronvotri/DewralMapEditor/actions/runs/47694493164 . Visible-window geometry: dialog 760×640, content 744×607, form width 744, valid=1. The test presents the real window and waits for Qt layout; no geometry assertion was removed.
+
+The exact downloaded, hash-verified portable completed real GUI Save Map → Backup Map → Analyze Changes on a fresh restored map copy. Both backups verified all 3 file hashes. Report: 270 source XML names, 254 binding anchors, 9 fingerprint rebase warnings, 1 metadata-only change, `runtimeWritten=false`, `runtimeReady=false`. Original map/XML and previous editor remain untouched. Actor drag/save/undo evidence below remains valid. This does not certify physical-device or new-runtime parity.
+
+Local portable: `E:/BBTK-Edition-Sync/Editor-QA-f5ccd98`. The artifact's release directory includes corresponding source/LICENSE/NOTICE. Client metadata/profile were added locally after download, never to Git/artifact. The shortcut opens only `Verified-GUI-World`. Ordinary Save/Save As are not a universal source-root lock: always open copies.
+
+Game code `ed31880` on `feature/map-sync-pipeline` passed 28 Python checks and full 83-command browser CI. An isolated exported-world candidate still fails the healer fingerprint logic assertion, despite passing the browser suite. Preserve original source evidence and guards.
+
+Remaining: terrain lock, new-brush overlap choice, palette grouping/favorites, manager/bulk tools and runtime reconciliation/Sync/Build/rollback. No merge, tag, version bump or deploy. Earlier pending entries below are historical; this checkpoint supersedes their tested-code status. This follow-up changes documentation only.
+
 ## Visible-window geometry QA and actual drag/undo proof
 
 3497c13kept the stronger size assertions but CI exposed that the smoke editor still starts hidden. The test now shows the real window, invokes the actual menu Action, then verifies dialog/content/form dimensions after Qt layout on the event loop. It prints the measured geometry and avoids the generic first-frame quit until verification. No size assertion was removed. Flickable explicitly sets contentWidth to keep the form independent of a zero-sized lazy host.
