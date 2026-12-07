@@ -491,15 +491,15 @@ int main(int argc, char **argv)
     if (!require(spr.thumbnailCacheBytes() == largePreparedBytes
                      && spr.preloadedItemImage(105, cacheRevision).isNull(),
                  "In-flight requests polluted the replacement profile cache")) return 1;
-    QStandardItemModel names(3,1);
+    QStandardItemModel portraitItems(3,1);
     for (int i=0;i<3;++i) {
-        names.setData(names.index(i,0),i+2000,OtbReader::ServerIdRole);
-        names.setData(names.index(i,0),QStringList{QStringLiteral("pokemon portrait"),QStringLiteral("PoRtRaIt of Oak"),QStringLiteral("mona lisa picture")}[i],OtbReader::NameRole);
+        portraitItems.setData(portraitItems.index(i,0),i+2000,OtbReader::ServerIdRole);
+        portraitItems.setData(portraitItems.index(i,0),QStringList{QStringLiteral("pokemon portrait"),QStringLiteral("PoRtRaIt of Oak"),QStringLiteral("mona lisa picture")}[i],OtbReader::NameRole);
     }
     PaletteFilter portraitFilter;
-    portraitFilter.setSourceModel(&names);
+    portraitFilter.setSourceModel(&portraitItems);
     portraitFilter.setHidePortraitItems(true);
-    if (!require(portraitFilter.rowCount()==1 && names.rowCount()==3
+    if (!require(portraitFilter.rowCount()==1 && portraitItems.rowCount()==3
         && portraitFilter.index(0,0).data(OtbReader::NameRole).toString()==QStringLiteral("mona lisa picture"),
         "Portrait filter hid ordinary decorations or changed the source model")) return 1;
     portraitFilter.setHidePortraitItems(false);

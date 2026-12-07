@@ -1,3 +1,15 @@
+## Paused by owner — 2026-12-07: map building handoff
+
+Owner asked to stop development temporarily to conserve credits and receive a Cloud prompt for learning map building. Do not continue implementation, launch more QA or replace the user's editor until resumed.
+
+Latest development includes reversible portrait hiding (source items.xml names 478 portrait SIDs), expandable exact level-variant families, explicit brush spawn-parent choice and reviewed atomic actor batches. Local palette QML: 44 cases PASS; model/QML focused run 47856455640 PASS (5 suites). Full native latest is NOT certified: run 47858847110 failed compiling palette_visibility_test because the new QStandardItemModel fixture reused the existing variable `names`. Renamed only that new fixture to portraitItems in this paused checkpoint; no assertion removed; build not rerun. Batch/brush tests still require complete native execution.
+
+Last fully certified source is 24a3cde: all 13 native/QML suites PASS, run https://github.com/ronvotri/DewralMapEditor/actions/runs/47846031100 . Its portable is retained separately at Editor-QA-24a3cde, but private client setup/manual GUI QA is incomplete. Existing user shortcut still opens Editor-QA-f5ccd98 and Verified-GUI-World. Do not replace it with unverified latest code. Own 8512f2f QA window was left open on Lock-GUI-World; saved before attempted lock check, then user input interrupted automation. No lock click/paint proof was obtained. Preserve user edits and never terminate that window blindly.
+
+Game Map Sync branch remains ee32f1f, code62ce9c2; isolated GUI-saved map Build-Test-GUI-Lineage-05 passed export, full logic, all 83 browser commands and final production build; restore artifact hash verification PASS. This certifies lossless editor saves ONLY. Edited terrain/actors auto import, full runtime Sync/save migration and active rollback are unfinished. No merge/tag/version/deploy. Original Source/map/editor and gameplay checkout remain separate.
+
+For the user-facing Cloud teaching prompt, see BBTK repo docs/CLOUD-MAP-BUILDING-GUIDE-20261207.md. Teach the verified existing editor and disposable map copies; Cloud has no automatic access to local D:/E: resources.
+
 ## Verified editor checkpoint — 2026-12-07
 
 Code `f5ccd98` passed all 11 Windows CTest suites: https://github.com/ronvotri/DewralMapEditor/actions/runs/47694493164 . Visible-window geometry: dialog 760×640, content 744×607, form width 744, valid=1. The test presents the real window and waits for Qt layout; no geometry assertion was removed.
