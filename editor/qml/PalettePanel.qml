@@ -289,6 +289,7 @@ Rectangle {
         brushStore: Backend.brushStore
         hideInvisibleSprites: paletteRoot.app.settings.hideInvisibleSprites
         hideNamedItems: paletteRoot.app.settings.hideNamedItems
+        hidePortraitItems: paletteRoot.app.settings.hidePortraitItems === true
     }
 
     Column {
@@ -604,8 +605,8 @@ Rectangle {
                     onClicked: fluentFilterMenu.popup()
                     background: Rectangle {
                         radius: 4; border.color: FluentColors.c("border")
-                        TibiaSkin.TibiaSkin { anchors.fill: parent; kind: "button"; pressed: fluentFilterButton.down; selected: !!paletteRoot.app.settings.hideInvisibleSprites || !!paletteRoot.app.settings.hideNamedItems }
-                        color: paletteRoot.app.settings.hideInvisibleSprites || paletteRoot.app.settings.hideNamedItems ? FluentColors.c("selected") : fluentFilterButton.down ? FluentColors.c("pressed") : fluentFilterButton.hovered ? FluentColors.c("hover") : FluentColors.c("button")
+                        TibiaSkin.TibiaSkin { anchors.fill: parent; kind: "button"; pressed: fluentFilterButton.down; selected: !!paletteRoot.app.settings.hideInvisibleSprites || !!paletteRoot.app.settings.hideNamedItems || !!paletteRoot.app.settings.hidePortraitItems }
+                        color: paletteRoot.app.settings.hideInvisibleSprites || paletteRoot.app.settings.hideNamedItems || paletteRoot.app.settings.hidePortraitItems ? FluentColors.c("selected") : fluentFilterButton.down ? FluentColors.c("pressed") : fluentFilterButton.hovered ? FluentColors.c("hover") : FluentColors.c("button")
                     }
                     contentItem: Canvas {
                         onPaint: {
@@ -625,6 +626,12 @@ Rectangle {
                             text: "Hide invisible sprites"; checkable: true
                             checked: paletteRoot.app.settings.hideInvisibleSprites
                             onTriggered: paletteRoot.app.settings.hideInvisibleSprites = checked
+                        }
+                        DmeMenuItem {
+                            objectName: "fluentHidePortraitItems"
+                            text: "Hide portraits"; checkable: true
+                            checked: paletteRoot.app.settings.hidePortraitItems === true
+                            onTriggered: paletteRoot.app.settings.hidePortraitItems = checked
                         }
                         DmeMenuItem {
                             objectName: "fluentHideNamedItems"

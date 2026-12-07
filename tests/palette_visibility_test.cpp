@@ -10,6 +10,7 @@
 #include "sprreader.h"
 
 #include <QCoreApplication>
+#include <QStandardItemModel>
 #include <QDebug>
 #include <QDir>
 #include <QFile>
@@ -490,6 +491,19 @@ int main(int argc, char **argv)
     if (!require(spr.thumbnailCacheBytes() == largePreparedBytes
                      && spr.preloadedItemImage(105, cacheRevision).isNull(),
                  "In-flight requests polluted the replacement profile cache")) return 1;
+    QStandardItemModel names(3,1);
+    for (int i=0;i<3;++i) {
+        names.setData(names.index(i,0),i+2000,OtbReader::ServerIdRole);
+        names.setData(names.index(i,0),QStringList{QStringLiteral("pokemon portrait"),QStringLiteral("PoRtRaIt of Oak"),QStringLiteral("mona lisa picture")}[i],OtbReader::NameRole);
+    }
+    PaletteFilter portraitFilter;
+    portraitFilter.setSourceModel(&names);
+    portraitFilter.setHidePortraitItems(true);
+    if (!require(portraitFilter.rowCount()==1 && names.rowCount()==3
+        && portraitFilter.index(0,0).data(OtbReader::NameRole).toString()==QStringLiteral("mona lisa picture"),
+        "Portrait filter hid ordinary decorations or changed the source model")) return 1;
+    portraitFilter.setHidePortraitItems(false);
+    if (!require(portraitFilter.rowCount()==3,"Showing portraits did not restore all original items")) return 1;
     qInfo() << "Palette visibility, retained thumbnails and profile switching checks passed";
     return 0;
 }

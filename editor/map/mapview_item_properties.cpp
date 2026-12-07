@@ -111,7 +111,7 @@ bool MapView::setContextSpawnCreatureSpawntime(int seconds)
             const OtbmTile *tile = m_otbm->tileAt(x, y, z);
             if (z != floor || !tile || tile->creature_name.isEmpty()
                 || tile->creature_spawntime == seconds
-                || (m_otbm->isCanaryFormat() && tile->creature_is_npc)) continue;
+                || (m_otbm->property("canaryFormat").toBool() && tile->creature_is_npc)) continue;
             const QString name = tile->creature_name.value();
             const bool isNpc = tile->creature_is_npc;
             const int direction = tile->creature_direction;

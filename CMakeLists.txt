@@ -381,6 +381,11 @@ if(BUILD_TESTING)
             -platform "$<IF:$<PLATFORM_ID:Windows>,windows,offscreen>"
             -input "${CMAKE_SOURCE_DIR}/tests/qml/tst_classic_panels.qml"
             -import "${CMAKE_SOURCE_DIR}/tests/qml/imports")
+        add_test(NAME palette_selection_qml COMMAND tibia_ui_qml_test
+            -platform "${_dme_theme_test_platform}"
+            -input "${CMAKE_SOURCE_DIR}/tests/qml/tst_palette_selection.qml"
+            -import "${CMAKE_SOURCE_DIR}/tests/qml/imports"
+            -o "${CMAKE_BINARY_DIR}/palette-selection-qml-test.log,txt")
         add_test(NAME search_results_qml COMMAND tibia_ui_qml_test
             -platform "$<IF:$<PLATFORM_ID:Windows>,windows,offscreen>"
             -input "${CMAKE_SOURCE_DIR}/tests/qml/tst_search_results.qml"
@@ -411,7 +416,7 @@ if(BUILD_TESTING)
             -platform "${_dme_theme_test_platform}"
             -input "${CMAKE_SOURCE_DIR}/tests/qml/tst_animation_preview.qml"
             -import "${CMAKE_SOURCE_DIR}/tests/qml/imports")
-        set_tests_properties(tibia_ui_qml classic_panels_qml search_results_qml creature_manager_drafts_qml creature_quick_collections_qml save_feedback_qml item_properties_teleport_qml container_dialog_qml animation_preview_qml PROPERTIES
+        set_tests_properties(tibia_ui_qml classic_panels_qml palette_selection_qml search_results_qml creature_manager_drafts_qml creature_quick_collections_qml save_feedback_qml item_properties_teleport_qml container_dialog_qml animation_preview_qml PROPERTIES
             WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
             ENVIRONMENT "QT_QUICK_CONTROLS_STYLE=Basic;QT_QUICK_BACKEND=software;QT_FORCE_STDERR_LOGGING=1"
             ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>"

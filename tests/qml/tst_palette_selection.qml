@@ -18,6 +18,7 @@ Item {
         property int iconSize: 50
         property bool hideInvisibleSprites: false
         property bool hideNamedItems: false
+        property bool hidePortraitItems: false
         property string customPalettesJson: "{}"
         property string lastPaletteKind: ""
         property string lastRawTileset: ""
@@ -82,6 +83,7 @@ Item {
         property string searchText: "filtered"
         property bool hideInvisibleSprites: false
         property bool hideNamedItems: false
+        property bool hidePortraitItems: false
         property var detailsProbe: ({reads: 0})
         // Exercise model metadata reads through detailsAt.
         function detailsAt(row) {
@@ -214,6 +216,7 @@ Item {
             prefs.paletteViewMode = "grid";
             prefs.hideInvisibleSprites = false;
             prefs.hideNamedItems = false;
+            prefs.hidePortraitItems = false;
             prefs.lastPaletteKind = "";
             prefs.lastRawTileset = "";
             mockApp.settings = prefs;
@@ -461,6 +464,26 @@ Item {
                 if (view.itemAtIndex(previousRow))
                     verify(!view.itemAtIndex(previousRow).selected);
             }
+        }
+        function test_portrait_filter_data() { return test_hideNamedItems_data(); }
+        function test_portrait_filter(data) {
+            Backend.uiTheme.style = data.theme;
+            items.setProperty(1, "itemName", "pokemon portrait");
+            items.setProperty(2, "itemName", "PoRtRaIt of Oak");
+            items.setProperty(3, "itemName", "mona lisa picture");
+            const panel = createTemporaryObject(panelComponent, testRoot);
+            verify(panel); panel.width = 440; panel.selectKind("RAW Palette");
+            const grid = findChild(panel, "paletteItemGrid");
+            tryCompare(grid, "count", 80);
+            const button=findChild(panel,"fluentFilterButton");
+            const menu=findChild(panel,"fluentFilterMenu");
+            const toggle=findChild(panel,"fluentHidePortraitItems");
+            verify(waitForRendering(button)); button.clicked(); tryCompare(menu,"visible",true);
+            verify(waitForRendering(toggle)); mouseClick(toggle,7,7);
+            compare(prefs.hidePortraitItems,true); tryCompare(grid,"count",78);
+            compare(items.count,80); verify(grid.filterModel.rowForServerId(509)>=0);
+            button.clicked(); tryCompare(menu,"visible",true); verify(waitForRendering(toggle)); mouseClick(toggle,7,7);
+            compare(prefs.hidePortraitItems,false); tryCompare(grid,"count",80);
         }
         function test_hideNamedItems_data() {
             return ["fluent-dark", "tibia-ui"].map(theme => ({tag: theme, theme}));
@@ -840,6 +863,8 @@ Item {
             const creatures = findChild(panel, "creatureGrid");
             tryCompare(creatures, "count", 3);
             tryVerify(() => creatures.itemAtIndex(0) && creatures.itemAtIndex(1) && creatures.itemAtIndex(2));
+            tryVerify(() => creatures.height >= creatures.cellHeight, 5000, "Animated palette layout must leave a visible creature row");
+            verify(waitForRendering(creatures), "Creature grid must be presented before pointer interaction");
             const menu = findChild(panel, "monsterCollectionMenu");
             mouseClick(creatures.itemAtIndex(2), 8, 8, Qt.RightButton);
             verify(!menu.visible);

@@ -143,5 +143,6 @@ Settings {
     property string lastRawTileset: ""
     property bool hideInvisibleSprites: true
     property bool hideNamedItems: false
+    property bool hidePortraitItems: true
     property int undoLimit: 1000
 }

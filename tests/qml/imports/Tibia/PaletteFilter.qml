@@ -8,6 +8,7 @@ ListModel {
     property bool hideInvisibleSprites: false
     property bool useDoodadPreviews: true
     property bool hideNamedItems: false
+    property bool hidePortraitItems: false
     property string searchText: ""
     property string mode: "all"
     property var ids: []
@@ -20,6 +21,7 @@ ListModel {
             const item = sourceModel.get(i);
             if (hideInvisibleSprites && !itemHasVisibleSprite(item.serverId))
                 continue;
+            if (hidePortraitItems && /\bportrait\b/i.test(item.itemName)) continue;
             if (hideNamedItems && item.itemName.trim().length > 0)
                 continue;
             if (mode === "ids" && ids.indexOf(item.serverId) < 0)
@@ -44,11 +46,13 @@ ListModel {
         return !sprReader || typeof sprReader.itemHasVisibleSprite !== "function"
                 || sprReader.itemHasVisibleSprite(sourceModel.clientIdForServerId(id));
     }
+    function itemIsPortrait(id) { const row=sourceModel.rowForServerId(id); return row>=0 && /\bportrait\b/i.test(sourceModel.get(row).itemName); }
     function doodadHasVisibleSprite(name) { return true; }
     onSourceModelChanged: rebuild()
     onModeChanged: rebuild()
     onSearchTextChanged: rebuild()
     onHideNamedItemsChanged: rebuild()
+    onHidePortraitItemsChanged: rebuild()
     onHideInvisibleSpritesChanged: rebuild()
     onSprReaderChanged: rebuild()
     property Connections spriteConnections: Connections {

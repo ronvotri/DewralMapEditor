@@ -22,6 +22,7 @@ class PaletteFilter : public QSortFilterProxyModel
     Q_PROPERTY(SprReader *sprReader READ sprReader WRITE setSprReader NOTIFY sprReaderChanged)
     Q_PROPERTY(bool hideInvisibleSprites READ hideInvisibleSprites WRITE setHideInvisibleSprites NOTIFY hideInvisibleSpritesChanged)
     Q_PROPERTY(bool useDoodadPreviews READ useDoodadPreviews WRITE setUseDoodadPreviews NOTIFY useDoodadPreviewsChanged)
+    Q_PROPERTY(bool hidePortraitItems READ hidePortraitItems WRITE setHidePortraitItems NOTIFY hidePortraitItemsChanged)
     Q_PROPERTY(bool hideNamedItems READ hideNamedItems WRITE setHideNamedItems NOTIFY hideNamedItemsChanged)
 
 public:
@@ -39,6 +40,9 @@ public:
     void setHideInvisibleSprites(bool hide);
     bool useDoodadPreviews() const { return m_useDoodadPreviews; }
     void setUseDoodadPreviews(bool use);
+    bool hidePortraitItems() const { return m_hidePortraitItems; }
+    void setHidePortraitItems(bool hide);
+    Q_INVOKABLE bool itemIsPortrait(int serverId) const;
     bool hideNamedItems() const { return m_hideNamedItems; }
     void setHideNamedItems(bool hide);
     Q_INVOKABLE bool itemHasVisibleSprite(int serverId) const;
@@ -58,6 +62,7 @@ signals:
     void hideInvisibleSpritesChanged();
     void useDoodadPreviewsChanged();
     void hideNamedItemsChanged();
+    void hidePortraitItemsChanged();
 
 protected:
     bool filterAcceptsRow(int sourceRow, const QModelIndex &sourceParent) const override;
@@ -75,6 +80,7 @@ private:
     bool m_hideInvisibleSprites = false;
     bool m_useDoodadPreviews = true;
     bool m_hideNamedItems = false;
+    bool m_hidePortraitItems = false;
 };
 
 #endif

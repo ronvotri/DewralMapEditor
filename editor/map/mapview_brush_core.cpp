@@ -514,7 +514,7 @@ void MapView::placeCreatureBrushAt(int x, int y)
         emit operationWarning(QStringLiteral("An actor already occupies this tile. Use its properties or typed selection."));
         return;
     }
-    if (m_otbm->isCanaryFormat() && ct->isNpc) {
+    if (m_otbm->property("canaryFormat").toBool() && ct->isNpc) {
         // Canary NPC areas are a separate sidecar, not monster spawn parents.
         const bool placed = (m_otbm->npcSpawnRadiusAt(x,y,z) > 0 || m_otbm->setNpcSpawnAt(x,y,z,1))
             && m_otbm->setCreatureAt(x,y,z,ct->name,m_brushController.creatureSpawntime(),true);
