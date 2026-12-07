@@ -31,6 +31,8 @@ Item {
             queryBusy = true;
             return true;
         }
+        property var batchSelected: []
+        function selectEntityLocations(rows,type) { batchSelected=rows; return rows.length>0; }
         function focusEntityAt(x,y,z,type) { destination = [x,y,z,type]; return true; }
         function cancelMapQuery() { ++cancellations; }
         function centerOnPosition(x, y, z) { destination = [x, y, z]; }
@@ -108,6 +110,16 @@ Item {
         }
         function cleanup() { panel.close(); controller.finish({cancelled: true}); }
 
+        function test_marked_entities_forward_exact_rows_and_clear_on_refresh() {
+            const a={entityType:"pokemon",name:"Abra 40-50",x:10,y:20,z:7,respawn:45};
+            const b={entityType:"pokemon",name:"Abra 60-65",x:11,y:20,z:8,respawn:60};
+            panel.searchType="pokemon";panel.markedEntities=({});
+            panel.markEntity(a,true);panel.markEntity(b,true);
+            compare(Object.keys(panel.markedEntities).length,2);
+            verify(panel.selectMarkedEntities());compare(controller.batchSelected,[a,b]);
+            panel.markEntity(a,false);compare(Object.keys(panel.markedEntities).length,1);
+            panel.invalidateResults();compare(Object.keys(panel.markedEntities).length,0);
+        }
         function test_entityEnterSearchesBeforeResultLimitAndFocusesFloor() {
             controller.finish({results:[],total:0});
             panel.openSearch("pokemon",false);

@@ -148,6 +148,13 @@ static bool testSelectionDelete(OtbReader &otb, DatReader &dat, SprReader &spr)
         || !map.setCreatureAt(101,100,7,QStringLiteral("Other"),90,false)
         || !map.setCreatureSpawnOwnerAt(100,100,7,owner(100,100,7))
         || !map.setCreatureSpawnOwnerAt(101,100,7,owner(102,100,7))) return false;
+    const auto multiRows=view.findEntityLocations(QStringLiteral("pokemon"),QString{}).value("results").toList();
+    if (!require(multiRows.size()==2 && view.selectEntityLocations(multiRows,QStringLiteral("pokemon"))
+        && view.selectionCount()==2,"Search result selection did not include both exact actors")) return false;
+    auto staleRows=multiRows;
+    auto staleRow=staleRows.first().toMap(); staleRow.insert("name",QStringLiteral("stale replacement")); staleRows[0]=staleRow;
+    if (!require(!view.selectEntityLocations(staleRows,QStringLiteral("pokemon")) && view.selectionCount()==2,
+        "Stale search rows partially replaced the current selection")) return false;
     if (!require(view.setContextAt(100,100,7,0)
         && view.setContextSpawnCreatureSpawntime(123)
         && map.tileAt(100,100,7)->creature_spawntime == 123

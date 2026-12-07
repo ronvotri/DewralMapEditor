@@ -849,6 +849,40 @@ bool MapView::focusEntityAt(int x, int y, int z, const QString &type)
     return selectContextEntity(mode);
 }
 
+bool MapView::selectEntityLocations(const QVariantList &rows, const QString &type)
+{
+    std::lock_guard<std::recursive_mutex> lock(m_dataMutex);
+    const int mode=type==QLatin1String("pokemon") ? 3 : type==QLatin1String("npc") ? 4 : type==QLatin1String("spawn") ? 5 : 0;
+    if (!m_otbm || m_otbm->isLoading() || !mode || rows.isEmpty()) return false;
+    QSet<quint64> keys;
+    for (const auto &value : rows) {
+        const auto row=value.toMap();
+        bool xok=false,yok=false,zok=false;
+        const int x=row.value("x").toInt(&xok),y=row.value("y").toInt(&yok),z=row.value("z").toInt(&zok);
+        if (!xok || !yok || !zok || x<0 || y<0 || z<0 || x>65535 || y>65535 || z>15
+            || row.value("entityType").toString()!=type) return false;
+        const auto *tile=m_otbm->tileAt(x,y,z);
+        if (!tile) return false;
+        if (mode==5) {
+            if (tile->spawn_radius<=0 || tile->spawn_radius!=row.value("radius").toInt()) return false;
+        } else if (tile->creature_name.isEmpty() || tile->creature_is_npc!=(mode==4)
+            || tile->creature_name.value()!=row.value("name").toString()
+            || tile->creature_spawntime!=row.value("respawn").toInt()) return false;
+        keys.insert(selKey(x,y,z));
+    }
+    setSelectionTargetMode(mode);
+    setSelectionMode(true);
+    clearSelection();
+    m_selectionController.wholeStack()=false;
+    for (quint64 key : keys) {
+        m_selectionController.selected().insert(key);
+        m_selectionController.entities.insert(key,mode==5 ? -3 : -2);
+    }
+    notifySelectionChanged();
+    emit contentUpdated(); update();
+    return true;
+}
+
 bool MapView::startEntitySearch(const QString &type, const QString &name)
 {
     if (m_queryBusy || !m_otbm) return false;

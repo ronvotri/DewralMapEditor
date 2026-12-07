@@ -650,6 +650,7 @@ public:
     Q_INVOKABLE QVariantMap findEntityLocations(const QString &type, const QString &name) const;
     Q_INVOKABLE bool startEntitySearch(const QString &type, const QString &name);
     Q_INVOKABLE bool focusEntityAt(int x, int y, int z, const QString &type);
+    Q_INVOKABLE bool selectEntityLocations(const QVariantList &rows, const QString &type);
     Q_INVOKABLE bool startItemSearch(const QString &type, bool selectionOnly);
     Q_INVOKABLE bool startItemLocationSearch(int itemId, bool clientId);
     Q_INVOKABLE bool startMapAnalysis();

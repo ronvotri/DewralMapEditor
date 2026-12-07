@@ -13,6 +13,7 @@ FocusScope {
     property string searchType: "everything"
     property bool selectionOnly: false
     readonly property bool entitySearch: ["pokemon", "npc", "spawn"].indexOf(searchType) >= 0
+    property var markedEntities: ({})
     property var results: []
     property var expanded: ({})
     readonly property int visibleRowCount: rowModel.count
@@ -30,6 +31,21 @@ FocusScope {
     readonly property var selectedRow: rowAt(resultList.currentIndex)
     signal closed()
     ListModel { id: rowModel }
+
+    function entityKey(item) { return item.entityType + ":" + item.x + "," + item.y + "," + item.z; }
+    function markEntity(item, checked) {
+        const next=Object.assign({},markedEntities),key=entityKey(item);
+        if (checked) next[key]=item; else delete next[key];
+        markedEntities=next;
+    }
+    function selectMarkedEntities() {
+        if (!mapCtrl.selectEntityLocations(Object.values(markedEntities),searchType)) {
+            status="Some marked objects changed. Refresh and review the selection.";
+            return false;
+        }
+        status=Object.keys(markedEntities).length + " objects selected on map; right-click the map for Batch edit.";
+        return true;
+    }
 
     function typeLabel() {
         switch (searchType) {
@@ -55,6 +71,7 @@ FocusScope {
         questMenu.close();
         questExport.close();
         rowModel.clear();
+        markedEntities = ({});
         results = [];
         total = 0;
         truncated = false;
@@ -87,6 +104,7 @@ FocusScope {
         }
         if (response.cancelled === true) { status = "Search cancelled."; return; }
         rowModel.clear();
+        markedEntities = ({});
         results = response.results || [];
         total = response.total || 0;
         truncated = response.truncated === true;
@@ -448,6 +466,24 @@ FocusScope {
                 onClicked: panel.setAllExpanded(false)
             }
         }
+        Row {
+            visible: panel.entitySearch
+            width: parent.width
+            spacing: 6
+            DmeButton {
+                objectName: "searchResultsMarkAll"
+                width: (parent.width-6)/2
+                text: "Mark all shown"
+                onClicked: { for (const item of panel.results) if (item.entityType) panel.markEntity(item,true); }
+            }
+            DmeButton {
+                objectName: "searchResultsSelectMarked"
+                width: (parent.width-6)/2
+                text: "Select (" + Object.keys(panel.markedEntities).length + ")"
+                enabled: Object.keys(panel.markedEntities).length > 0
+                onClicked: panel.selectMarkedEntities()
+            }
+        }
     }
     ListView {
         id: resultList; objectName: "searchResultsList"
@@ -473,6 +509,15 @@ FocusScope {
             required property string key
             required property int level
             required property int index
+            CheckBox {
+                z: 3
+                visible: !!row.item.entityType
+                anchors.top: parent.top; anchors.right: parent.right
+                width: 28; height: 28
+                checked: !!panel.markedEntities[panel.entityKey(row.item)]
+                onClicked: panel.markEntity(row.item,checked)
+                Accessible.name: "Mark " + (row.item.name || "Spawn") + " at " + row.item.x + ", " + row.item.y + ", " + row.item.z
+            }
             readonly property var item: panel.itemForKey(key)
             readonly property real indent: Math.min(level, 4) * 20
             readonly property bool inGroup: level > 0 || !!panel.expanded[key]
