@@ -87,6 +87,18 @@ int main(int argc,char **argv) {
     const auto buildValues=QJsonDocument::fromJson(buildArguments.readAll()).array();
     if (!check(buildValues[1].toString()=="build-test" && buildValues[3].toString()==editable,
         "Build Test argv lost command or editable map path")) return 1;
+    if (!check(buildValues[buildValues.size()-2].toString()=="--policy"
+        && buildValues.last().toString()=="lossless-editor-save-v1", "Default import policy lost")) return 1;
+    buildArguments.close();
+    QVariantMap placementConfiguration=configuration;
+    placementConfiguration.insert("policy","monster-placement-v1");
+    if (!check(service.start("build-test",placementConfiguration) && waitForJob(service),"Placement build did not finish")) return 1;
+    if (!buildArguments.open(QIODevice::ReadOnly)) return 1;
+    const auto placementValues=QJsonDocument::fromJson(buildArguments.readAll()).array();
+    buildArguments.close();
+    if (!check(placementValues.last().toString()=="monster-placement-v1", "Explicit placement policy was not forwarded")) return 1;
+    placementConfiguration.insert("policy","allow-any-edit");
+    if (!check(!service.start("build-test",placementConfiguration) && !service.busy(),"Unknown import policy started a process")) return 1;
     if (!write(script,"import sys\nfrom pathlib import Path\np=Path(sys.argv[sys.argv.index('--output-directory')+1])/'analysis'/'changes.json'\np.parent.mkdir(parents=True)\np.write_text('{\"status\":\"BLOCKED\"}',encoding='utf8')\nraise SystemExit(2)\n")
         || !check(service.start("build-test",configuration) && waitForJob(service)
             && service.status().startsWith("BLOCKED.") && service.reportPath().endsWith("analysis/changes.json"),

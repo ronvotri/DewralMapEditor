@@ -22,7 +22,8 @@ DmeDialog {
     function configuration() {
         return {repository:repositoryField.text, source:sourceField.text,
             backups:backupField.text, analysis:analysisField.text,
-            baseline:baselineField.text, python:pythonField.text};
+            baseline:baselineField.text, python:pythonField.text,
+            policy:policyField.currentIndex === 1 ? "monster-placement-v1" : "lossless-editor-save-v1"};
     }
     function remember() {
         settings.bbtkMapSyncJson = JSON.stringify(configuration());
@@ -39,6 +40,7 @@ DmeDialog {
         analysisField.text = c.analysis || "";
         baselineField.text = c.baseline || "";
         pythonField.text = c.python || "python";
+        policyField.currentIndex = c.policy === "monster-placement-v1" ? 1 : 0;
         service.configureReadOnlyRoots(configuration());
     }
     FolderDialog {
@@ -110,19 +112,26 @@ DmeDialog {
                 width: parent.width; wrapMode: Text.Wrap; color: FluentColors.c("text")
                 text: "Editable World: " + (Backend.otbmReader.filePath || "Open a map copy first")
             }
+            Text { text: "Build Test import policy"; color: FluentColors.c("text") }
+            DmeComboBox {
+                id: policyField; objectName: "bbtkImportPolicy"
+                width: parent.width; enabled: !dialog.service.busy
+                model: ["Lossless save — unchanged content", "Pokémon positions — same Spawn / floor"]
+                currentIndex: 0
+            }
             Flow {
                 width: parent.width; spacing: 6
                 DmeButton { text: "Save Map"; enabled: !dialog.service.busy; onClicked: { dialog.remember(); dialog.service.saveEditableMap(dialog.configuration()); } }
                 DmeButton { text: "Backup Map"; enabled: !dialog.service.busy; onClicked: { dialog.remember(); dialog.service.start("backup",dialog.configuration()); } }
                 DmeButton { text: "Analyze Changes"; objectName: "bbtkAnalyzeChanges"; enabled: !dialog.service.busy; onClicked: { dialog.remember(); dialog.service.start("analyze",dialog.configuration()); } }
-                DmeButton { text: "Build Test (lossless save)"; objectName: "bbtkBuildTest"; enabled: !dialog.service.busy; onClicked: { dialog.remember(); dialog.service.start("build-test",dialog.configuration()); } }
+                DmeButton { text: "Build Test"; objectName: "bbtkBuildTest"; enabled: !dialog.service.busy; onClicked: { dialog.remember(); dialog.service.start("build-test",dialog.configuration()); } }
                 DmeButton { text: "Cancel job"; enabled: dialog.service.busy; onClicked: dialog.service.cancel() }
                 DmeButton { text: "Open Change Report"; enabled: dialog.service.reportPath.length > 0; onClicked: dialog.service.openReport() }
             }
             Text { width: parent.width; wrapMode: Text.Wrap; color: FluentColors.c("accent"); text: dialog.service.status }
             Text {
                 width: parent.width; wrapMode: Text.Wrap; color: FluentColors.c("muted")
-                text: "Build Test accepts lossless editor saves only: every tile, actor, quest binding and opaque field must survive. It runs logic and browser tests in a NEW runtime copy. Changed terrain/actors remain blocked. Python 3, Pillow, Node/npm and a first-time browser download are required. No active game, save or original map is replaced."
+                text: "Lossless: no map content changes. Monster placement: only move existing Pokémon inside the same Spawn and floor; count, definition, respawn, radius, NPCs, terrain and quests stay protected. Both run full logic/browser checks in a NEW runtime. Requires the matching BBTK Map Sync branch, Python 3, Pillow, Node/npm and a first-time browser download. No active game, save or original map is replaced."
             }
             TextArea {
                 objectName: "bbtkSyncLog"; width: parent.width; height: 130

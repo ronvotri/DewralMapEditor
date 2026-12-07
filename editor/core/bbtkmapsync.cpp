@@ -87,6 +87,12 @@ bool BbtkMapSync::start(const QString &command,const QVariantMap &configuration)
     if (command != QLatin1String("backup") && command != QLatin1String("analyze") && command != QLatin1String("build-test")) {
         setStatus(QStringLiteral("Use Backup, Analyze or isolated Build Test. Active-runtime Sync is unavailable.")); return false;
     }
+    QString policy = configuration.value(QStringLiteral("policy")).toString();
+    if (policy.isEmpty()) policy = QStringLiteral("lossless-editor-save-v1");
+    if (command == QLatin1String("build-test") && policy != QLatin1String("lossless-editor-save-v1")
+        && policy != QLatin1String("monster-placement-v1")) {
+        setStatus(QStringLiteral("Unknown Build Test import policy; no process started.")); return false;
+    }
     auto *map = m_documents ? m_documents->current() : nullptr;
     if (!map || map->isLoading() || map->isDirty() || !QFileInfo(map->filePath()).isFile()) {
         setStatus(QStringLiteral("Save the current editable map first, then retry.")); return false;
@@ -119,6 +125,7 @@ bool BbtkMapSync::start(const QString &command,const QVariantMap &configuration)
             << QStringLiteral("--output-directory") << m_outputRoot
             << QStringLiteral("--backup-directory") << backups << QStringLiteral("--original-source") << source;
     }
+    if (command == QLatin1String("build-test")) arguments << QStringLiteral("--policy") << policy;
     m_output.clear(); m_errors.clear(); m_report.clear(); m_cancelled = false; m_command = command;
     ++m_generation;
     emit logChanged(); emit reportChanged();
