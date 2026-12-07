@@ -388,11 +388,13 @@ if(BUILD_TESTING)
         add_test(NAME creature_manager_drafts_qml COMMAND tibia_ui_qml_test
             -platform "$<IF:$<PLATFORM_ID:Windows>,windows,offscreen>"
             -input "${CMAKE_SOURCE_DIR}/tests/qml/tst_creature_manager_drafts.qml"
-            -import "${CMAKE_SOURCE_DIR}/tests/qml/imports")
+            -import "${CMAKE_SOURCE_DIR}/tests/qml/imports"
+            -o "${CMAKE_BINARY_DIR}/creature-manager-qml-test.log,txt")
         add_test(NAME creature_quick_collections_qml COMMAND tibia_ui_qml_test
             -platform "$<IF:$<PLATFORM_ID:Windows>,windows,offscreen>"
             -input "${CMAKE_SOURCE_DIR}/tests/qml/tst_creature_quick_collections.qml"
-            -import "${CMAKE_SOURCE_DIR}/tests/qml/imports")
+            -import "${CMAKE_SOURCE_DIR}/tests/qml/imports"
+            -o "${CMAKE_BINARY_DIR}/creature-collections-qml-test.log,txt")
         add_test(NAME save_feedback_qml COMMAND tibia_ui_qml_test
             -platform "$<IF:$<PLATFORM_ID:Windows>,windows,offscreen>"
             -input "${CMAKE_SOURCE_DIR}/tests/qml/tst_save_feedback.qml"
@@ -411,7 +413,7 @@ if(BUILD_TESTING)
             -import "${CMAKE_SOURCE_DIR}/tests/qml/imports")
         set_tests_properties(tibia_ui_qml classic_panels_qml search_results_qml creature_manager_drafts_qml creature_quick_collections_qml save_feedback_qml item_properties_teleport_qml container_dialog_qml animation_preview_qml PROPERTIES
             WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
-            ENVIRONMENT "QT_QUICK_CONTROLS_STYLE=Basic;QT_QUICK_BACKEND=software"
+            ENVIRONMENT "QT_QUICK_CONTROLS_STYLE=Basic;QT_QUICK_BACKEND=software;QT_FORCE_STDERR_LOGGING=1"
             ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>"
             TIMEOUT 30)
     endif()
