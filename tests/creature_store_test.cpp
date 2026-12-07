@@ -2,6 +2,7 @@
 #include "creaturestore.h"
 
 #include <QCoreApplication>
+#include <QDebug>
 #include <QDir>
 #include <QFile>
 #include <QTemporaryDir>
@@ -117,11 +118,16 @@ int main(int argc, char **argv)
 
     // Grouping is presentation-only: exact names, NPC separation, reveal and
     // filtered/favorite variants remain addressable after source resets.
-    for (const QString &name : {QStringLiteral("Abra"), QStringLiteral("Abra40-50"), QStringLiteral("Abra 60–65")})
+    for (const QString &name : {QStringLiteral("Abra"), QStringLiteral("Abra40-50"), QStringLiteral("Abra 60Ã¢â‚¬â€œ65")})
         passed = passed && reloaded.saveCreature({}, name, false, 1, 0, 0, 0, 0, 0);
-    passed = passed && reloaded.saveCreature({}, QStringLiteral("Abra"), true, 2, 0, 0, 0, 0, 0);
+    const QString familyNpc = sourceDirectory.filePath(QStringLiteral("family-npc.xml"));
+    passed = passed && writeFile(familyNpc,QByteArrayLiteral("<npc name=\"Abra\"><look type=\"2\"/></npc>"))
+        && reloaded.importOtFile(familyNpc).value(QStringLiteral("success")).toBool();
     filter.setTypeFilter(QStringLiteral("all")); filter.setGroupVariants(true);
-    passed = passed && filter.rowCount() == 5;
+    if (!passed || filter.rowCount() != 5) {
+        qCritical() << "Collapsed family count" << filter.rowCount() << "store" << reloaded.count() << reloaded.errorString();
+        return EXIT_FAILURE;
+    }
     const int collapsed = filter.rowForCreature(QStringLiteral("Abra"), false);
     passed = passed && collapsed >= 0 && filter.index(collapsed,0).data(CreatureFilter::FamilyCountRole).toInt() == 3
         && filter.rowForCreature(QStringLiteral("Abra40-50"), false) == -1;
@@ -129,7 +135,7 @@ int main(int argc, char **argv)
     passed = passed && filter.rowCount() == 7 && filter.rowForCreature(QStringLiteral("Abra40-50"), false) >= 0;
     filter.toggleFamily(QStringLiteral("Abra40-50"), false);
     passed = passed && filter.rowCount() == 5
-        && filter.revealCreature(QStringLiteral("Abra 60–65"), false) >= 0;
+        && filter.revealCreature(QStringLiteral("Abra 60Ã¢â‚¬â€œ65"), false) >= 0;
     filter.toggleFamily(QStringLiteral("Abra"), false);
     filter.setSearchText(QStringLiteral("Abra"));
     passed = passed && filter.rowCount() == 4;
