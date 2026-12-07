@@ -97,6 +97,15 @@ int main(int argc, char **argv)
     passed = passed && filter.rowCount() == 1;
 
     reloaded.setUsageProbe([](const QString &,bool) { return 2; });
+    const auto templateCreature = *reloaded.byNameAndType(QStringLiteral("Item Monster"),false);
+    passed = passed && reloaded.saveCreature({},QStringLiteral("Item Monster 60-65"),false,
+        templateCreature.lookType,templateCreature.lookItem,1,2,3,4)
+        && !reloaded.saveCreature({},QStringLiteral("Item Monster 60-65"),false,0,5710,0,0,0,0)
+        && reloaded.byNameAndType(QStringLiteral("Item Monster"),false)->lookItem==5710;
+    CreatureStore variantReloaded;
+    passed = passed && variantReloaded.loadForDir(profile)
+        && variantReloaded.byNameAndType(QStringLiteral("Item Monster 60-65"),false)
+        && variantReloaded.byNameAndType(QStringLiteral("Item Monster 60-65"),false)->lookItem==5710;
     passed = passed && !reloaded.removeCreature(QStringLiteral("Item Monster"))
         && reloaded.errorString().contains(QStringLiteral("used by 2"))
         && !reloaded.saveCreature(QStringLiteral("Item Monster"),QStringLiteral("Renamed"),false,0,5710,0,0,0,0)

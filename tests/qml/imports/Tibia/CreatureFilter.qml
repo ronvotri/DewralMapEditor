@@ -30,4 +30,9 @@ ListModel {
         }
         return -1;
     }
+    function sourceRow(row) {
+        if (row < 0 || row >= count) return -1;
+        const value = get(row);
+        return (sourceModel || []).findIndex(c => c.name === value.name && c.isNpc === value.isNpc);
+    }
 }
