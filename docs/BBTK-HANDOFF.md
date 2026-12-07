@@ -1,3 +1,13 @@
+## Resumed by owner — 2026-12-08
+
+Owner explicitly resumed completion work; the pause entry below is historical. Latest code f1d444e includes exact multi-result actor selection (29 local QML cases PASS), spawn resize membership guards, linear batch Undo-capacity validation and context-menu ordering fix.
+
+Native code a132be1 compiled and passed14/15 suites in run47875237653. The only failure was smokeSearchResults: Use as brush parent/Reset brush parent had split the required contiguous brush selector group. f1d444e moves those actions before the group and adds both names to the existing ordering assertion; no old assertion removed. Full native f1d444e must pass before installing a new portable. Actor movement/batch/brush/storage/ownership tests passed in the a132 run; this is not full latest certification or GUI evidence.
+
+Focused code7bec549 passed all7 model/QML/format suites: https://github.com/ronvotri/DewralMapEditor/actions/runs/47874786793 . Portrait hiding is reversible and only affects palettes. Source items.xml has478 portrait SIDs. Existing user editor/shortcut are still unchanged; all map operations stay on copies. Never kill an editor with unsaved work.
+
+Game branch code16752ea adds imported-map save landing with HP/progression preservation and raw exported actor collision checks; source Map Sync still only certifies lossless saves. Full terrain/actor edit policy, automatic Sync/rebase/runtime scheduling/active rollback remain unfinished. No merge/tag/version/deploy. Read the current BBTK HANDOFF for ongoing isolated pipeline results.
+
 ## Paused by owner — 2026-12-07: map building handoff
 
 Owner asked to stop development temporarily to conserve credits and receive a Cloud prompt for learning map building. Do not continue implementation, launch more QA or replace the user's editor until resumed.
