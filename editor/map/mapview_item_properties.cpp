@@ -98,24 +98,26 @@ bool MapView::setContextSpawnCreatureSpawntime(int seconds)
         const int floor = m_navigationController.floor();
         const OtbmTile *center = currentFloorTileAt(centerX, centerY);
         if (!center || center->spawn_radius <= 0) return false;
-        const int radius = center->spawn_radius;
-
+        // XML ownership, not geometric overlap, determines group membership.
+        // Work proportional to recorded actors rather than radius squared (up to 65535).
+        const quint64 owner = ((quint64(floor) << 48) | (quint64(centerY) << 24)
+                               | quint64(centerX)) + 1;
+        const auto members = m_otbm->creatureSpawnMembers(owner);
         m_otbm->beginUndoGroup();
-        for (int dy = -radius; dy <= radius; ++dy) {
-            for (int dx = -radius; dx <= radius; ++dx) {
-                const int x = centerX + dx;
-                const int y = centerY + dy;
-                const OtbmTile *tile = currentFloorTileAt(x, y);
-                if (!tile || tile->creature_name.isEmpty()
-                    || tile->creature_spawntime == seconds) {
-                    continue;
-                }
-                const QString name = tile->creature_name.value();
-                const bool isNpc = tile->creature_is_npc;
-                if (m_otbm->setCreatureAt(x, y, floor, name, seconds, isNpc)) {
-                    changed = true;
-                    onTileEdited(x, y, floor);
-                }
+        for (quint64 key : members) {
+            const int x = int(key & 0xffffff);
+            const int y = int((key >> 24) & 0xffffff);
+            const int z = int(key >> 48);
+            const OtbmTile *tile = m_otbm->tileAt(x, y, z);
+            if (z != floor || !tile || tile->creature_name.isEmpty()
+                || tile->creature_spawntime == seconds
+                || (m_otbm->isCanaryFormat() && tile->creature_is_npc)) continue;
+            const QString name = tile->creature_name.value();
+            const bool isNpc = tile->creature_is_npc;
+            const int direction = tile->creature_direction;
+            if (m_otbm->setCreatureAt(x, y, z, name, seconds, isNpc, direction)) {
+                changed = true;
+                onTileEdited(x, y, z);
             }
         }
         m_otbm->endUndoGroup();

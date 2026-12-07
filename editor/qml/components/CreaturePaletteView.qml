@@ -216,9 +216,9 @@ Column {
                 ToolButton {
                     z: 2
                     anchors.top: parent.top; anchors.right: parent.right
-                    width: 20; height: 20
+                    width: Math.min(16, creatureGrid.cellWidth / 3); height: width
                     text: creatureDelegate.favorite ? "★" : "☆"
-                    font.pixelSize: 13
+                    font.pixelSize: Math.min(12, width)
                     ToolTip.visible: hovered
                     ToolTip.text: creatureDelegate.favorite ? "Remove favorite" : "Favorite this exact creature definition"
                     onClicked: {

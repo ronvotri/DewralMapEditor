@@ -148,6 +148,17 @@ static bool testSelectionDelete(OtbReader &otb, DatReader &dat, SprReader &spr)
         || !map.setCreatureAt(101,100,7,QStringLiteral("Other"),90,false)
         || !map.setCreatureSpawnOwnerAt(100,100,7,owner(100,100,7))
         || !map.setCreatureSpawnOwnerAt(101,100,7,owner(102,100,7))) return false;
+    if (!require(view.setContextAt(100,100,7,0)
+        && view.setContextSpawnCreatureSpawntime(123)
+        && map.tileAt(100,100,7)->creature_spawntime == 123
+        && map.tileAt(101,100,7)->creature_spawntime == 90
+        && map.creatureSpawnOwnerAt(101,100,7) == owner(102,100,7),
+        "Spawn respawn edit changed another overlapping owner's actor")) return false;
+    view.undo();
+    if (!require(map.tileAt(100,100,7)->creature_spawntime == 30
+        && map.tileAt(101,100,7)->creature_spawntime == 90
+        && map.tileAt(100,100,7)->items.size() == 3,
+        "Spawn respawn undo did not restore the exact owned group")) return false;
     view.setSelectionTargetMode(6);
     pointer(QEvent::MouseButtonPress,100,Qt::NoModifier);
     pointer(QEvent::MouseButtonRelease,100,Qt::NoModifier);
