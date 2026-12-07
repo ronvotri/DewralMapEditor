@@ -163,6 +163,10 @@ static bool testSelectionDelete(OtbReader &otb, DatReader &dat, SprReader &spr)
     pointer(QEvent::MouseButtonPress,100,Qt::NoModifier);
     pointer(QEvent::MouseButtonRelease,100,Qt::NoModifier);
     if (!require(view.selectionCount()==1,"Spawn group selection included overlapping owner's creature")) return false;
+    const auto selectOwnedGroup=[&] {
+        pointer(QEvent::MouseButtonPress,100,Qt::NoModifier);
+        pointer(QEvent::MouseButtonRelease,100,Qt::NoModifier);
+    };
     const QVariantMap batchOptions{{"operation",QStringLiteral("respawn")},{"seconds",180}};
     auto batch=view.previewSelectedActorBatch(batchOptions);
     if (!require(batch.value("success").toBool() && batch.value("changes").toList().size()==1
@@ -177,16 +181,19 @@ static bool testSelectionDelete(OtbReader &otb, DatReader &dat, SprReader &spr)
     if (!require(map.tileAt(100,100,7)->creature_spawntime==30
         && map.creatureSpawnOwnerAt(100,100,7)==owner(100,100,7)
         && map.tileAt(100,100,7)->items.size()==3,"Bulk edit was not a terrain-safe single Undo action")) return false;
+    selectOwnedGroup();
     batch=view.previewSelectedActorBatch(batchOptions);
     map.setCreatureAt(101,100,7,QStringLiteral("Other"),91,false);
     if (!require(!view.applySelectedActorBatch(batch) && map.tileAt(100,100,7)->creature_spawntime==30,
         "Stale batch applied after a map edit")) return false;
     view.undo();
+    selectOwnedGroup();
     batch=view.previewSelectedActorBatch({{"operation",QStringLiteral("radius")},{"radius",2}});
     if (!require(batch.value("success").toBool() && view.applySelectedActorBatch(batch)
         && map.tileAt(100,100,7)->spawn_radius==2 && map.tileAt(102,100,7)->spawn_radius==3,
         "Spawn radius batch crossed ownership")) return false;
     view.undo();
+    selectOwnedGroup();
     view.moveSelection(0,1,0);
     if (!require(map.tileAt(100,101,7) && map.tileAt(100,101,7)->spawn_radius==4
         && map.tileAt(100,101,7)->creature_name==QStringLiteral("Rat")
