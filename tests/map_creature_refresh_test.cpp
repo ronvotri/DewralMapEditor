@@ -240,6 +240,7 @@ bool atlasBudget(const QTemporaryDir &directory)
 #include "map_legacy_subtype_checks.h"
 #include "map_hangable_checks.h"
 #include "map_selection_delete_checks.h"
+#include "map_creature_brush_owner_checks.h"
 #include "map_pixel_selection_checks.h"
 #include "map_preview_renderer_checks.h"
 #include "map_view_position_checks.h"
@@ -408,6 +409,7 @@ int main(int argc, char **argv)
     if (!require(creatures.saveCreature({}, QStringLiteral("Rat"), false, 1, 0, 0, 0, 0, 0)
                      && creatures.saveCreature({}, QStringLiteral("Alice"), true, 1, 0, 0, 0, 0, 0),
                  "Could not create initial creature definitions")) return 1;
+    if (!testCreatureBrushOwnership(otb,dat,spr,creatures)) return 1;
     OtbmReader map;
     if (!require(map.newMap(64, 64, 860, 2, 22)
                      && map.placeItem(1, 1, 7, 1000, 0, false, true)

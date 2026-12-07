@@ -496,7 +496,7 @@ void MapView::placeSpawnAt(int x, int y)
 
 void MapView::placeCreatureBrushAt(int x, int y)
 {
-    if (!m_creatureStore) return;
+    if (!m_otbm || !m_creatureStore) return;
     const CreatureStore::CreatureType *ct = m_creatureStore->byNameAndType(
         m_brushController.creatureBrush(),
         m_brushController.creatureBrushIsNpc());
@@ -507,17 +507,70 @@ void MapView::placeCreatureBrushAt(int x, int y)
     m_brushController.placed().insert(pk);
 
     std::lock_guard<std::recursive_mutex> dlk(m_dataMutex);
-    if (!tileInAnySpawn(x, y)) {
-        if (m_otbm->setSpawnAt(x, y, m_navigationController.floor(), 1)) {
-            m_spawnIndex.append(x, y, 1);
-            ++m_metadataOverlayVersion;
+    const int z = m_navigationController.floor();
+    // Never overwrite an existing actor/owner by painting another definition.
+    const auto *existing = m_otbm->tileAt(x, y, z);
+    if (existing && !existing->creature_name.isEmpty()) {
+        emit operationWarning(QStringLiteral("An actor already occupies this tile. Use its properties or typed selection."));
+        return;
+    }
+    if (m_otbm->isCanaryFormat() && ct->isNpc) {
+        // Canary NPC areas are a separate sidecar, not monster spawn parents.
+        const bool placed = (m_otbm->npcSpawnRadiusAt(x,y,z) > 0 || m_otbm->setNpcSpawnAt(x,y,z,1))
+            && m_otbm->setCreatureAt(x,y,z,ct->name,m_brushController.creatureSpawntime(),true);
+        if (placed) onTileEdited(x,y,z);
+    } else {
+        m_spawnIndex.ensure(z, m_chunkStore.tiles());
+        quint64 owner = 0;
+        int candidates = 0;
+        for (const auto &center : m_spawnIndex.centers()) {
+            if (std::abs(center.x-x) > center.radius || std::abs(center.y-y) > center.radius) continue;
+            const quint64 key = ((quint64(z)<<48)|(quint64(center.y)<<24)|quint64(center.x))+1;
+            ++candidates;
+            if (!m_preferredSpawnParent || key == m_preferredSpawnParent) owner = key;
         }
+        if ((m_preferredSpawnParent && owner != m_preferredSpawnParent) || (!m_preferredSpawnParent && candidates > 1)) {
+            emit operationWarning(QStringLiteral("Choose the intended spawn center: right-click it and select Use as brush parent. No actor was placed."));
+            return;
+        }
+        if (!owner) {
+            if (!m_otbm->setSpawnAt(x,y,z,1)) return;
+            m_spawnIndex.upsert(x,y,1);
+            ++m_metadataOverlayVersion;
+            owner = ((quint64(z)<<48)|(quint64(y)<<24)|quint64(x))+1;
+        }
+        const bool placed = m_otbm->setCreatureAt(x,y,z,ct->name,m_brushController.creatureSpawntime(),ct->isNpc)
+            && m_otbm->setCreatureSpawnOwnerAt(x,y,z,owner);
+        if (placed) onTileEdited(x,y,z);
     }
-    if (m_otbm->setCreatureAt(x, y, m_navigationController.floor(), ct->name, m_brushController.creatureSpawntime(), ct->isNpc)) {
-        onTileEdited(x, y, m_navigationController.floor());
-        if (!m_editController.batching()) flushEditedChunksLocked();
-        if (!m_brushController.bulkEdit()) refreshAfterEdit(0);
-    }
+    if (!m_editController.batching()) flushEditedChunksLocked();
+    if (!m_brushController.bulkEdit()) refreshAfterEdit(0);
+}
+
+QString MapView::preferredSpawnParent() const
+{
+    if (!m_preferredSpawnParent) return QStringLiteral("Automatic (unique parent only)");
+    const quint64 key = m_preferredSpawnParent - 1;
+    return QStringLiteral("%1, %2, %3").arg(int(key & 0xffffff)).arg(int((key>>24)&0xffffff)).arg(int(key>>48));
+}
+
+bool MapView::useContextSpawnParent()
+{
+    if (!m_otbm) return false;
+    std::lock_guard<std::recursive_mutex> lock(m_dataMutex);
+    const int x=m_itemController.contextX(), y=m_itemController.contextY(), z=m_navigationController.floor();
+    const auto *tile=m_otbm->tileAt(x,y,z);
+    if (!tile || tile->spawn_radius <= 0) return false;
+    m_preferredSpawnParent=((quint64(z)<<48)|(quint64(y)<<24)|quint64(x))+1;
+    emit preferredSpawnParentChanged();
+    return true;
+}
+
+void MapView::clearPreferredSpawnParent()
+{
+    if (!m_preferredSpawnParent) return;
+    m_preferredSpawnParent=0;
+    emit preferredSpawnParentChanged();
 }
 
 bool MapView::brushCanDrag() const

@@ -84,6 +84,7 @@ class MapView : public QQuickItem
     Q_PROPERTY(QString doodadBrush READ doodadBrush NOTIFY brushChanged)
     Q_PROPERTY(int doodadRotation READ doodadRotation WRITE setDoodadRotation NOTIFY brushChanged)
 
+    Q_PROPERTY(QString preferredSpawnParent READ preferredSpawnParent NOTIFY preferredSpawnParentChanged)
     Q_PROPERTY(QString creatureBrush READ creatureBrush WRITE setCreatureBrush NOTIFY brushChanged)
     Q_PROPERTY(bool creatureBrushIsNpc READ creatureBrushIsNpc NOTIFY brushChanged)
     Q_PROPERTY(bool spawnBrush READ spawnBrush WRITE setSpawnBrush NOTIFY brushChanged)
@@ -670,6 +671,9 @@ public:
     Q_INVOKABLE bool applyContextCreatureProperties(int seconds, int direction);
 
     Q_INVOKABLE bool setContextSpawnCreatureSpawntime(int seconds);
+    QString preferredSpawnParent() const;
+    Q_INVOKABLE bool useContextSpawnParent();
+    Q_INVOKABLE void clearPreferredSpawnParent();
 
     Q_INVOKABLE bool setContextSpawnRadius(int radius);
     Q_INVOKABLE bool setContextNpcSpawnRadius(int radius);
@@ -850,6 +854,7 @@ signals:
     void itemSearchFinished(const QVariantMap &result);
     void itemLocationSearchFinished(const QVariantMap &result);
     void mapAnalysisFinished(const QVariantMap &result);
+    void preferredSpawnParentChanged();
     void operationWarning(const QString &message);
 
     void contentUpdated();
@@ -1050,6 +1055,7 @@ private:
     MapChunkStore m_chunkStore;
     MapEditController m_editController;
     MapBrushController m_brushController;
+    quint64 m_preferredSpawnParent = 0;
     MapSelectionController m_selectionController;
     MapNavigationController m_navigationController;
     MapItemController m_itemController;

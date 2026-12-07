@@ -33,7 +33,7 @@ Item {
         anchors.left: parent.left
         anchors.margins: 8
         width: 210
-        model: ["Normal Selection", "Terrain Only", "Item Only", "Pokémon Only", "NPC Only", "Spawn Only", "Spawn + Pokémon"]
+        model: ["Normal Selection", "Terrain Only", "Item Only", "PokÃ©mon Only", "NPC Only", "Spawn Only", "Spawn + PokÃ©mon"]
         currentIndex: mapView.selectionTargetMode
         onActivated: mapView.selectionTargetMode = currentIndex
         ToolTip.visible: hovered
@@ -54,7 +54,20 @@ Item {
             if (checked && mapView.selectionTargetMode < 3) mapView.selectionTargetMode = 3;
         }
         ToolTip.visible: hovered
-        ToolTip.text: "Protect tiles, items, house/zone painting, imports and cleanup. Pokémon, NPC and Spawn editing remain available."
+        ToolTip.text: "Protect tiles, items, house/zone painting, imports and cleanup. PokÃ©mon, NPC and Spawn editing remain available."
+    }
+
+    Text {
+        z: 100
+        anchors.top: selectionTarget.bottom
+        anchors.left: selectionTarget.left
+        anchors.topMargin: 3
+        text: "Brush parent: " + mapView.preferredSpawnParent
+        color: "white"
+        style: Text.Outline
+        styleColor: "black"
+        font.pixelSize: 11
+        visible: mapView.creatureBrush !== ""
     }
 
     MapViewSettings {
@@ -329,15 +342,15 @@ Item {
                 title: "Rotate Selection"
                 enabled: mapView.selectionCount > 0
                 Action {
-                    text: "90° clockwise"
+                    text: "90Â° clockwise"
                     onTriggered: mapView.rotateSelection(1)
                 }
                 Action {
-                    text: "180°"
+                    text: "180Â°"
                     onTriggered: mapView.rotateSelection(2)
                 }
                 Action {
-                    text: "90° counterclockwise"
+                    text: "90Â° counterclockwise"
                     onTriggered: mapView.rotateSelection(3)
                 }
             }
@@ -414,13 +427,13 @@ Item {
                 onTriggered: mapView.switchContextDoor()
             }
             DmeMenuItem {
-                text: mapArea.ctx.creatureIsNpc ? "Move NPC" : "Move Pokémon"
+                text: mapArea.ctx.creatureIsNpc ? "Move NPC" : "Move PokÃ©mon"
                 visible: mapArea.ctx.singleTile && mapArea.ctx.creatureName !== ""
                 height: visible ? implicitHeight : 0
                 onTriggered: mapView.selectContextEntity(mapArea.ctx.creatureIsNpc ? 4 : 3)
             }
             DmeMenuItem {
-                text: "Move Spawn + Pokémon"
+                text: "Move Spawn + PokÃ©mon"
                 visible: mapArea.ctx.singleTile && mapArea.ctx.spawnRadius > 0
                 height: visible ? implicitHeight : 0
                 onTriggered: mapView.selectContextEntity(6)
@@ -432,7 +445,7 @@ Item {
                 onTriggered: mapView.selectContextEntity(5)
             }
             DmeMenuItem {
-                text: mapArea.ctx.creatureIsNpc ? "Duplicate NPC" : "Duplicate Pokémon"
+                text: mapArea.ctx.creatureIsNpc ? "Duplicate NPC" : "Duplicate PokÃ©mon"
                 visible: mapArea.ctx.singleTile && mapArea.ctx.creatureName !== ""
                 height: visible ? implicitHeight : 0
                 onTriggered: {
@@ -442,7 +455,7 @@ Item {
                 }
             }
             DmeMenuItem {
-                text: mapArea.ctx.creatureIsNpc ? "Delete NPC Only" : "Delete Pokémon Only"
+                text: mapArea.ctx.creatureIsNpc ? "Delete NPC Only" : "Delete PokÃ©mon Only"
                 visible: mapArea.ctx.singleTile && mapArea.ctx.creatureName !== ""
                 height: visible ? implicitHeight : 0
                 onTriggered: {
@@ -458,7 +471,7 @@ Item {
                 }
             }
             DmeMenuItem {
-                text: "Duplicate Spawn + Pokémon"
+                text: "Duplicate Spawn + PokÃ©mon"
                 visible: mapArea.ctx.singleTile && mapArea.ctx.spawnRadius > 0
                 height: visible ? implicitHeight : 0
                 onTriggered: {
@@ -466,7 +479,7 @@ Item {
                 }
             }
             DmeMenuItem {
-                text: "Delete Spawn + Pokémon"
+                text: "Delete Spawn + PokÃ©mon"
                 visible: mapArea.ctx.singleTile && mapArea.ctx.spawnRadius > 0
                 height: visible ? implicitHeight : 0
                 onTriggered: { if (mapView.selectContextEntity(6)) mapView.deleteSelectedTop() }
@@ -484,6 +497,16 @@ Item {
                 onTriggered: workspace.paletteNavigator.selectCreature(
                                  mapArea.ctx.creatureName,
                                  mapArea.ctx.creatureIsNpc === true)
+            }
+            DmeMenuItem {
+                text: "Use as brush parent"
+                visible: mapArea.ctx.singleTile && mapArea.ctx.spawnRadius > 0
+                height: visible ? implicitHeight : 0
+                onTriggered: mapView.useContextSpawnParent()
+            }
+            DmeMenuItem {
+                text: "Reset brush parent (automatic)"
+                onTriggered: mapView.clearPreferredSpawnParent()
             }
             DmeMenuItem {
                 objectName: "selectSpawnBrush"
