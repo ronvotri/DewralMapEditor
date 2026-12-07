@@ -29,6 +29,17 @@ int main(int argc,char **argv) {
     OtbmReader map;
     if (!check(map.loadFile(file),"Load overlapping groups")
         || !check(map.creatureSpawnOwnerAt(101,100,7)==owner(102,100,7),"Original XML parent")) return 1;
+    if (!map.placeItem(105,100,7,1000,0,false,true)
+        || !map.setCreatureAt(105,100,7,QStringLiteral("Outer Rat"),60,false)
+        || !map.setCreatureSpawnOwnerAt(105,100,7,owner(102,100,7))) return 1;
+    const int historyBeforeResize=map.undoCount();
+    if (!check(!map.setSpawnAt(102,100,7,2) && map.tileAt(102,100,7)->spawn_radius==4
+        && map.creatureSpawnOwnerAt(105,100,7)==owner(102,100,7)
+        && map.undoCount()==historyBeforeResize,"Shrinking spawn orphaned a recorded member or mutated history")) return 1;
+    if (!map.setSpawnAt(102,100,7,3) || !map.undo()
+        || !check(map.tileAt(102,100,7)->spawn_radius==4,"Valid spawn resize was not undoable")) return 1;
+    // Keep the original save/reload checks independent from the resize fixture.
+    if (!map.clearCreatureAt(105,100,7)) return 1;
     map.setUndoLimit(500);
     if (!map.setCreatureAt(101,100,7,QStringLiteral("Rat"),120,false)
         || !map.saveFile(file)) return 1;

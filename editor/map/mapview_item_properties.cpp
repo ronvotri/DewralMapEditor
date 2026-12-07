@@ -37,7 +37,7 @@ bool MapView::setContextNpcSpawnRadius(int radius)
 bool MapView::setContextSpawnRadius(int radius)
 {
     if (!m_otbm) return false;
-    radius = std::clamp(radius, 1, 15);
+    if (radius < 1 || radius > 65535) return false;
     bool changed = false;
     {
         std::lock_guard<std::recursive_mutex> dlk(m_dataMutex);

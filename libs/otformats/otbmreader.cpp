@@ -2498,6 +2498,14 @@ bool OtbmReader::setSpawnAt(int x, int y, int z, int radius)
 {
     if (radius <= 0) return clearSpawnAt(x, y, z);
     if (radius > 65535) return false;
+    const auto *existing = tileAt(x,y,z);
+    if (existing && existing->spawn_radius > radius) {
+        const quint64 owner = posKey3d(x,y,z) + 1;
+        for (quint64 member : creatureSpawnMembers(owner)) {
+            if (int(member >> 48) != z || std::abs(int(member & 0xffffff) - x) > radius
+                || std::abs(int((member >> 24) & 0xffffff) - y) > radius) return false;
+        }
+    }
     OtbmTile *t = tileForSpawnEdit(x, y, z);
     if (!t) return false;
     if (t->spawn_radius == radius) return true;

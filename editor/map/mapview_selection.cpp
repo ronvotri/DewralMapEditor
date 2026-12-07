@@ -377,11 +377,18 @@ bool MapView::applySelectedActorBatch(const QVariantMap &preview)
         else if (operation==QLatin1String("delete")) ok=m_otbm->clearCreatureAt(x,y,z);
         else ok=m_otbm->setCreatureAt(x,y,z,operation==QLatin1String("replace") ? row.value("after").toString() : row.value("name").toString(),
             operation==QLatin1String("respawn") ? row.value("after").toInt() : row.value("seconds").toInt(),false,row.value("direction").toInt());
-        if (!ok || !m_otbm->undoGroupFitsHistory()) {
+        if (!ok) {
             m_otbm->cancelUndoGroup();
             emit operationWarning(QStringLiteral("Batch was rolled back because it could not be retained as one Undo action."));
             return false;
         }
+    }
+    // Estimate the accumulated snapshot once. Re-scanning it after every row
+    // makes large hunting-area edits quadratic in actor count.
+    if (!m_otbm->undoGroupFitsHistory()) {
+        m_otbm->cancelUndoGroup();
+        emit operationWarning(QStringLiteral("Batch exceeded Undo capacity and was rolled back."));
+        return false;
     }
     m_otbm->endUndoGroup();
     for (const auto &value : changes) {
