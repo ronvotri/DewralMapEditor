@@ -579,14 +579,6 @@ Item {
                 onTriggered: { if (mapView.selectContextEntity(5)) mapView.deleteSelectedTop() }
             }
             DmeMenuItem {
-                text: "Select Creature Brush"
-                visible: mapArea.ctx.singleTile && mapArea.ctx.creatureName !== ""
-                height: visible ? implicitHeight : 0
-                onTriggered: workspace.paletteNavigator.selectCreature(
-                                 mapArea.ctx.creatureName,
-                                 mapArea.ctx.creatureIsNpc === true)
-            }
-            DmeMenuItem {
                 text: "Use as brush parent"
                 visible: mapArea.ctx.singleTile && mapArea.ctx.spawnRadius > 0
                 height: visible ? implicitHeight : 0
@@ -595,6 +587,14 @@ Item {
             DmeMenuItem {
                 text: "Reset brush parent (automatic)"
                 onTriggered: mapView.clearPreferredSpawnParent()
+            }
+            DmeMenuItem {
+                text: "Select Creature Brush"
+                visible: mapArea.ctx.singleTile && mapArea.ctx.creatureName !== ""
+                height: visible ? implicitHeight : 0
+                onTriggered: workspace.paletteNavigator.selectCreature(
+                                 mapArea.ctx.creatureName,
+                                 mapArea.ctx.creatureIsNpc === true)
             }
             DmeMenuItem {
                 objectName: "selectSpawnBrush"

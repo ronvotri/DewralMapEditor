@@ -143,7 +143,7 @@ DmeWindow {
             "Select Carpetbrush","Select Tablebrush","Select Doodadbrush","Select Doorbrush",
             "Select Groundbrush","Select Collection","Select House"];
         const first=entries.indexOf(selectors[0]);
-        for (const typed of ["Move Spawn", "Duplicate Spawn + Pokémon", "Delete Spawn + Pokémon"])
+        for (const typed of ["Move Spawn", "Duplicate Spawn + Pokémon", "Delete Spawn + Pokémon", "Use as brush parent", "Reset brush parent (automatic)"])
             if (entries.indexOf(typed) < 0 || entries.indexOf(typed) >= first) return false;
         if(entries[0]!=="Cut" || first<=entries.indexOf("Copy Item Name")
             || entries[copy+1]!=="Paste" || entries[copy+2]!=="Delete") return false;
