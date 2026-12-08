@@ -1,3 +1,15 @@
+## 2026-12-09 — Managed local test updates: verified Windows editor
+
+Sourcefe07ea2572edb6d298dbc505b41b301ec7e7699d compiled/packaged and PASS15/15 native/QML suites: https://github.com/ronvotri/DewralMapEditor/actions/runs/48112295794 . Focused7-suite check PASS: https://github.com/ronvotri/DewralMapEditor/actions/runs/48112306707 . Exact Save→Build Test→activate count and dirty-map cancellation assertions retained; asynchronous completion is awaited and fixture logs use explicit binary LF across Windows/Linux. Earlier f666dc6/cf94720 red results were fixture line-ending failures, not successful certification.
+
+Artifact16191873089 SHA2569abc899d3c3163888e9532679f706304fa3af2dddf5e58074eb0679d877070f0. Downloaded/SHA256-verified/extracted under Editor-fe07ea2 in the existing BBTK-MapSync-QA-20261208 root. New Mo-BBTK-Editor-Sync.cmd opens the unchanged Working-World copy; Mo-Game-Thu.cmd opens the stable managed game. Private catalog/profile readback and current-map/seed equality verified; receipt private-editor-fe07ea2-receipt.json and HUONG-DAN-SYNC-LOCAL.txt retained. The prepared private profile enables autoBuild/autoActivate; app defaults remain OFF. Full tests are slow; user can build once per batch. Original E: editor, prior launchers and all maps preserved. No manual private-client/GPU QA claimed.
+
+The editor exposes initialize/use verified build/previous build/recover/open for an explicitly owned NEW local test folder. Build after Save and activation after successful Build Test are independent default-OFF options. Exact live-map binding, queued-save/dirty-map guards, strict protection flags, Cancel and interruption diagnostics are covered.
+
+Matching game d57a4ae PASS64 Python safety checks on Windows/Ubuntu and full logic/build/all84 browser commands (48105510135 /48105525838); complete source-backed Build-09-Managed PASS. Actual Windows process crashes before/after swapping full verified artifacts recover safely. Same-URL A→B→A production-browser/save1 and live-map mismatch/version-reuse checks PASS. Local-Test-Game initially matches all three frozen files of the user's current Working-World copy; original maps/game checkout unchanged.
+
+Overall Map Sync remains unfinished beyond supported lossless/same-Spawn monster XY/bare-ground policies: broader terrain/item/NPC/quest edits, spawn definitions/native scheduler semantics, remaining region-population/density tooling and route coverage. These stay BLOCKED rather than inventing data or native parity. No merge/tag/version/public deployment. Read game docs/MAP-SYNC-COMPLETION.md before extending policies.
+
 ## Verified combined-policy editor delivery — 2026-12-08 (current)
 
 Code88069f42f3239919b4ae3a244c7a1025142ecd1f PASS15 native/QML suites: https://github.com/ronvotri/DewralMapEditor/actions/runs/48069170640 . Four modes: lossless save, same-Spawn/floor Pokémon moves, bare existing-art ground additions, combined additions+moves. Exact argv/default/unknown-policy checks remain; automatic Save opt-in/coalescing/cancel/recovery/failed-Save regressions also PASS. Source6978abc ground-only mode passed15 earlier. No assertion relaxed.
