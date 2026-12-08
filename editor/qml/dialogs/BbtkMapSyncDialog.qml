@@ -24,6 +24,7 @@ DmeDialog {
             backups:backupField.text, analysis:analysisField.text,
             baseline:baselineField.text, python:pythonField.text,
             policy:["lossless-editor-save-v1","monster-placement-v1","ground-extension-v1","ground-and-monsters-v1"][policyField.currentIndex] || "lossless-editor-save-v1",
+            runtime:runtimeField.text, autoActivate:autoActivateField.checked,
             autoBuild:autoBuildField.checked};
     }
     function remember() {
@@ -44,6 +45,8 @@ DmeDialog {
         pythonField.text = c.python || "python";
         policyField.currentIndex = c.policy === "ground-and-monsters-v1" ? 3 : c.policy === "ground-extension-v1" ? 2 : c.policy === "monster-placement-v1" ? 1 : 0;
         autoBuildField.checked = c.autoBuild === true;
+        runtimeField.text = c.runtime || "";
+        autoActivateField.checked = c.autoActivate === true;
         service.configureReadOnlyRoots(configuration());
         service.configureAutomaticBuild(configuration());
     }
@@ -138,10 +141,26 @@ DmeDialog {
                 enabled: !dialog.service.busy
                 onToggled: dialog.remember()
             }
+            Text { text: "Managed LOCAL test folder (NEW folder for initialization)"; color: FluentColors.c("text") }
+            DmeTextField { id: runtimeField; objectName: "bbtkTestRuntime"; width: parent.width; enabled: !dialog.service.busy }
+            Flow {
+                width: parent.width; spacing: 6
+                DmeButton { text: "Initialize test folder"; enabled: !dialog.service.busy; onClicked: { dialog.remember(); dialog.service.start("init-runtime",dialog.configuration()); } }
+                DmeButton { text: "Use verified build"; enabled: !dialog.service.busy && dialog.service.lastBuild.length > 0; onClicked: { dialog.remember(); dialog.service.start("activate-build",dialog.configuration()); } }
+                DmeButton { text: "Previous test build"; enabled: !dialog.service.busy; onClicked: { dialog.remember(); dialog.service.start("rollback-runtime",dialog.configuration()); } }
+                DmeButton { text: "Recover interrupted update"; enabled: !dialog.service.busy; onClicked: { dialog.remember(); dialog.service.start("recover-runtime",dialog.configuration()); } }
+                DmeButton { text: "Open test game"; enabled: !dialog.service.busy && dialog.service.testEntry.length > 0; onClicked: dialog.service.openTestGame() }
+            }
+            CheckBox {
+                id: autoActivateField; objectName: "bbtkAutoActivate"
+                text: "After verified Build Test, update this local test game (never publish)"
+                enabled: !dialog.service.busy
+                onToggled: dialog.remember()
+            }
             Text { width: parent.width; wrapMode: Text.Wrap; color: FluentColors.c("accent"); text: dialog.service.status }
             Text {
                 width: parent.width; wrapMode: Text.Wrap; color: FluentColors.c("muted")
-                text: "Lossless: no content changes. Pokémon: move existing members inside the same Spawn/floor. Ground: add bare walkable ground of existing art types; preserve every old tile and actor, avoid overlay search areas. Changing/removing terrain, items, NPCs, quests or spawn definitions is still blocked. All modes run full logic/browser checks in a NEW runtime. Requires matching BBTK tools, Python 3, Pillow, Node/npm and a first-time browser download. No active game, save or original map is replaced."
+                text: "Lossless: no content changes. Pokémon: move existing members inside the same Spawn/floor. Ground: add bare walkable ground of existing art types; preserve every old tile and actor, avoid overlay search areas. Changing/removing terrain, items, NPCs, quests or spawn definitions is still blocked. All modes run full logic/browser checks in a NEW runtime. Requires matching BBTK tools, Python 3, Pillow, Node/npm and a first-time browser download. Only the explicitly initialized local test folder may be updated. Original map, online game and existing saves are untouched. The page is never forcibly reloaded."
             }
             TextArea {
                 objectName: "bbtkSyncLog"; width: parent.width; height: 130

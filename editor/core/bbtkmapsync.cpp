@@ -62,7 +62,30 @@ BbtkMapSync::BbtkMapSync(DocumentManager *documents, QObject *parent)
                 || result.value(QStringLiteral("runtimeWritten")).toBool()) {
                 setStatus(QStringLiteral("BLOCKED: Build Test did not return a verified isolated runtime.")); return;
             }
+            m_lastBuild = m_outputRoot;
+            emit reportChanged();
             setStatus(QStringLiteral("Build Test passed. Separate candidate only; active game and original map unchanged."));
+            if (m_jobConfiguration.value(QStringLiteral("autoActivate")).toBool()) {
+                const auto configuration = m_jobConfiguration;
+                const auto generation = m_generation;
+                QTimer::singleShot(0,this,[this,configuration,generation] {
+                    auto *map = m_documents ? m_documents->current() : nullptr;
+                    if (generation != m_generation || m_cancelled || m_pendingMap || !map || map != m_buildMap
+                        || map->isDirty() || map->isLoading() || QFileInfo(map->filePath()).canonicalFilePath() != m_buildPath) return;
+                    start(QStringLiteral("activate-build"),configuration);
+                });
+            }
+        } else if (m_command.endsWith(QLatin1String("runtime")) || m_command == QLatin1String("activate-build")) {
+            if (result.value(QStringLiteral("status")).toString() != QLatin1String("PASS")
+                || !result.value(QStringLiteral("managedTestRuntime")).toBool()
+                || result.value(QStringLiteral("originalSourceWritten")).toBool()
+                || result.value(QStringLiteral("originalGameWritten")).toBool()) {
+                setStatus(QStringLiteral("BLOCKED: invalid managed test runtime result.")); return;
+            }
+            m_testEntry = result.value(QStringLiteral("entry")).toString();
+            m_runtimeRoot = m_outputRoot;
+            emit reportChanged();
+            setStatus(QStringLiteral("Local test runtime ready. Online game and original map unchanged; reopen the test page when ready."));
         } else {
             setStatus(m_command == QLatin1String("backup") ? QStringLiteral("Backup complete.")
                 : QStringLiteral("Analysis complete. Runtime/overlay/save checks are still pending."));
@@ -127,7 +150,10 @@ bool BbtkMapSync::start(const QString &command,const QVariantMap &configuration)
 {
     configureReadOnlyRoots(configuration);
     if (busy()) return false;
-    if (command != QLatin1String("backup") && command != QLatin1String("analyze") && command != QLatin1String("build-test")) {
+    const bool managed = command == QLatin1String("init-runtime") || command == QLatin1String("activate-build")
+        || command == QLatin1String("rollback-runtime") || command == QLatin1String("recover-runtime")
+        || command == QLatin1String("inspect-runtime");
+    if (!managed && command != QLatin1String("backup") && command != QLatin1String("analyze") && command != QLatin1String("build-test")) {
         setStatus(QStringLiteral("Use Backup, Analyze or isolated Build Test. Active-runtime Sync is unavailable.")); return false;
     }
     QString policy = configuration.value(QStringLiteral("policy")).toString();
@@ -157,7 +183,23 @@ bool BbtkMapSync::start(const QString &command,const QVariantMap &configuration)
         setStatus(QStringLiteral("Choose the BBTK repository, original source and separate backup/analysis folders.")); return false;
     }
     QStringList arguments{script,command};
-    if (command == QLatin1String("backup")) {
+    if (managed) {
+        const QString runtime = localPath(configuration.value(QStringLiteral("runtime")));
+        if (runtime.isEmpty()) { setStatus(QStringLiteral("Choose a separate managed LOCAL test folder first.")); return false; }
+        m_outputRoot = runtime;
+        arguments << QStringLiteral("--runtime-root") << runtime;
+        if (command == QLatin1String("init-runtime")) {
+            QString baseline = localPath(configuration.value(QStringLiteral("baseline")));
+            if (baseline.isEmpty()) baseline = QDir(source).filePath(QStringLiteral("data/world/poke.otbm"));
+            arguments << QStringLiteral("--original-source") << source
+                << QStringLiteral("--protect") << repository
+                << QStringLiteral("--protect") << QFileInfo(map->filePath()).absolutePath()
+                << QStringLiteral("--protect") << QFileInfo(baseline).absolutePath();
+        } else if (command == QLatin1String("activate-build")) {
+            if (m_lastBuild.isEmpty()) { setStatus(QStringLiteral("Run a successful Build Test in this session first.")); return false; }
+            arguments << m_lastBuild << QStringLiteral("--map") << map->filePath();
+        }
+    } else if (command == QLatin1String("backup")) {
         arguments << map->filePath() << QStringLiteral("--directory") << backups
             << QStringLiteral("--original-source") << source;
     } else {
@@ -170,6 +212,11 @@ bool BbtkMapSync::start(const QString &command,const QVariantMap &configuration)
             << QStringLiteral("--backup-directory") << backups << QStringLiteral("--original-source") << source;
     }
     if (command == QLatin1String("build-test")) arguments << QStringLiteral("--policy") << policy;
+    m_jobConfiguration = configuration;
+    if (command == QLatin1String("build-test")) {
+        m_buildMap = map;
+        m_buildPath = QFileInfo(map->filePath()).canonicalFilePath();
+    }
     m_output.clear(); m_errors.clear(); m_report.clear(); m_cancelled = false; m_command = command;
     ++m_generation;
     emit logChanged(); emit reportChanged();
@@ -187,8 +234,8 @@ bool BbtkMapSync::start(const QString &command,const QVariantMap &configuration)
 void BbtkMapSync::cancel()
 {
     m_saveDebounce.stop(); m_pendingMap.clear(); m_pendingPath.clear();
-    if (!busy()) return;
     m_cancelled = true;
+    if (!busy()) return;
     const auto generation = m_generation;
     m_process.terminate();
     QTimer::singleShot(3000,this,[this,generation] { if (generation == m_generation && busy()) m_process.kill(); });
@@ -248,4 +295,14 @@ bool BbtkMapSync::configureReadOnlyRoots(const QVariantMap &configuration)
     // configured source guard. Baseline protection also works without source.
     if (!directories.isEmpty()) OtbmReader::setProtectedWriteDirectories(directories);
     return sourceValid;
+}
+
+
+bool BbtkMapSync::openTestGame() const
+{
+    if (busy() || m_testEntry.isEmpty() || !QFileInfo(m_testEntry).isFile()) return false;
+    const QString root = QFileInfo(m_runtimeRoot).canonicalFilePath();
+    const QString entry = QFileInfo(m_testEntry).canonicalFilePath();
+    if (root.isEmpty() || entry != QDir(root).filePath(QStringLiteral("game/index.html"))) return false;
+    return QDesktopServices::openUrl(QUrl::fromLocalFile(entry));
 }

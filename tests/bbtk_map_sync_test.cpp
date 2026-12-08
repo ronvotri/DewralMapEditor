@@ -140,6 +140,28 @@ int main(int argc,char **argv) {
     if (!automaticJobs.open(QIODevice::ReadOnly)) return 1;
     if (!check(automaticJobs.readAll()=="build\n","Cancel/recovery/failed Save started an automatic job")) return 1;
     automaticJobs.close();
+    QVariantMap runtimeConfiguration=configuration;
+    runtimeConfiguration.insert("runtime",temp.filePath("managed local test"));
+    if (!write(script,"import sys,json\nfrom pathlib import Path\nPath(__file__).with_name('runtime-args.json').write_text(json.dumps(sys.argv),encoding='utf8')\nprint(json.dumps({'status':'PASS','managedTestRuntime':True,'runtimeWritten':False,'originalSourceWritten':False,'originalGameWritten':False}))\n")) return 1;
+    if (!check(service.start("init-runtime",runtimeConfiguration) && waitForJob(service)
+        && service.status().startsWith("Local test runtime ready"),"Managed initialization result rejected")) return 1;
+    QFile runtimeArguments(QDir(repo).filePath("tools/runtime-args.json"));
+    if (!runtimeArguments.open(QIODevice::ReadOnly)) return 1;
+    const auto runtimeValues=QJsonDocument::fromJson(runtimeArguments.readAll()).array();
+    runtimeArguments.close();
+    if (!check(runtimeValues[1].toString()=="init-runtime" && runtimeValues[2].toString()=="--runtime-root"
+        && runtimeValues[3].toString()==temp.filePath("managed local test") && runtimeValues.contains("--protect"),
+        "Managed root/protected directories lost in exact argv")) return 1;
+    if (!check(service.start("activate-build",runtimeConfiguration) && waitForJob(service),"Managed activation did not finish")) return 1;
+    if (!runtimeArguments.open(QIODevice::ReadOnly)) return 1;
+    const auto activationValues=QJsonDocument::fromJson(runtimeArguments.readAll()).array();
+    runtimeArguments.close();
+    if (!check(activationValues[1].toString()=="activate-build" && activationValues.contains(service.lastBuild())
+        && activationValues[activationValues.size()-2].toString()=="--map" && activationValues.last().toString()==editable,
+        "Activation omitted verified candidate/live map binding")) return 1;
+    if (!write(script,"import json\nprint(json.dumps({'status':'PASS','managedTestRuntime':True,'originalSourceWritten':True}))\n")
+        || !check(service.start("rollback-runtime",runtimeConfiguration) && waitForJob(service)
+            && service.status().startsWith("BLOCKED:"),"Unsafe managed runtime response was accepted")) return 1;
     service.configureAutomaticBuild(configuration);
     if (!write(script,"import sys\nfrom pathlib import Path\np=Path(sys.argv[sys.argv.index('--output-directory')+1])/'analysis'/'changes.json'\np.parent.mkdir(parents=True)\np.write_text('{\"status\":\"BLOCKED\"}',encoding='utf8')\nraise SystemExit(2)\n")
         || !check(service.start("build-test",configuration) && waitForJob(service)
