@@ -23,7 +23,7 @@ DmeDialog {
         return {repository:repositoryField.text, source:sourceField.text,
             backups:backupField.text, analysis:analysisField.text,
             baseline:baselineField.text, python:pythonField.text,
-            policy:policyField.currentIndex === 1 ? "monster-placement-v1" : "lossless-editor-save-v1",
+            policy:["lossless-editor-save-v1","monster-placement-v1","ground-extension-v1"][policyField.currentIndex] || "lossless-editor-save-v1",
             autoBuild:autoBuildField.checked};
     }
     function remember() {
@@ -42,7 +42,7 @@ DmeDialog {
         analysisField.text = c.analysis || "";
         baselineField.text = c.baseline || "";
         pythonField.text = c.python || "python";
-        policyField.currentIndex = c.policy === "monster-placement-v1" ? 1 : 0;
+        policyField.currentIndex = c.policy === "ground-extension-v1" ? 2 : c.policy === "monster-placement-v1" ? 1 : 0;
         autoBuildField.checked = c.autoBuild === true;
         service.configureReadOnlyRoots(configuration());
         service.configureAutomaticBuild(configuration());
@@ -120,7 +120,7 @@ DmeDialog {
             DmeComboBox {
                 id: policyField; objectName: "bbtkImportPolicy"
                 width: parent.width; enabled: !dialog.service.busy
-                model: ["Lossless save — unchanged content", "Pokémon positions — same Spawn / floor"]
+                model: ["Lossless save — unchanged content", "Pokémon positions — same Spawn / floor", "Add bare ground — preserve all existing tiles"]
                 currentIndex: 0
             }
             Flow {
@@ -141,7 +141,7 @@ DmeDialog {
             Text { width: parent.width; wrapMode: Text.Wrap; color: FluentColors.c("accent"); text: dialog.service.status }
             Text {
                 width: parent.width; wrapMode: Text.Wrap; color: FluentColors.c("muted")
-                text: "Lossless: no map content changes. Monster placement: only move existing Pokémon inside the same Spawn and floor; count, definition, respawn, radius, NPCs, terrain and quests stay protected. Both run full logic/browser checks in a NEW runtime. Requires the matching BBTK Map Sync branch, Python 3, Pillow, Node/npm and a first-time browser download. No active game, save or original map is replaced."
+                text: "Lossless: no content changes. Pokémon: move existing members inside the same Spawn/floor. Ground: add bare walkable ground of existing art types; preserve every old tile and actor, avoid overlay search areas. Changing/removing terrain, items, NPCs, quests or spawn definitions is still blocked. All modes run full logic/browser checks in a NEW runtime. Requires matching BBTK tools, Python 3, Pillow, Node/npm and a first-time browser download. No active game, save or original map is replaced."
             }
             TextArea {
                 objectName: "bbtkSyncLog"; width: parent.width; height: 130

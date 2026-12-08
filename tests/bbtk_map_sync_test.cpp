@@ -102,6 +102,12 @@ int main(int argc,char **argv) {
     const auto placementValues=QJsonDocument::fromJson(buildArguments.readAll()).array();
     buildArguments.close();
     if (!check(placementValues.last().toString()=="monster-placement-v1", "Explicit placement policy was not forwarded")) return 1;
+    placementConfiguration.insert("policy","ground-extension-v1");
+    if (!check(service.start("build-test",placementConfiguration) && waitForJob(service),"Ground build did not finish")) return 1;
+    if (!buildArguments.open(QIODevice::ReadOnly)) return 1;
+    const auto groundValues=QJsonDocument::fromJson(buildArguments.readAll()).array();
+    buildArguments.close();
+    if (!check(groundValues.last().toString()=="ground-extension-v1", "Ground policy was not forwarded")) return 1;
     placementConfiguration.insert("policy","allow-any-edit");
     if (!check(!service.start("build-test",placementConfiguration) && !service.busy(),"Unknown import policy started a process")) return 1;
     const QString automaticLog=QDir(repo).filePath("tools/automatic-jobs.txt");
