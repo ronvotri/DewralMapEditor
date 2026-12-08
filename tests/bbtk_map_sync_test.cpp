@@ -177,7 +177,7 @@ int main(int argc,char **argv) {
         || !check(service.start("rollback-runtime",runtimeConfiguration) && waitForJob(service)
             && service.status().startsWith("BLOCKED:"),"Unsafe managed runtime response was accepted")) return 1;
     const QString activationLog=QDir(repo).filePath("tools/activation-jobs.txt");
-    if (!write(script,"import sys,json,time\nfrom pathlib import Path\np=Path(__file__).with_name('activation-jobs.txt')\nwith p.open('a') as f: f.write(sys.argv[1]+'\\n')\ntime.sleep(0.2)\nprint(json.dumps({'status':'PASS','runtimeWritten':False,'stagedRuntimeWritten':True,'runtimeReady':True,'managedTestRuntime':True,'originalSourceWritten':False,'originalGameWritten':False,'report':''}))\n")) return 1;
+    if (!write(script,"import sys,json,time\nfrom pathlib import Path\np=Path(__file__).with_name('activation-jobs.txt')\nwith p.open('ab') as f: f.write((sys.argv[1]+'\\n').encode('ascii'))\ntime.sleep(0.2)\nprint(json.dumps({'status':'PASS','runtimeWritten':False,'stagedRuntimeWritten':True,'runtimeReady':True,'managedTestRuntime':True,'originalSourceWritten':False,'originalGameWritten':False,'report':''}))\n")) return 1;
     runtimeConfiguration.insert("autoBuild",true);
     runtimeConfiguration.insert("autoActivate",true);
     service.configureAutomaticBuild(runtimeConfiguration);
