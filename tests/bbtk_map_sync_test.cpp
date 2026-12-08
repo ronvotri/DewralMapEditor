@@ -10,6 +10,7 @@
 #include <QJsonDocument>
 #include <QJsonArray>
 #include <QEventLoop>
+#include <QElapsedTimer>
 #include <QTimer>
 #include <cstdio>
 
@@ -35,6 +36,19 @@ static void processFor(int milliseconds) {
     QEventLoop loop;
     QTimer::singleShot(milliseconds,&loop,&QEventLoop::quit);
     loop.exec();
+}
+static bool waitForActivation(BbtkMapSync &service,const QString &file,const QByteArray &expected) {
+    QElapsedTimer elapsed; elapsed.start();
+    while (elapsed.elapsed() < 10000) {
+        processFor(25);
+        QFile input(file);
+        if (input.open(QIODevice::ReadOnly) && input.readAll() == expected && !service.busy()
+            && service.status().startsWith("Local test runtime ready")) return true;
+    }
+    QFile input(file);
+    if (input.open(QIODevice::ReadOnly)) std::fprintf(stderr,"Actual activation jobs: %s\n",input.readAll().constData());
+    std::fprintf(stderr,"Activation status: %s\nWorker output: %s\n",qPrintable(service.status()),qPrintable(service.log()));
+    return false;
 }
 int main(int argc,char **argv) {
     QCoreApplication app(argc,argv);
@@ -168,9 +182,7 @@ int main(int argc,char **argv) {
     runtimeConfiguration.insert("autoActivate",true);
     service.configureAutomaticBuild(runtimeConfiguration);
     if (!map->saveFile(editable)) return 1;
-    processFor(1200);
-    if (!check(waitForJob(service),"Automatic activation did not finish")) return 1;
-    processFor(100);
+    if (!check(waitForActivation(service,activationLog,"build-test\nactivate-build\n"),"Automatic activation did not finish exactly once")) return 1;
     QFile activationJobs(activationLog);
     if (!activationJobs.open(QIODevice::ReadOnly)) return 1;
     if (!check(activationJobs.readAll()=="build-test\nactivate-build\n","Verified Save did not activate exactly one local test build")) return 1;
