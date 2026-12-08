@@ -195,7 +195,7 @@ int main(int argc,char **argv) {
     if (!check(service.testGamePath().isEmpty(),"Unrelated file accepted as verified game alias")) return 1;
     runtimeConfiguration.remove("testEntryAlias");
     service.configureAutomaticBuild(runtimeConfiguration);
-    if (!check(service.testGamePath()==entry,"Default verified entry changed without alias")) return 1;
+    if (!check(service.testGamePath()==QFileInfo(entry).canonicalFilePath(),"Default verified entry changed without alias")) return 1;
     const QString activationLog=QDir(repo).filePath("tools/activation-jobs.txt");
     if (!write(script,"import sys,json,time\nfrom pathlib import Path\np=Path(__file__).with_name('activation-jobs.txt')\nwith p.open('ab') as f: f.write((sys.argv[1]+'\\n').encode('ascii'))\ntime.sleep(0.2)\nprint(json.dumps({'status':'PASS','runtimeWritten':False,'stagedRuntimeWritten':True,'runtimeReady':True,'managedTestRuntime':True,'originalSourceWritten':False,'originalGameWritten':False,'report':''}))\n")) return 1;
     runtimeConfiguration.insert("autoBuild",true);

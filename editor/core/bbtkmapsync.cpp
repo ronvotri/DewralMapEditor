@@ -313,7 +313,7 @@ QString BbtkMapSync::testGamePath() const
     const QString entry = QFileInfo(m_testEntry).canonicalFilePath();
     if (root.isEmpty() || entry != QDir(root).filePath(QStringLiteral("game/index.html"))) return {};
     const QString alias = localPath(m_automaticConfiguration.value(QStringLiteral("testEntryAlias")));
-    if (alias.isEmpty()) return m_testEntry;
+    if (alias.isEmpty()) return entry;
     // Preserve the browser's existing file URL when physical data moves drives.
     // Only an alias resolving to this exact verified game entry may be opened.
     return QFileInfo(alias).canonicalFilePath() == entry ? alias : QString();
