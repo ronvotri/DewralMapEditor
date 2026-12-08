@@ -176,6 +176,20 @@ int main(int argc,char **argv) {
     if (!write(script,"import json\nprint(json.dumps({'status':'PASS','managedTestRuntime':True,'originalSourceWritten':True}))\n")
         || !check(service.start("rollback-runtime",runtimeConfiguration) && waitForJob(service)
             && service.status().startsWith("BLOCKED:"),"Unsafe managed runtime response was accepted")) return 1;
+    const QString entry=QDir(runtimeConfiguration.value("runtime").toString()).filePath("game/index.html");
+    if (!write(entry,"verified fixture")) return 1;
+    if (!write(script,"import sys,json\nfrom pathlib import Path\nr=sys.argv[sys.argv.index('--runtime-root')+1]\nprint(json.dumps({'status':'PASS','managedTestRuntime':True,'originalSourceWritten':False,'originalGameWritten':False,'entry':str(Path(r)/'game/index.html')}))\n")) return 1;
+    const QString alias=QFileInfo(entry).absolutePath()+"/./index.html";
+    runtimeConfiguration.insert("testEntryAlias",alias);
+    service.configureAutomaticBuild(runtimeConfiguration);
+    if (!check(service.start("inspect-runtime",runtimeConfiguration) && waitForJob(service)
+        && service.testGamePath()==alias,"Verified game alias lost its original browser URL")) return 1;
+    runtimeConfiguration.insert("testEntryAlias",editable);
+    service.configureAutomaticBuild(runtimeConfiguration);
+    if (!check(service.testGamePath().isEmpty(),"Unrelated file accepted as verified game alias")) return 1;
+    runtimeConfiguration.remove("testEntryAlias");
+    service.configureAutomaticBuild(runtimeConfiguration);
+    if (!check(service.testGamePath()==entry,"Default verified entry changed without alias")) return 1;
     const QString activationLog=QDir(repo).filePath("tools/activation-jobs.txt");
     if (!write(script,"import sys,json,time\nfrom pathlib import Path\np=Path(__file__).with_name('activation-jobs.txt')\nwith p.open('ab') as f: f.write((sys.argv[1]+'\\n').encode('ascii'))\ntime.sleep(0.2)\nprint(json.dumps({'status':'PASS','runtimeWritten':False,'stagedRuntimeWritten':True,'runtimeReady':True,'managedTestRuntime':True,'originalSourceWritten':False,'originalGameWritten':False,'report':''}))\n")) return 1;
     runtimeConfiguration.insert("autoBuild",true);

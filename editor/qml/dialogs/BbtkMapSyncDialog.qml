@@ -19,12 +19,13 @@ DmeDialog {
     width: Math.min(760, Math.max(1, viewportWidth - 24))
     height: Math.min(640, Math.max(1, viewportHeight - 24))
     readonly property var service: Backend.mapSync
+    property string testEntryAlias: ""
     function configuration() {
         return {repository:repositoryField.text, source:sourceField.text,
             backups:backupField.text, analysis:analysisField.text,
             baseline:baselineField.text, python:pythonField.text,
             policy:["lossless-editor-save-v1","monster-placement-v1","ground-extension-v1","ground-and-monsters-v1"][policyField.currentIndex] || "lossless-editor-save-v1",
-            runtime:runtimeField.text, autoActivate:autoActivateField.checked,
+            runtime:runtimeField.text, testEntryAlias:testEntryAlias, autoActivate:autoActivateField.checked,
             autoBuild:autoBuildField.checked};
     }
     function remember() {
@@ -46,6 +47,7 @@ DmeDialog {
         policyField.currentIndex = c.policy === "ground-and-monsters-v1" ? 3 : c.policy === "ground-extension-v1" ? 2 : c.policy === "monster-placement-v1" ? 1 : 0;
         autoBuildField.checked = c.autoBuild === true;
         runtimeField.text = c.runtime || "";
+        testEntryAlias = c.testEntryAlias || "";
         autoActivateField.checked = c.autoActivate === true;
         service.configureReadOnlyRoots(configuration());
         service.configureAutomaticBuild(configuration());
