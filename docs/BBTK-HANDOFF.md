@@ -1,3 +1,21 @@
+## Verified combined-policy editor delivery — 2026-12-08 (current)
+
+Code88069f42f3239919b4ae3a244c7a1025142ecd1f PASS15 native/QML suites: https://github.com/ronvotri/DewralMapEditor/actions/runs/48069170640 . Four modes: lossless save, same-Spawn/floor Pokémon moves, bare existing-art ground additions, combined additions+moves. Exact argv/default/unknown-policy checks remain; automatic Save opt-in/coalescing/cancel/recovery/failed-Save regressions also PASS. Source6978abc ground-only mode passed15 earlier. No assertion relaxed.
+
+Artifact16172594538 SHA256a967308d6f5b729149052f49ad6e8254e07ecbf0deef9fceeab0c6c131d1f4bb fully verified after a stalled transfer was resumed into a NEW zip/folder. Source/LICENSE/NOTICE retained. Private catalog/profile/recovery prepared separately under C:/Users/win/Documents/Codex/BBTK-MapSync-QA-20261208/Editor-88069f4-resumed. New launcher Mo-BBTK-Editor-Moi.cmd opens the existing Working-World map; combined policy selected, automatic builds default OFF. A0 and original E: editor/shortcut/maps are preserved. No manual private-client/GPU QA on this PC; the old offscreen1x1 geometry failure remains a limitation, not PASS.
+
+Matching game code81b7ba6 has49 Python safety Windows/Ubuntu and full logic/build/84-browser CI PASS (48073939760 /48073951426). Combined Build-08 atba17b02 PASS complete export/reconcile/logic/84 browser/final build and restore24 hashes. Additional actual-browser test walks onto the new tile, confirms Pidgey moved correctly,99 prepared NPCs and zero NPC/spawn overlaps. Source81b7ba6 only adds shared protected tool caches; two offline npm installs, two no-download browser installs and actual restored-game launch from shared cache PASS. Cache prepared for the private launcher.
+
+Current imports preserve all old terrain/actors/quest data except allowed Pokémon X/Y, and may only add bare ground with existing palette/art outside offline overlay search areas. Broader terrain/item/NPC/quest changes, spawn definitions/parameters and runtime radius/respawn, region population tools and active-runtime activation/rollback remain unfinished. No merge/tag/version/deploy; public game unchanged. Read latest game HANDOFF/MAP-SYNC-COMPLETION before further work. All older pending/pause entries below are historical.
+
+## Verified native automatic test builds — 2026-12-08
+
+Source a0ed7ad5a97c2613eaf54f0873857493facddf50 passed all15 native/QML suites in https://github.com/ronvotri/DewralMapEditor/actions/runs/47885433701 . The process-service suite exercises explicit policy argv, unknown-policy rejection, automatic Save opt-in, repeated-Save coalescing, cancellation before start, and ignoring recovery/failed Save. The real dialog smoke also passed. No assertion was removed or relaxed.
+
+Map Sync dialog now offers lossless-editor-save-v1 and monster-placement-v1. The latter only moves existing Pokémon within their original Spawn/floor; requires matching BBTK tools. Auto Build after Save is opt-in and creates separate candidates. It never publishes or replaces the active game. One latest successful manual Save may wait behind a running worker; changing/closing the document prevents starting on the wrong map.
+
+Artifact16090297952 SHA256 c7ff91fefa147e80157a6d9234af59c0430715ab06aac602ece0a0e1f7d58c3e includes the corresponding source and licenses. Latest portable/private-client QA is in progress in a new C:/Users/win/Documents/Codex/BBTK-MapSync-QA-20261208 folder. Existing E: editor, shortcut and original maps remain unchanged. See the game HANDOFF and MAP-SYNC-COMPLETION audit for runtime gaps; full terrain/NPC import, runtime scheduling and active activation/rollback remain incomplete.
+
 ## Resumed by owner — 2026-12-08
 
 Owner explicitly resumed completion work; the pause entry below is historical. Latest code f1d444e includes exact multi-result actor selection (29 local QML cases PASS), spawn resize membership guards, linear batch Undo-capacity validation and context-menu ordering fix.
