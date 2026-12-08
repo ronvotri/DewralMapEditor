@@ -162,6 +162,28 @@ int main(int argc,char **argv) {
     if (!write(script,"import json\nprint(json.dumps({'status':'PASS','managedTestRuntime':True,'originalSourceWritten':True}))\n")
         || !check(service.start("rollback-runtime",runtimeConfiguration) && waitForJob(service)
             && service.status().startsWith("BLOCKED:"),"Unsafe managed runtime response was accepted")) return 1;
+    const QString activationLog=QDir(repo).filePath("tools/activation-jobs.txt");
+    if (!write(script,"import sys,json,time\nfrom pathlib import Path\np=Path(__file__).with_name('activation-jobs.txt')\nwith p.open('a') as f: f.write(sys.argv[1]+'\\n')\ntime.sleep(0.2)\nprint(json.dumps({'status':'PASS','runtimeWritten':False,'stagedRuntimeWritten':True,'runtimeReady':True,'managedTestRuntime':True,'originalSourceWritten':False,'originalGameWritten':False,'report':''}))\n")) return 1;
+    runtimeConfiguration.insert("autoBuild",true);
+    runtimeConfiguration.insert("autoActivate",true);
+    service.configureAutomaticBuild(runtimeConfiguration);
+    if (!map->saveFile(editable)) return 1;
+    processFor(1200);
+    if (!check(waitForJob(service),"Automatic activation did not finish")) return 1;
+    processFor(100);
+    QFile activationJobs(activationLog);
+    if (!activationJobs.open(QIODevice::ReadOnly)) return 1;
+    if (!check(activationJobs.readAll()=="build-test\nactivate-build\n","Verified Save did not activate exactly one local test build")) return 1;
+    activationJobs.close();
+    service.configureAutomaticBuild(configuration);
+    if (!check(service.start("build-test",runtimeConfiguration),"Stale-map test build did not start")) return 1;
+    if (!map->addItem(13,10,7,1000)) return 1;
+    if (!check(waitForJob(service),"Stale-map test build did not finish")) return 1;
+    processFor(150);
+    if (!activationJobs.open(QIODevice::ReadOnly)) return 1;
+    if (!check(activationJobs.readAll()=="build-test\nactivate-build\nbuild-test\n","Unsaved map activated a stale candidate")) return 1;
+    activationJobs.close();
+    if (!map->saveFile(editable)) return 1;
     service.configureAutomaticBuild(configuration);
     if (!write(script,"import sys\nfrom pathlib import Path\np=Path(sys.argv[sys.argv.index('--output-directory')+1])/'analysis'/'changes.json'\np.parent.mkdir(parents=True)\np.write_text('{\"status\":\"BLOCKED\"}',encoding='utf8')\nraise SystemExit(2)\n")
         || !check(service.start("build-test",configuration) && waitForJob(service)
