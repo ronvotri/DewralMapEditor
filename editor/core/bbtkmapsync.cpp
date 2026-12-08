@@ -40,11 +40,17 @@ BbtkMapSync::BbtkMapSync(DocumentManager *documents, QObject *parent)
     connect(&m_process,qOverload<int,QProcess::ExitStatus>(&QProcess::finished),this,
         [this](int code,QProcess::ExitStatus exit) {
         readOutput();
-        if (m_cancelled) { setStatus(QStringLiteral("Cancelled. Incomplete candidates are not usable.")); return; }
+        if (m_cancelled) {
+            setStatus((m_command.endsWith(QLatin1String("runtime")) || m_command == QLatin1String("activate-build"))
+                ? QStringLiteral("Cancelled local update. Use Recover interrupted update before reopening the test game.")
+                : QStringLiteral("Cancelled. Incomplete candidates are not usable.")); return;
+        }
         if (exit != QProcess::NormalExit || code != 0) {
             const QString analysis=QDir(m_outputRoot).filePath(QStringLiteral("analysis/changes.json"));
             if (QFileInfo(analysis).isFile()) { m_report=analysis; emit reportChanged(); }
-            setStatus(QStringLiteral("BLOCKED. Review the diagnostic output; runtime was not changed.")); return;
+            setStatus((m_command.endsWith(QLatin1String("runtime")) || m_command == QLatin1String("activate-build"))
+                ? QStringLiteral("BLOCKED. Review diagnostics and use Recover interrupted update if needed. Original map/online game unchanged.")
+                : QStringLiteral("BLOCKED. Review the diagnostic output; runtime was not changed.")); return;
         }
         const auto lines = m_output.trimmed().split('\n');
         const auto result = QJsonDocument::fromJson(lines.isEmpty() ? QByteArray() : lines.last()).object();
@@ -78,6 +84,8 @@ BbtkMapSync::BbtkMapSync(DocumentManager *documents, QObject *parent)
         } else if (m_command.endsWith(QLatin1String("runtime")) || m_command == QLatin1String("activate-build")) {
             if (result.value(QStringLiteral("status")).toString() != QLatin1String("PASS")
                 || !result.value(QStringLiteral("managedTestRuntime")).toBool()
+                || !result.value(QStringLiteral("originalSourceWritten")).isBool()
+                || !result.value(QStringLiteral("originalGameWritten")).isBool()
                 || result.value(QStringLiteral("originalSourceWritten")).toBool()
                 || result.value(QStringLiteral("originalGameWritten")).toBool()) {
                 setStatus(QStringLiteral("BLOCKED: invalid managed test runtime result.")); return;
