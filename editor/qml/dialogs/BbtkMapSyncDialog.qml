@@ -23,7 +23,7 @@ DmeDialog {
         return {repository:repositoryField.text, source:sourceField.text,
             backups:backupField.text, analysis:analysisField.text,
             baseline:baselineField.text, python:pythonField.text,
-            policy:["lossless-editor-save-v1","monster-placement-v1","ground-extension-v1"][policyField.currentIndex] || "lossless-editor-save-v1",
+            policy:["lossless-editor-save-v1","monster-placement-v1","ground-extension-v1","ground-and-monsters-v1"][policyField.currentIndex] || "lossless-editor-save-v1",
             autoBuild:autoBuildField.checked};
     }
     function remember() {
@@ -42,7 +42,7 @@ DmeDialog {
         analysisField.text = c.analysis || "";
         baselineField.text = c.baseline || "";
         pythonField.text = c.python || "python";
-        policyField.currentIndex = c.policy === "ground-extension-v1" ? 2 : c.policy === "monster-placement-v1" ? 1 : 0;
+        policyField.currentIndex = c.policy === "ground-and-monsters-v1" ? 3 : c.policy === "ground-extension-v1" ? 2 : c.policy === "monster-placement-v1" ? 1 : 0;
         autoBuildField.checked = c.autoBuild === true;
         service.configureReadOnlyRoots(configuration());
         service.configureAutomaticBuild(configuration());
@@ -120,7 +120,7 @@ DmeDialog {
             DmeComboBox {
                 id: policyField; objectName: "bbtkImportPolicy"
                 width: parent.width; enabled: !dialog.service.busy
-                model: ["Lossless save — unchanged content", "Pokémon positions — same Spawn / floor", "Add bare ground — preserve all existing tiles"]
+                model: ["Lossless save — unchanged content", "Pokémon positions — same Spawn / floor", "Add bare ground — preserve all existing tiles", "Add bare ground + move Pokémon (combined)"]
                 currentIndex: 0
             }
             Flow {
