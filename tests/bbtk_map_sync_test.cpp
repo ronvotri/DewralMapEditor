@@ -128,6 +128,12 @@ int main(int argc,char **argv) {
     const auto combinedValues=QJsonDocument::fromJson(buildArguments.readAll()).array();
     buildArguments.close();
     if (!check(combinedValues.last().toString()=="ground-and-monsters-v1", "Combined policy was not forwarded")) return 1;
+    placementConfiguration.insert("policy","source-monsters-v1");
+    if (!check(service.start("build-test",placementConfiguration) && waitForJob(service),"Source-copy build did not finish")) return 1;
+    if (!buildArguments.open(QIODevice::ReadOnly)) return 1;
+    const auto sourceCopyValues=QJsonDocument::fromJson(buildArguments.readAll()).array();
+    buildArguments.close();
+    if (!check(sourceCopyValues.last().toString()=="source-monsters-v1", "Source-copy policy was not forwarded")) return 1;
     placementConfiguration.insert("policy","allow-any-edit");
     if (!check(!service.start("build-test",placementConfiguration) && !service.busy(),"Unknown import policy started a process")) return 1;
     const QString automaticLog=QDir(repo).filePath("tools/automatic-jobs.txt");
