@@ -24,7 +24,7 @@ DmeDialog {
         return {repository:repositoryField.text, source:sourceField.text,
             backups:backupField.text, analysis:analysisField.text,
             baseline:baselineField.text, python:pythonField.text,
-            policy:["lossless-editor-save-v1","monster-placement-v1","ground-extension-v1","ground-and-monsters-v1","source-monsters-v1"][policyField.currentIndex] || "lossless-editor-save-v1",
+            policy:["lossless-editor-save-v1","monster-placement-v1","ground-extension-v1","ground-and-monsters-v1","source-monsters-v1","studio-actors-v2"][policyField.currentIndex] || "lossless-editor-save-v1",
             runtime:runtimeField.text, testEntryAlias:testEntryAlias, autoActivate:autoActivateField.checked,
             autoBuild:autoBuildField.checked};
     }
@@ -44,7 +44,7 @@ DmeDialog {
         analysisField.text = c.analysis || "";
         baselineField.text = c.baseline || "";
         pythonField.text = c.python || "python";
-        policyField.currentIndex = c.policy === "source-monsters-v1" ? 4 : c.policy === "ground-and-monsters-v1" ? 3 : c.policy === "ground-extension-v1" ? 2 : c.policy === "monster-placement-v1" ? 1 : 0;
+        policyField.currentIndex = c.policy === "studio-actors-v2" ? 5 : c.policy === "source-monsters-v1" ? 4 : c.policy === "ground-and-monsters-v1" ? 3 : c.policy === "ground-extension-v1" ? 2 : c.policy === "monster-placement-v1" ? 1 : 0;
         autoBuildField.checked = c.autoBuild === true;
         runtimeField.text = c.runtime || "";
         testEntryAlias = c.testEntryAlias || "";
@@ -125,7 +125,7 @@ DmeDialog {
             DmeComboBox {
                 id: policyField; objectName: "bbtkImportPolicy"
                 width: parent.width; enabled: !dialog.service.busy
-                model: ["Lossless save — unchanged content", "Pokémon positions — same Spawn / floor", "Add bare ground — preserve all existing tiles", "Add bare ground + move Pokémon (combined)", "Copy/remove source Pokémon + Spawn and bare ground"]
+                model: ["Lossless save — unchanged content", "Pokémon positions — same Spawn / floor", "Add bare ground — preserve all existing tiles", "Add bare ground + move Pokémon (combined)", "Copy/remove source Pokémon + Spawn and bare ground", "Map Studio 2.0 — Pokémon / level / NPC từ Source"]
                 currentIndex: 0
             }
             Flow {
@@ -162,7 +162,7 @@ DmeDialog {
             Text { width: parent.width; wrapMode: Text.Wrap; color: FluentColors.c("accent"); text: dialog.service.status }
             Text {
                 width: parent.width; wrapMode: Text.Wrap; color: FluentColors.c("muted")
-                text: "Lossless: no content changes. Pokémon: move existing members inside the same Spawn/floor. Ground: add bare walkable ground of existing art types; preserve every old tile and actor, avoid overlay search areas. Source copies may add/remove existing source Pokémon/Spawn with unchanged level/timer/metadata prototypes and validated parent bounds. New level/timer definitions, changing/removing old terrain, items, NPCs and quests remain blocked. All modes run full logic/browser checks in a NEW runtime. Requires matching BBTK tools, Python 3, Pillow, Node/npm and a first-time browser download. Only the explicitly initialized local test folder may be updated. Original map, online game and existing saves are untouched. The page is never forcibly reloaded."
+                text: "Lossless: no content changes. Pokémon: move existing members inside the same Spawn/floor. Ground: add bare walkable ground of existing art types; preserve every old tile and actor, avoid overlay search areas. Source copies may add/remove existing source Pokémon/Spawn with unchanged level/timer/metadata prototypes and validated parent bounds. Studio 2.0 additionally accepts validated existing-species level variants, explicit timers/radii and source NPC placements. Its editable Source copy may receive backed-up exact registry/level XML additions. Original D: sources remain separate. Existing terrain/item/quest changes still need their own reviewed policy. All modes run full logic/browser checks in a NEW runtime. Requires matching BBTK tools, Python 3, Pillow, Node/npm and a first-time browser download. Only the explicitly initialized local test folder may be updated. Original map, online game and existing saves are untouched. The page is never forcibly reloaded."
             }
             TextArea {
                 objectName: "bbtkSyncLog"; width: parent.width; height: 130
