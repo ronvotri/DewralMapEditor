@@ -168,7 +168,7 @@ bool BbtkMapSync::start(const QString &command,const QVariantMap &configuration)
     if (policy.isEmpty()) policy = QStringLiteral("lossless-editor-save-v1");
     if (command == QLatin1String("build-test") && policy != QLatin1String("lossless-editor-save-v1")
         && policy != QLatin1String("monster-placement-v1") && policy != QLatin1String("ground-extension-v1")
-        && policy != QLatin1String("ground-and-monsters-v1") && policy != QLatin1String("source-monsters-v1") && policy != QLatin1String("studio-actors-v2")) {
+        && policy != QLatin1String("ground-and-monsters-v1") && policy != QLatin1String("source-monsters-v1") && policy != QLatin1String("studio-actors-v2") && policy != QLatin1String("studio-world-v3")) {
         setStatus(QStringLiteral("Unknown Build Test import policy; no process started.")); return false;
     }
     auto *map = m_documents ? m_documents->current() : nullptr;

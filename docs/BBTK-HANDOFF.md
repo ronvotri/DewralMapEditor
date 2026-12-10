@@ -1,3 +1,7 @@
+## 2026-12-11 — Source-backed terrain policy candidate
+
+Adds the seventh explicit policy studio-world-v3, forwarded to matching BBTK tools for native terrain/room/stair/teleport/known-UID validation and map-authored service bindings. The previous six policies and unknown-policy rejection remain. Original maps/private client/profile are not edited. C++ regression exercises real async process arguments for the seventh mode; full Windows native/QML QA is required before installing a new version alongside27ce9b8. No GPU/private-map certification or main release claimed at this checkpoint.
+
 ## 2026-12-09 — Managed local test updates: verified Windows editor
 
 Sourcefe07ea2572edb6d298dbc505b41b301ec7e7699d compiled/packaged and PASS15/15 native/QML suites: https://github.com/ronvotri/DewralMapEditor/actions/runs/48112295794 . Focused7-suite check PASS: https://github.com/ronvotri/DewralMapEditor/actions/runs/48112306707 . Exact Save→Build Test→activate count and dirty-map cancellation assertions retained; asynchronous completion is awaited and fixture logs use explicit binary LF across Windows/Linux. Earlier f666dc6/cf94720 red results were fixture line-ending failures, not successful certification.
