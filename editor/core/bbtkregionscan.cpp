@@ -1,5 +1,9 @@
 #include "bbtkregionscan.h"
 #include <QClipboard>
+#include <QBuffer>
+#include <QImageReader>
+#include <QImage>
+#include <QFile>
 #include <QCoreApplication>
 #include <QDir>
 #include <QFileInfo>
@@ -84,9 +88,33 @@ void BbtkRegionScan::clearReport()
     emit changed();
 }
 
+void BbtkRegionScan::resetPreview()
+{
+    if (m_previewUrl.isLocalFile()) QFile::remove(m_previewUrl.toLocalFile());
+    m_previewUrl = QUrl{};
+    m_previewRect.clear(); m_previewTowns.clear(); m_previewBounds.clear();
+    m_previewFloor = -1;
+    m_previewInfo.clear();
+}
+void BbtkRegionScan::clearPreview()
+{
+    if (busy()) return;
+    resetPreview();
+    emit changed();
+}
 bool BbtkRegionScan::start(const QVariantMap &c)
 {
+    return startJob(c, false);
+}
+bool BbtkRegionScan::startPreview(const QVariantMap &c)
+{
+    return startJob(c, true);
+}
+bool BbtkRegionScan::startJob(const QVariantMap &c, bool preview)
+{
     if (busy()) return false;
+    m_previewMode = preview;
+    if (preview) resetPreview();
     const QString repoText = localPath(c.value("repository"));
     const QString repo = QDir::isAbsolutePath(repoText) ? QDir(repoText).canonicalPath() : QString{};
     if (repo.isEmpty())
@@ -98,8 +126,8 @@ bool BbtkRegionScan::start(const QVariantMap &c)
     const QString map = inputFile(c.value("map"), "otbm");
     const QString source = inputFile(c.value("sourceProfile"), "json");
     const QString target = inputFile(c.value("targetProfile"), "json");
-    if (map.isEmpty() || source.isEmpty() || target.isEmpty())
-        return reject(QStringLiteral("Choose an existing source OTBM and both explicit JSON profiles."));
+    if (map.isEmpty() || source.isEmpty() || (!preview && target.isEmpty()))
+        return reject(QStringLiteral("Choose an existing source OTBM and required explicit JSON profile(s)."));
     const auto rect = c.value("rect").toList();
     if (rect.size() != 4) return reject(QStringLiteral("Enter four rectangle coordinates."));
     int r[4];
@@ -112,8 +140,13 @@ bool BbtkRegionScan::start(const QVariantMap &c)
         return reject(QStringLiteral("Invalid rectangle or floor range."));
     if (qint64(r[2]-r[0]+1) * qint64(r[3]-r[1]+1) * (bottom-top+1) > 1000000)
         return reject(QStringLiteral("Selection exceeds the one-million-cell scanner limit."));
+    if (preview && (top != bottom || r[2]-r[0]+1 > 64 || r[3]-r[1]+1 > 64))
+        return reject(QStringLiteral("Preview requires one floor and at most 64 × 64 tiles."));
 
-    QStringList args{"-B",script,"--map",map,"--source-profile",source,"--target-profile",target,"--rect"};
+    QStringList args{"-B",script,"--map",map,"--source-profile",source};
+    if (preview) args << "--preview";
+    else args << "--target-profile" << target;
+    args << "--rect";
     m_rect = QJsonArray{};
     for (const int n : r) { args << QString::number(n); m_rect.append(n); }
     args << "--floors";
@@ -131,7 +164,8 @@ bool BbtkRegionScan::start(const QVariantMap &c)
     m_stdout.clear(); m_stderr.clear(); m_report.clear(); m_summary.clear(); m_stopReason.clear();
     m_mapName = QFileInfo(map).fileName();
     m_busy = true;
-    m_status = QStringLiteral("Scanning source in a separate read-only process…");
+    m_status = preview ? QStringLiteral("Rendering isolated source preview…")
+                       : QStringLiteral("Scanning source in a separate read-only process…");
     emit changed();
     m_timeout.start();
     m_process.start(python, args);
@@ -165,6 +199,11 @@ void BbtkRegionScan::finish(int code, QProcess::ExitStatus exit)
     QJsonParseError error;
     const auto doc = QJsonDocument::fromJson(m_stdout, &error);
     const auto obj = doc.object();
+    if (m_previewMode) {
+        if (error.error != QJsonParseError::NoError || !doc.isObject() || !acceptPreview(obj))
+            reject(QStringLiteral("Invalid or mismatched source preview; no preview accepted."));
+        return;
+    }
     const auto region = obj.value("region").toObject();
     const auto selection = region.value("selection").toObject();
     const auto ready = obj.value("readyToImport");
@@ -204,6 +243,47 @@ void BbtkRegionScan::finish(int code, QProcess::ExitStatus exit)
     m_summary = lines.join('\n');
     m_status = QStringLiteral("Analysis complete — not ready to import.");
     emit changed();
+}
+bool BbtkRegionScan::acceptPreview(const QJsonObject &obj)
+{
+    const auto ready = obj.value("readyToImport");
+    const int width = (m_rect[2].toInt()-m_rect[0].toInt()+1)*16;
+    const int height = (m_rect[3].toInt()-m_rect[1].toInt()+1)*16;
+    if (obj.value("schema").toInt() != 1 || obj.value("phase").toString() != "read-only-preview"
+        || !ready.isBool() || ready.toBool() || obj.value("rect").toArray() != m_rect
+        || obj.value("floor").toInt(-1) != m_floors[0].toInt()
+        || obj.value("map").toObject().value("name").toString() != m_mapName
+        || obj.value("tilePixels").toInt() != 16 || obj.value("width").toInt() != width
+        || obj.value("height").toInt() != height || !obj.value("towns").isArray()
+        || !obj.value("missingServerIds").isArray())
+        return false;
+    const auto encoded = obj.value("pngBase64").toString().toLatin1();
+    const auto decoded = QByteArray::fromBase64(encoded);
+    if (decoded.isEmpty() || decoded.toBase64() != encoded || decoded.size()>8*1024*1024)
+        return false;
+    QBuffer buffer;
+    buffer.setData(decoded);
+    if (!buffer.open(QIODevice::ReadOnly)) return false;
+    QImageReader reader(&buffer, "png");
+    if (reader.size() != QSize(width,height)) return false;
+    const QImage image = reader.read();
+    if (image.isNull() || image.size() != QSize(width,height)) return false;
+
+    if (!m_previewDir) m_previewDir = std::make_unique<QTemporaryDir>();
+    if (!m_previewDir->isValid()) return false;
+    const auto path = m_previewDir->filePath(QStringLiteral("preview-%1.png").arg(++m_previewGeneration));
+    if (!image.save(path,"PNG")) return false;
+    m_previewUrl = QUrl::fromLocalFile(path);
+    m_previewRect = m_rect.toVariantList();
+    m_previewFloor = m_floors[0].toInt();
+    m_previewTowns = obj.value("towns").toArray().toVariantList();
+    m_previewBounds = obj.value("floorBounds").toArray().toVariantList();
+    m_previewInfo = QStringLiteral("%1 · Z %2 · %3 visible tiles · %4 unresolved item IDs · %5 marked tiles")
+        .arg(m_mapName).arg(m_previewFloor).arg(obj.value("visibleTiles").toInt())
+        .arg(obj.value("missingServerIds").toArray().size()).arg(obj.value("warningTiles").toInt());
+    m_status = QStringLiteral("Source preview ready — drag to select; scan before importing.");
+    emit changed();
+    return true;
 }
 void BbtkRegionScan::cancel()
 {

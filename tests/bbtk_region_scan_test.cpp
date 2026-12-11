@@ -85,5 +85,32 @@ int main(int argc,char **argv)
     if (!write(script,fixture)) return 1;
     bad=c; bad["python"]=temp.filePath("missing-python.exe");
     if (!check(service.start(bad) && waitForJob(service) && !service.hasReport(),"Failed launch retained report")) return 1;
-    return check(service.start(c) && waitForJob(service) && service.hasReport(),"Service did not recover after failure") ? 0 : 1;
+    if (!check(service.start(c) && waitForJob(service) && service.hasReport(),"Service did not recover after failure")) return 1;
+    const QByteArray previewFixture =
+        "import sys,json,pathlib,base64,struct,zlib\n"
+        "a=sys.argv[1:]; assert a[4:]==['--preview','--rect','100','200','101','201','--floors','5']\n"
+        "def chunk(k,v): return struct.pack('>I',len(v))+k+v+struct.pack('>I',zlib.crc32(k+v))\n"
+        "png=b'\\x89PNG\\r\\n\\x1a\\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',32,32,8,2,0,0,0))+chunk(b'IDAT',zlib.compress((b'\\0'+b'\\x00\\x64\\x00'*32)*32))+chunk(b'IEND',b'')\n"
+        "print(json.dumps(dict(schema=1,phase='read-only-preview',readyToImport=False,map=dict(name=pathlib.Path(a[1]).name),rect=[100,200,101,201],floor=5,tilePixels=16,width=32,height=32,visibleTiles=2,floorBounds=[100,200,101,200],towns=[dict(name='Town',x=100,y=200,z=5)],missingServerIds=[],warningTiles=0,pngBase64=base64.b64encode(png).decode())))\n";
+    auto p=c; p["bottom"]=5; p.remove("targetProfile");
+    if (!write(script,previewFixture)
+        || !check(service.startPreview(p) && waitForJob(service) && service.previewUrl().isLocalFile()
+                  && QFileInfo(service.previewUrl().toLocalFile()).isFile()
+                  && service.previewFloor()==5 && service.previewRect()==QVariantList{100,200,101,201}
+                  && service.previewTowns().size()==1 && !service.hasReport(),
+                  qPrintable(service.status()))) return 1;
+    const auto previewPath=service.previewUrl().toLocalFile();
+    auto wrong=previewFixture; wrong.replace("floor=5,tilePixels","floor=6,tilePixels");
+    if (!write(script,wrong)
+        || !check(service.startPreview(p) && waitForJob(service) && service.previewUrl().isEmpty()
+                  && !QFileInfo(previewPath).exists(),"Stale preview accepted or retained")) return 1;
+    auto invalid=previewFixture; invalid.replace("width=32,height=32","width=16,height=32");
+    if (!write(script,invalid)
+        || !check(service.startPreview(p) && waitForJob(service) && service.previewUrl().isEmpty(),"Mismatched PNG dimensions accepted")) return 1;
+    if (!write(script,previewFixture)
+        || !check(service.startPreview(p) && waitForJob(service) && service.previewUrl().isLocalFile(),"Preview recovery failed")) return 1;
+    const auto lastPath=service.previewUrl().toLocalFile();
+    service.clearPreview();
+    return check(service.previewUrl().isEmpty() && !QFileInfo(lastPath).exists() && read(map)==marker
+                 && read(source)=="{}" && read(target)=="{}","Preview cleanup or read-only guarantee failed") ? 0 : 1;
 }

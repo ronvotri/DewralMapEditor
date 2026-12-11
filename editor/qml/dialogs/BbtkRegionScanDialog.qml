@@ -30,6 +30,7 @@ DmeDialog {
         sourceList.currentIndex = index + 1;
         notice = "";
         service.clearReport();
+        service.clearPreview();
     }
     function remember() {
         settings.bbtkRegionSourcesJson = JSON.stringify({schema:1, sources:sources,
@@ -84,6 +85,166 @@ DmeDialog {
             else targetProfile.text = selectedFile.toString();
         }
     }
+    DmeDialog {
+        id: previewDialog
+        title: "Source map — read-only preview"
+        movable: false
+        width: Math.min(820, Math.max(1, dialog.viewportWidth-20))
+        height: Math.min(790, Math.max(1, dialog.viewportHeight-20))
+        property int viewX: 0
+        property int viewY: 0
+        property int viewZ: 7
+        property int side: 48
+        property var picked: []
+        onViewXChanged: picked=[]
+        onViewYChanged: picked=[]
+        onViewZChanged: picked=[]
+        onSideChanged: picked=[]
+        readonly property var bounds: dialog.service.previewRect
+        readonly property bool current: !dialog.service.busy && dialog.service.previewFloor === viewZ
+            && bounds.length === 4 && bounds[0] === viewX && bounds[1] === viewY
+            && bounds[2] === viewX+side-1 && bounds[3] === viewY+side-1
+            && previewImage.status === Image.Ready
+        function refresh() {
+            if (dialog.service.busy) return;
+            viewX = Math.max(0,Math.min(65536-side,viewX));
+            viewY = Math.max(0,Math.min(65536-side,viewY));
+            picked = [];
+            dialog.service.startPreview({repository:repoField.text, python:pythonField.text,
+                map:sourceMap.text, sourceProfile:sourceProfile.text,
+                rect:[viewX,viewY,viewX+side-1,viewY+side-1],top:viewZ,bottom:viewZ});
+        }
+        function pan(dx,dy) {
+            viewX += dx; viewY += dy;
+            refresh();
+        }
+        function choose(a,b,c,d) {
+            const clamp = (n,max) => Math.max(0,Math.min(max-1,Math.floor(n)));
+            const sx=clamp(a*side/previewImage.width,side), sy=clamp(b*side/previewImage.height,side);
+            const ex=clamp(c*side/previewImage.width,side), ey=clamp(d*side/previewImage.height,side);
+            picked=[viewX+Math.min(sx,ex),viewY+Math.min(sy,ey),
+                    viewX+Math.max(sx,ex),viewY+Math.max(sy,ey)];
+        }
+        onOpened: refresh()
+        onClosed: { if(dialog.service.busy) dialog.service.cancel() }
+        contentItem: Column {
+            id: previewForm
+            spacing: 7
+            Text {
+                width: parent.width; wrapMode: Text.WordWrap; color: FluentColors.c("text")
+                text: "Browse one floor at a time. Drag a rectangle to set X/Y, then choose the full Z range in the manager. Static source art; pink marks unresolved objects."
+            }
+            Flow {
+                width: parent.width; spacing: 6
+                Text { text: "X"; color: FluentColors.c("text") }
+                DmeSpinBox { width: 92; from: 0; to: 65535; value: previewDialog.viewX; enabled: !dialog.service.busy; onValueModified: { previewDialog.viewX=value; value=Qt.binding(()=>previewDialog.viewX); } }
+                Text { text: "Y"; color: FluentColors.c("text") }
+                DmeSpinBox { width: 92; from: 0; to: 65535; value: previewDialog.viewY; enabled: !dialog.service.busy; onValueModified: { previewDialog.viewY=value; value=Qt.binding(()=>previewDialog.viewY); } }
+                Text { text: "Z"; color: FluentColors.c("text") }
+                DmeSpinBox { width: 60; from: 0; to: 15; value: previewDialog.viewZ; enabled: !dialog.service.busy; onValueModified: { previewDialog.viewZ=value; value=Qt.binding(()=>previewDialog.viewZ); } }
+                DmeComboBox {
+                    width: 95; model: ["16 × 16","32 × 32","48 × 48","64 × 64"]; currentIndex: 2
+                    enabled: !dialog.service.busy
+                    onActivated: i => { previewDialog.side=[16,32,48,64][i]; previewDialog.refresh() }
+                }
+                DmeButton { text: "Go / Refresh"; enabled: !dialog.service.busy; onClicked: previewDialog.refresh() }
+            }
+            Flow {
+                width: parent.width; spacing: 6
+                DmeButton { text: "←"; enabled: !dialog.service.busy; onClicked: previewDialog.pan(-previewDialog.side/2,0) }
+                DmeButton { text: "↑"; enabled: !dialog.service.busy; onClicked: previewDialog.pan(0,-previewDialog.side/2) }
+                DmeButton { text: "↓"; enabled: !dialog.service.busy; onClicked: previewDialog.pan(0,previewDialog.side/2) }
+                DmeButton { text: "→"; enabled: !dialog.service.busy; onClicked: previewDialog.pan(previewDialog.side/2,0) }
+                DmeButton {
+                    text: "Floor start"; enabled: !dialog.service.busy && dialog.service.previewBounds.length===4
+                    onClicked: {
+                        previewDialog.viewX=dialog.service.previewBounds[0]; previewDialog.viewY=dialog.service.previewBounds[1];
+                        previewDialog.refresh();
+                    }
+                }
+                DmeComboBox {
+                    width: Math.min(250,previewForm.width)
+                    model: ["Jump to Town..."].concat(dialog.service.previewTowns.map(t=>t.name+" (Z"+t.z+")"))
+                    currentIndex: 0
+                    enabled: !dialog.service.busy && dialog.service.previewTowns.length>0
+                    onActivated: i => {
+                        if(i<=0) return;
+                        const town=dialog.service.previewTowns[i-1];
+                        previewDialog.viewX=town.x-previewDialog.side/2;
+                        previewDialog.viewY=town.y-previewDialog.side/2;
+                        previewDialog.viewZ=town.z;
+                        previewDialog.refresh();
+                    }
+                }
+            }
+            Text {
+                width: parent.width; wrapMode: Text.WordWrap; color: FluentColors.c("text")
+                text: dialog.service.previewInfo || dialog.service.status
+            }
+            Rectangle {
+                id: previewFrame
+                width: parent.width
+                height: Math.max(80, Math.min(parent.width, previewDialog.availableHeight-210))
+                color: "#1a1e22"; clip: true
+                Image {
+                    id: previewImage
+                    anchors.centerIn: parent
+                    width: Math.min(parent.width,parent.height)
+                    height: width
+                    cache: false; smooth: false
+                    fillMode: Image.Stretch
+                    source: dialog.service.previewUrl
+                    opacity: previewDialog.current ? 1 : 0.45
+                    Rectangle {
+                        visible: previewDialog.current && previewDialog.picked.length===4
+                        color: "#405ba9f5"; border.color: "#ffd166"; border.width: 2
+                        x: visible ? (previewDialog.picked[0]-previewDialog.viewX)*previewImage.width/previewDialog.side : 0
+                        y: visible ? (previewDialog.picked[1]-previewDialog.viewY)*previewImage.height/previewDialog.side : 0
+                        width: visible ? (previewDialog.picked[2]-previewDialog.picked[0]+1)*previewImage.width/previewDialog.side : 0
+                        height: visible ? (previewDialog.picked[3]-previewDialog.picked[1]+1)*previewImage.height/previewDialog.side : 0
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        enabled: previewDialog.current
+                        preventStealing: true
+                        cursorShape: Qt.CrossCursor
+                        property real startX: 0
+                        property real startY: 0
+                        onPressed: mouse => {
+                            startX=mouse.x;startY=mouse.y;
+                            previewDialog.choose(startX,startY,mouse.x,mouse.y);
+                        }
+                        onPositionChanged: mouse => { if(pressed) previewDialog.choose(startX,startY,mouse.x,mouse.y); }
+                        onReleased: mouse => previewDialog.choose(startX,startY,mouse.x,mouse.y)
+                    }
+                }
+            }
+            Text {
+                width: parent.width; wrapMode: Text.WordWrap; color: FluentColors.c("text")
+                text: previewDialog.current && previewDialog.picked.length===4
+                    ? "Selected X/Y: "+previewDialog.picked.join(", ") : "Drag on the loaded preview."
+            }
+            Flow {
+                width: parent.width; spacing: 6
+                DmeButton {
+                    text: "Use selected rectangle"
+                    enabled: previewDialog.current && previewDialog.picked.length===4
+                    onClicked: {
+                        x1.value=previewDialog.picked[0]; y1.value=previewDialog.picked[1];
+                        x2.value=previewDialog.picked[2]; y2.value=previewDialog.picked[3];
+                        // Keep a pre-selected multi-floor range if it already includes the viewed Z.
+                        if(previewDialog.viewZ<topField.value || previewDialog.viewZ>bottomField.value) {
+                            topField.value=previewDialog.viewZ; bottomField.value=previewDialog.viewZ;
+                        }
+                        dialog.service.clearReport();
+                        previewDialog.close();
+                    }
+                }
+                DmeButton { text: "Cancel job"; enabled: dialog.service.busy; onClicked: dialog.service.cancel() }
+                DmeButton { text: "Close preview"; onClicked: previewDialog.close() }
+            }
+        }
+    }
     contentItem: Flickable {
         clip: true
         contentWidth: width
@@ -119,13 +280,13 @@ DmeDialog {
             Text { text: "Source map (.otbm)"; color: FluentColors.c("text") }
             Row {
                 width: parent.width; spacing: 6
-                DmeTextField { id: sourceMap; width: parent.width-76; enabled: !dialog.service.busy }
+                DmeTextField { id: sourceMap; width: parent.width-76; enabled: !dialog.service.busy; onTextChanged: { dialog.service.clearPreview(); dialog.service.clearReport() } }
                 DmeButton { text: "Browse"; width: 70; enabled: !dialog.service.busy; onClicked: {filePicker.destination=0;filePicker.open()} }
             }
             Text { text: "Source catalogue profile (.json)"; color: FluentColors.c("text") }
             Row {
                 width: parent.width; spacing: 6
-                DmeTextField { id: sourceProfile; width: parent.width-76; enabled: !dialog.service.busy }
+                DmeTextField { id: sourceProfile; width: parent.width-76; enabled: !dialog.service.busy; onTextChanged: { dialog.service.clearPreview(); dialog.service.clearReport() } }
                 DmeButton { text: "Browse"; width: 70; enabled: !dialog.service.busy; onClicked: {filePicker.destination=1;filePicker.open()} }
             }
             Flow {
@@ -182,6 +343,15 @@ DmeDialog {
             }
             Flow {
                 width: parent.width; spacing: 6
+                DmeButton {
+                    text: "View source map..."; enabled: !dialog.service.busy && sourceMap.text.length>0 && sourceProfile.text.length>0
+                    onClicked: {
+                        previewDialog.viewX = x1.value;
+                        previewDialog.viewY = y1.value;
+                        previewDialog.viewZ = topField.value;
+                        previewDialog.open();
+                    }
+                }
                 DmeButton {
                     text: "Scan region"; enabled: !dialog.service.busy && topField.value <= bottomField.value
                     onClicked: {

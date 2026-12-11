@@ -4,6 +4,9 @@
 #include <QTimer>
 #include <QVariantMap>
 #include <QJsonArray>
+#include <QUrl>
+#include <QTemporaryDir>
+#include <memory>
 #include <QtQml/qqmlregistration.h>
 
 // Isolated, read-only scanner. Does not own or change any map reader, client
@@ -15,6 +18,12 @@ class BbtkRegionScan : public QObject {
     Q_PROPERTY(QString status READ status NOTIFY changed)
     Q_PROPERTY(QString summary READ summary NOTIFY changed)
     Q_PROPERTY(bool hasReport READ hasReport NOTIFY changed)
+    Q_PROPERTY(QUrl previewUrl READ previewUrl NOTIFY changed)
+    Q_PROPERTY(QVariantList previewRect READ previewRect NOTIFY changed)
+    Q_PROPERTY(int previewFloor READ previewFloor NOTIFY changed)
+    Q_PROPERTY(QVariantList previewTowns READ previewTowns NOTIFY changed)
+    Q_PROPERTY(QVariantList previewBounds READ previewBounds NOTIFY changed)
+    Q_PROPERTY(QString previewInfo READ previewInfo NOTIFY changed)
 public:
     explicit BbtkRegionScan(QObject *parent = nullptr);
     ~BbtkRegionScan() override;
@@ -22,13 +31,24 @@ public:
     QString status() const { return m_status; }
     QString summary() const { return m_summary; }
     bool hasReport() const { return !m_report.isEmpty(); }
+    QUrl previewUrl() const { return m_previewUrl; }
+    QVariantList previewRect() const { return m_previewRect; }
+    int previewFloor() const { return m_previewFloor; }
+    QVariantList previewTowns() const { return m_previewTowns; }
+    QVariantList previewBounds() const { return m_previewBounds; }
+    QString previewInfo() const { return m_previewInfo; }
     Q_INVOKABLE bool start(const QVariantMap &configuration);
+    Q_INVOKABLE bool startPreview(const QVariantMap &configuration);
+    Q_INVOKABLE void clearPreview();
     Q_INVOKABLE void cancel();
     Q_INVOKABLE bool copyReport() const;
     Q_INVOKABLE void clearReport();
 signals:
     void changed();
 private:
+    bool startJob(const QVariantMap &configuration, bool preview);
+    bool acceptPreview(const QJsonObject &obj);
+    void resetPreview();
     void readOutput();
     void finish(int code, QProcess::ExitStatus exit);
     bool reject(const QString &message);
@@ -38,4 +58,11 @@ private:
     QString m_status, m_summary, m_stopReason, m_mapName;
     QJsonArray m_rect, m_floors;
     bool m_busy = false;
+    bool m_previewMode = false;
+    std::unique_ptr<QTemporaryDir> m_previewDir;
+    QUrl m_previewUrl;
+    QVariantList m_previewRect, m_previewTowns, m_previewBounds;
+    int m_previewFloor = -1;
+    QString m_previewInfo;
+    quint64 m_previewGeneration = 0;
 };
