@@ -2,7 +2,7 @@
 
 Item Properties recognizes catalog names containing the word sign, retains native Writable support, and enables Text for eligible decorations. Unicode and classic previews share the same verbatim OTBM Text. Manual sign replacement takes a catalog server ID and preserves the native item metadata. The existing Rotate Item command uses only the catalog rotateTo link. Existing map hover overlays already expose Text independently from Description.
 
-Native CI and side-by-side installation are pending. The compatibility test covers Vietnamese UTF-8, legacy bytes, redo, sign replacement and save/reopen.
+Windows CI 48764524921 passed all 15 registered checks for 3dbb967. The typography follow-up uses 16 px at normal UI scale for editable Text and Unicode Preview while retaining dialog dimensions. The compatibility test covers Vietnamese UTF-8, legacy bytes, redo, sign replacement and save/reopen.
  
 ## 2026-12-11 — Source-backed terrain policy candidate
 

@@ -363,7 +363,7 @@ DmeDialog {
                             color: Colors.c("text")
                             selectionColor: Colors.c("accent")
                             font.family: Colors.family()
-                            font.pixelSize: Colors.size(13)
+                            font.pixelSize: Colors.size(16)
                         }
                     }
                 }
@@ -404,6 +404,7 @@ DmeDialog {
                             TextArea {
                                 readOnly: true
                                 text: textField.text
+                                font.pixelSize: Colors.size(16)
                                 textFormat: TextEdit.PlainText
                                 wrapMode: TextEdit.Wrap
                                 color: Colors.c("text")
