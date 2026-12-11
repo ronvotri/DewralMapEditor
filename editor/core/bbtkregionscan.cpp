@@ -11,6 +11,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QProcessEnvironment>
+#include <QRegularExpression>
 #include <QUrl>
 #include <algorithm>
 #include <cmath>
@@ -74,6 +75,7 @@ BbtkRegionScan::~BbtkRegionScan()
 bool BbtkRegionScan::reject(const QString &message)
 {
     m_status = message;
+    m_packageReady = false;
     m_report.clear();
     m_summary.clear();
     emit changed();
@@ -82,6 +84,7 @@ bool BbtkRegionScan::reject(const QString &message)
 void BbtkRegionScan::clearReport()
 {
     if (busy()) return;
+    m_packageReady = false;
     m_report.clear();
     m_summary.clear();
     m_status.clear();
@@ -104,16 +107,22 @@ void BbtkRegionScan::clearPreview()
 }
 bool BbtkRegionScan::start(const QVariantMap &c)
 {
-    return startJob(c, false);
+    return startJob(c, Mode::Scan);
 }
 bool BbtkRegionScan::startPreview(const QVariantMap &c)
 {
-    return startJob(c, true);
+    return startJob(c, Mode::Preview);
 }
-bool BbtkRegionScan::startJob(const QVariantMap &c, bool preview)
+bool BbtkRegionScan::startPackage(const QVariantMap &c)
+{
+    return startJob(c, Mode::Package);
+}
+bool BbtkRegionScan::startJob(const QVariantMap &c, Mode mode)
 {
     if (busy()) return false;
-    m_previewMode = preview;
+    m_mode = mode;
+    m_packageReady = false;
+    const bool preview = mode == Mode::Preview;
     if (preview) resetPreview();
     const QString repoText = localPath(c.value("repository"));
     const QString repo = QDir::isAbsolutePath(repoText) ? QDir(repoText).canonicalPath() : QString{};
@@ -126,7 +135,7 @@ bool BbtkRegionScan::startJob(const QVariantMap &c, bool preview)
     const QString map = inputFile(c.value("map"), "otbm");
     const QString source = inputFile(c.value("sourceProfile"), "json");
     const QString target = inputFile(c.value("targetProfile"), "json");
-    if (map.isEmpty() || source.isEmpty() || (!preview && target.isEmpty()))
+    if (map.isEmpty() || source.isEmpty() || (mode == Mode::Scan && target.isEmpty()))
         return reject(QStringLiteral("Choose an existing source OTBM and required explicit JSON profile(s)."));
     const auto rect = c.value("rect").toList();
     if (rect.size() != 4) return reject(QStringLiteral("Enter four rectangle coordinates."));
@@ -145,6 +154,7 @@ bool BbtkRegionScan::startJob(const QVariantMap &c, bool preview)
 
     QStringList args{"-B",script,"--map",map,"--source-profile",source};
     if (preview) args << "--preview";
+    else if (mode == Mode::Package) args << "--package";
     else args << "--target-profile" << target;
     args << "--rect";
     m_rect = QJsonArray{};
@@ -165,7 +175,8 @@ bool BbtkRegionScan::startJob(const QVariantMap &c, bool preview)
     m_mapName = QFileInfo(map).fileName();
     m_busy = true;
     m_status = preview ? QStringLiteral("Rendering isolated source preview…")
-                       : QStringLiteral("Scanning source in a separate read-only process…");
+        : mode == Mode::Package ? QStringLiteral("Creating inert Smart Copy package…")
+        : QStringLiteral("Scanning source in a separate read-only process…");
     emit changed();
     m_timeout.start();
     m_process.start(python, args);
@@ -199,7 +210,12 @@ void BbtkRegionScan::finish(int code, QProcess::ExitStatus exit)
     QJsonParseError error;
     const auto doc = QJsonDocument::fromJson(m_stdout, &error);
     const auto obj = doc.object();
-    if (m_previewMode) {
+    if (m_mode == Mode::Package) {
+        if (error.error != QJsonParseError::NoError || !doc.isObject() || !acceptPackage(obj))
+            reject(QStringLiteral("Invalid or mismatched Smart Copy package; nothing copied."));
+        return;
+    }
+    if (m_mode == Mode::Preview) {
         if (error.error != QJsonParseError::NoError || !doc.isObject() || !acceptPreview(obj))
             reject(QStringLiteral("Invalid or mismatched source preview; no preview accepted."));
         return;
@@ -243,6 +259,53 @@ void BbtkRegionScan::finish(int code, QProcess::ExitStatus exit)
     m_summary = lines.join('\n');
     m_status = QStringLiteral("Analysis complete — not ready to import.");
     emit changed();
+}
+bool BbtkRegionScan::acceptPackage(const QJsonObject &obj)
+{
+    // Only accept the requested envelope from our trusted Python tool.
+    // The Python builder checks checksum and structure before printing.
+    // This UI is not a package verifier or an import authorization.
+    const auto payload = obj.value("payload").toObject();
+    const auto selection = payload.value("selection").toObject();
+    const auto policy = payload.value("policy").toObject();
+    const auto ready = payload.value("readyToImport");
+    const auto counts = payload.value("counts").toObject();
+    const auto source = payload.value("provenance").toObject().value("map").toObject();
+    const auto assets = payload.value("assets").toArray();
+    const auto checksum = obj.value("sha256").toString();
+    static const QRegularExpression hex(QStringLiteral("^[0-9a-f]{64}$"));
+    if (obj.value("phase").toString() != "smart-copy-package"
+        || payload.value("schema").toString() != "bbtk-smart-region-package-v1"
+        || !ready.isBool() || ready.toBool() || policy.value("activation").toString() != "NONE"
+        || policy.value("assetMode").toString() != "REFERENCES_ONLY"
+        || policy.value("sourceRights").toString() != "REVIEW_REQUIRED"
+        || source.value("name").toString() != m_mapName
+        || selection.value("rect").toArray() != m_rect || selection.value("floors").toArray() != m_floors
+        || selection.value("anchor").toArray() != QJsonArray{m_rect[0],m_rect[1],m_floors[0]}
+        || !hex.match(checksum).hasMatch() || m_stdout.trimmed().size()>12*1024*1024
+        || !payload.value("sourceTiles").isArray() || !payload.value("assets").isArray()
+        || !payload.value("pendingMetadata").isObject()
+        || counts.value("tiles").toInt() <= 0
+        || counts.value("tiles").toInt() != payload.value("sourceTiles").toArray().size()
+        || counts.value("distinctItems").toInt(-1) != assets.size())
+        return false;
+    int unresolved = 0;
+    for (const auto asset : assets) {
+        const auto status = asset.toObject().value("status").toString();
+        if (status == "MISSING_DEPENDENCY") ++unresolved;
+        else if (status != "SOURCE_VERIFIED") return false;
+    }
+    m_report = m_stdout;
+    m_packageReady = true;
+    m_summary = QStringLiteral("Smart Copy: %1 · %2 tiles · %3 items · %4 source asset references\n"
+                                "Unresolved assets: %5\nSHA-256: %6\n"
+                                "Inert package only. No assets embedded, no map pasted. "
+                                "Copy package JSON to the OS clipboard if desired.")
+        .arg(m_mapName).arg(counts.value("tiles").toInt()).arg(counts.value("items").toInt())
+        .arg(assets.size()).arg(unresolved).arg(checksum);
+    m_status = QStringLiteral("Smart Copy package prepared — not ready to import.");
+    emit changed();
+    return true;
 }
 bool BbtkRegionScan::acceptPreview(const QJsonObject &obj)
 {
@@ -293,7 +356,15 @@ void BbtkRegionScan::cancel()
 }
 bool BbtkRegionScan::copyReport() const
 {
-    if (busy() || !hasReport() || !qobject_cast<QGuiApplication *>(QCoreApplication::instance())) return false;
+    return hasReport() && copyResult();
+}
+bool BbtkRegionScan::copyPackage() const
+{
+    return hasPackage() && copyResult();
+}
+bool BbtkRegionScan::copyResult() const
+{
+    if (busy() || m_report.isEmpty() || !qobject_cast<QGuiApplication *>(QCoreApplication::instance())) return false;
     auto *clipboard = QGuiApplication::clipboard();
     if (!clipboard) return false;
     clipboard->setText(QString::fromUtf8(m_report));

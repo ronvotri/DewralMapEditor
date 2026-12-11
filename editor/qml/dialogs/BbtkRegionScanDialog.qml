@@ -262,13 +262,13 @@ DmeDialog {
             Text { text: "Trusted local BBTK checkout (contains tools/smart-region-scan.py)"; color: FluentColors.c("text"); width: parent.width; wrapMode: Text.WordWrap }
             Row {
                 width: parent.width; spacing: 6
-                DmeTextField { id: repoField; width: parent.width-76; enabled: !dialog.service.busy }
+                DmeTextField { id: repoField; width: parent.width-76; enabled: !dialog.service.busy; onTextChanged: { dialog.service.clearReport(); dialog.service.clearPreview() } }
                 DmeButton { text: "Browse"; width: 70; enabled: !dialog.service.busy; onClicked: repoPicker.open() }
             }
             Row {
                 width: parent.width; spacing: 6
                 Text { text: "Python"; width: 65; color: FluentColors.c("text"); anchors.verticalCenter: parent.verticalCenter }
-                DmeTextField { id: pythonField; width: parent.width-71; enabled: !dialog.service.busy }
+                DmeTextField { id: pythonField; width: parent.width-71; enabled: !dialog.service.busy; onTextChanged: { dialog.service.clearReport(); dialog.service.clearPreview() } }
             }
             Text { text: "Saved source OT"; color: FluentColors.c("text") }
             DmeComboBox {
@@ -316,30 +316,30 @@ DmeDialog {
                 Column {
                     spacing: 3
                     Text { text: "X1"; color: FluentColors.c("text") }
-                    DmeSpinBox { id: x1; width: 110; from: 0; to: 65535; enabled: !dialog.service.busy }
+                    DmeSpinBox { id: x1; width: 110; from: 0; to: 65535; enabled: !dialog.service.busy; onValueChanged: dialog.service.clearReport() }
                 }
                 Column {
                     spacing: 3
                     Text { text: "Y1"; color: FluentColors.c("text") }
-                    DmeSpinBox { id: y1; width: 110; from: 0; to: 65535; enabled: !dialog.service.busy }
+                    DmeSpinBox { id: y1; width: 110; from: 0; to: 65535; enabled: !dialog.service.busy; onValueChanged: dialog.service.clearReport() }
                 }
                 Column {
                     spacing: 3
                     Text { text: "X2"; color: FluentColors.c("text") }
-                    DmeSpinBox { id: x2; width: 110; from: 0; to: 65535; enabled: !dialog.service.busy }
+                    DmeSpinBox { id: x2; width: 110; from: 0; to: 65535; enabled: !dialog.service.busy; onValueChanged: dialog.service.clearReport() }
                 }
                 Column {
                     spacing: 3
                     Text { text: "Y2"; color: FluentColors.c("text") }
-                    DmeSpinBox { id: y2; width: 110; from: 0; to: 65535; enabled: !dialog.service.busy }
+                    DmeSpinBox { id: y2; width: 110; from: 0; to: 65535; enabled: !dialog.service.busy; onValueChanged: dialog.service.clearReport() }
                 }
             }
             Row {
                 spacing: 8
                 Text { text: "Z Start"; color: FluentColors.c("text"); anchors.verticalCenter: parent.verticalCenter }
-                DmeSpinBox { id: topField; from: 0; to: 15; value: 7; width: 70; enabled: !dialog.service.busy }
+                DmeSpinBox { id: topField; from: 0; to: 15; value: 7; width: 70; enabled: !dialog.service.busy; onValueChanged: dialog.service.clearReport() }
                 Text { text: "Z End"; color: FluentColors.c("text"); anchors.verticalCenter: parent.verticalCenter }
-                DmeSpinBox { id: bottomField; from: 0; to: 15; value: 7; width: 70; enabled: !dialog.service.busy }
+                DmeSpinBox { id: bottomField; from: 0; to: 15; value: 7; width: 70; enabled: !dialog.service.busy; onValueChanged: dialog.service.clearReport() }
             }
             Flow {
                 width: parent.width; spacing: 6
@@ -362,7 +362,26 @@ DmeDialog {
                             rect:[x1.value,y1.value,x2.value,y2.value], top:topField.value, bottom:bottomField.value});
                     }
                 }
-                DmeButton { text: "Cancel scan"; enabled: dialog.service.busy; onClicked: dialog.service.cancel() }
+                DmeButton {
+                    text: "Smart Copy — prepare package";
+                    enabled: !dialog.service.busy && sourceMap.text.length>0 && sourceProfile.text.length>0
+                        && topField.value<=bottomField.value && x1.value<=x2.value && y1.value<=y2.value
+                    onClicked: {
+                        dialog.remember();
+                        dialog.notice="";
+                        dialog.service.startPackage({repository:repoField.text,python:pythonField.text,
+                            map:sourceMap.text,sourceProfile:sourceProfile.text,
+                            rect:[x1.value,y1.value,x2.value,y2.value],top:topField.value,bottom:bottomField.value});
+                    }
+                }
+                DmeButton {
+                    text: "Copy package JSON";
+                    enabled: dialog.service.hasPackage && !dialog.service.busy
+                    onClicked: dialog.notice=dialog.service.copyPackage()
+                        ? "Inert package copied to OS clipboard. Smart Paste is not available yet."
+                        : "No package copied."
+                }
+                DmeButton { text: "Cancel job"; enabled: dialog.service.busy; onClicked: dialog.service.cancel() }
                 DmeButton {
                     text: "Copy full JSON report"; enabled: dialog.service.hasReport && !dialog.service.busy
                     onClicked: dialog.notice = dialog.service.copyReport() ? "Report copied." : "No report copied."

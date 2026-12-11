@@ -111,6 +111,28 @@ int main(int argc,char **argv)
         || !check(service.startPreview(p) && waitForJob(service) && service.previewUrl().isLocalFile(),"Preview recovery failed")) return 1;
     const auto lastPath=service.previewUrl().toLocalFile();
     service.clearPreview();
-    return check(service.previewUrl().isEmpty() && !QFileInfo(lastPath).exists() && read(map)==marker
-                 && read(source)=="{}" && read(target)=="{}","Preview cleanup or read-only guarantee failed") ? 0 : 1;
+    if (!check(service.previewUrl().isEmpty() && !QFileInfo(lastPath).exists() && read(map)==marker
+                 && read(source)=="{}" && read(target)=="{}","Preview cleanup or read-only guarantee failed")) return 1;
+    // Isolated native process test: this fixture tests envelope and argv only.
+    // The real Python builder's separate tests check the checksum and tile tree.
+    const QByteArray packageFixture =
+        "import sys,json,pathlib\n"
+        "a=sys.argv[1:]; assert a[4:]==['--package','--rect','100','200','101','201','--floors','5','6','7']\n"
+        "p=dict(schema='bbtk-smart-region-package-v1',readyToImport=False,policy=dict(activation='NONE',assetMode='REFERENCES_ONLY',sourceRights='REVIEW_REQUIRED'),provenance=dict(map=dict(name=pathlib.Path(a[1]).name)),selection=dict(rect=[100,200,101,201],floors=[5,6,7],anchor=[100,200,5]),counts=dict(tiles=1,items=1,distinctItems=1),sourceTiles=[{}],assets=[dict(status='MISSING_DEPENDENCY')],pendingMetadata={})\n"
+        "print(json.dumps(dict(phase='smart-copy-package',payload=p,sha256='a'*64)))\n";
+    auto pc=c; pc.remove("targetProfile");
+    if (!write(script,packageFixture) || !check(service.startPackage(pc) && waitForJob(service)
+        && service.hasPackage() && !service.hasReport() && service.summary().contains("Unresolved assets: 1"),
+        qPrintable(service.status()))) return 1;
+    auto stalePackage=packageFixture; stalePackage.replace("anchor=[100,200,5]","anchor=[100,200,6]");
+    if (!write(script,stalePackage) || !check(service.startPackage(pc) && waitForJob(service)
+        && !service.hasPackage(),"Mismatched package anchor accepted")) return 1;
+    auto activePackage=packageFixture; activePackage.replace("readyToImport=False","readyToImport=True");
+    if (!write(script,activePackage) || !check(service.startPackage(pc) && waitForJob(service)
+        && !service.hasPackage(),"Import-ready package accepted")) return 1;
+    if (!write(script,packageFixture) || !check(service.startPackage(pc) && waitForJob(service)
+        && service.hasPackage(),"Package recovery failed")) return 1;
+    service.clearReport();
+    return check(!service.hasPackage() && !service.hasReport() && read(map)==marker
+                 && read(source)=="{}" && read(target)=="{}","Package cleanup or source immutability failed") ? 0 : 1;
 }
