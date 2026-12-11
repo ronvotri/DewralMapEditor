@@ -116,7 +116,13 @@ QVariantMap MapView::itemContextInfo(const OtbmMapItem &item, int index,
              item.extra ? item.extra->description : QString());
     m.insert(QStringLiteral("doorId"), item.extra ? item.extra->door_id : 0);
     m.insert(QStringLiteral("tier"), item.extra ? item.extra->tier : 0);
-    m.insert(QStringLiteral("writable"), (ci && ci->has(ClientProperty::Writable)) || !text.isEmpty());
+    const QString name = m.value(QStringLiteral("name")).toString();
+    const bool sign = name.split(QLatin1Char(' ')).contains(QStringLiteral("sign"), Qt::CaseInsensitive);
+    m.insert(QStringLiteral("sign"), sign);
+    m.insert(QStringLiteral("writable"), sign || (ci && ci->has(ClientProperty::Writable)) || !text.isEmpty());
+    m.insert(QStringLiteral("canEnableText"), !item.is_ground && !fluid && !subtypeEditable
+        && !item.children() && !item.depotId() && !item.actionId() && !item.uniqueId()
+        && !(m_otb && m_otb->isTeleportItem(item.server_id)));
 
     const bool isTele = m_otb && m_otb->isTeleportItem(item.server_id);
     const bool hasTele = item.extra && item.extra->has_teleport;
@@ -480,6 +486,11 @@ bool MapView::moveStackItemAt(int x, int y, int z, int index, int targetIndex)
 
 bool MapView::rotateContextItem()
 {
+    return replaceContextItemVariant(0);
+}
+
+bool MapView::replaceContextItemVariant(int serverId)
+{
     if (!m_otbm || !m_otb) return false;
 
     bool changed = false;
@@ -490,8 +501,18 @@ bool MapView::rotateContextItem()
             || m_itemController.contextItemIndex() >= static_cast<int>(tile->items.size())) {
             return false;
         }
-        const int target = m_otb->rotateToForServerId(
-            tile->items[static_cast<size_t>(m_itemController.contextItemIndex())].server_id);
+        const auto &item = tile->items[static_cast<size_t>(m_itemController.contextItemIndex())];
+        const int target = serverId == 0 ? m_otb->rotateToForServerId(item.server_id) : serverId;
+        if (serverId != 0) {
+            const auto isSign = [this](int id) {
+                return m_otb->nameForServerId(id).split(QLatin1Char(' '))
+                    .contains(QStringLiteral("sign"), Qt::CaseInsensitive);
+            };
+            if (!isSign(item.server_id) || !isSign(target)) return false;
+            if (item.is_ground || item.has_subtype_attribute || item.actionId()
+                || item.uniqueId() || item.depotId() || item.children()
+                || (item.extra && (item.extra->has_teleport || item.extra->door_id))) return false;
+        }
         if (target <= 0 || target > 65535 || m_otb->rowForServerId(target) < 0) {
             return false;
         }

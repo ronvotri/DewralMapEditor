@@ -23,7 +23,7 @@ DmeDialog {
     }
 
     readonly property bool isTeleport: ctx.teleport === true
-    readonly property bool isWritable: ctx.writable === true
+    readonly property bool isWritable: ctx.writable === true || enableText.checked
     readonly property bool isFluid: ctx.fluid === true
     // Subtype IDs follow RME, including the alternate water and slime values.
     readonly property var fluidTypes: [
@@ -62,6 +62,10 @@ DmeDialog {
         fluidField.currentIndex = fluidIndex;
         aidField.value = ctx.actionId > 0 ? ctx.actionId : 0;
         uidField.value = ctx.uniqueId > 0 ? ctx.uniqueId : 0;
+        variantError.visible = false;
+        signVariant.value = ctx.serverId || 1;
+        enableText.checked = false;
+        unicodePreview.checked = true;
         textField.text = ctx.text !== undefined ? ctx.text : "";
         descriptionField.text = ctx.description !== undefined ? ctx.description : "";
         depotField.value = ctx.depotId > 0 ? ctx.depotId : 0;
@@ -284,6 +288,38 @@ DmeDialog {
             }
 
             Row {
+                visible: propsDialog.ctx.sign === true
+                spacing: 8
+                SpinBox {
+                    id: signVariant
+                    from: 1
+                    to: 65535
+                    editable: true
+                    value: propsDialog.ctx.serverId || 1
+                }
+                Button {
+                    text: "Replace with sign ID"
+                    onClicked: {
+                        if (mapCtrl && mapCtrl.replaceContextItemVariant(signVariant.value))
+                            propsDialog.applyAndClose();
+                        else
+                            variantError.visible = true;
+                    }
+                }
+                Label {
+                    id: variantError
+                    visible: false
+                    text: "Choose a valid sign variant."
+                }
+            }
+
+            CheckBox {
+                id: enableText
+                text: "Enable Readable Text"
+                visible: propsDialog.ctx.canEnableText === true && propsDialog.ctx.writable !== true
+            }
+
+            Row {
                 visible: propsDialog.isWritable
                 width: parent.width
                 spacing: 10
@@ -338,9 +374,15 @@ DmeDialog {
                     spacing: 4
 
                     Text {
-                        text: "In-game preview (Tibia 7.72)"
+                        text: unicodePreview.checked ? "BBTK Unicode Preview" : "In-game preview (Tibia 7.72)"
                         color: Colors.c("text")
                         font.pixelSize: Colors.size(12)
+                    }
+
+                    CheckBox {
+                        id: unicodePreview
+                        text: "Unicode"
+                        checked: true
                     }
 
                     Rectangle {
@@ -355,8 +397,22 @@ DmeDialog {
                             kind: "field"
                         }
 
+                        ScrollView {
+                            anchors.fill: parent
+                            anchors.margins: 6
+                            visible: unicodePreview.checked
+                            TextArea {
+                                readOnly: true
+                                text: textField.text
+                                textFormat: TextEdit.PlainText
+                                wrapMode: TextEdit.Wrap
+                                color: Colors.c("text")
+                            }
+                        }
+
                         ListView {
                             objectName: "itemPropertiesTextPreview"
+                            visible: !unicodePreview.checked
                             x: 6
                             y: 6
                             width: 232

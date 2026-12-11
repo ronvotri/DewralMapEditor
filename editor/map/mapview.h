@@ -643,6 +643,7 @@ public:
     Q_INVOKABLE bool removeStackItemAt(int x, int y, int z, int index);
     Q_INVOKABLE bool moveStackItemAt(int x, int y, int z, int index, int targetIndex);
     Q_INVOKABLE bool rotateContextItem();
+    Q_INVOKABLE bool replaceContextItemVariant(int serverId);
     Q_INVOKABLE bool switchContextDoor();
     Q_INVOKABLE QVariantMap searchItems(const QString &type, bool selectionOnly) const;
     Q_INVOKABLE QVariantMap findItemLocations(int itemId, bool clientId) const;
