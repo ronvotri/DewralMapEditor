@@ -78,11 +78,12 @@ DmeDialog {
     FileDialog {
         id: filePicker
         property int destination: 0
-        nameFilters: destination === 0 ? ["OTBM maps (*.otbm)"] : ["Scanner profiles (*.json)"]
+        nameFilters: destination === 0 || destination === 3 ? ["OTBM maps (*.otbm)"] : ["Scanner profiles (*.json)"]
         onAccepted: {
             if (destination === 0) sourceMap.text = selectedFile.toString();
             else if (destination === 1) sourceProfile.text = selectedFile.toString();
-            else targetProfile.text = selectedFile.toString();
+            else if (destination === 2) targetProfile.text = selectedFile.toString();
+            else if (destination === 3) targetMap.text = selectedFile.toString();
         }
     }
     DmeDialog {
@@ -304,7 +305,7 @@ DmeDialog {
             Text { text: "BBTK target catalogue profile (.json)"; color: FluentColors.c("text") }
             Row {
                 width: parent.width; spacing: 6
-                DmeTextField { id: targetProfile; width: parent.width-76; enabled: !dialog.service.busy }
+                DmeTextField { id: targetProfile; width: parent.width-76; enabled: !dialog.service.busy; onTextChanged: dialog.service.clearPlan() }
                 DmeButton { text: "Browse"; width: 70; enabled: !dialog.service.busy; onClicked: {filePicker.destination=2;filePicker.open()} }
             }
             Text {
@@ -378,13 +379,69 @@ DmeDialog {
                     text: "Copy package JSON";
                     enabled: dialog.service.hasPackage && !dialog.service.busy
                     onClicked: dialog.notice=dialog.service.copyPackage()
-                        ? "Inert package copied to OS clipboard. Smart Paste is not available yet."
+                        ? "Inert package copied to OS clipboard. No map pasted."
                         : "No package copied."
                 }
                 DmeButton { text: "Cancel job"; enabled: dialog.service.busy; onClicked: dialog.service.cancel() }
                 DmeButton {
-                    text: "Copy full JSON report"; enabled: dialog.service.hasReport && !dialog.service.busy
+                    text: dialog.service.hasPlan ? "Copy paste plan JSON" : "Copy full JSON report"; enabled: dialog.service.hasReport && !dialog.service.busy
                     onClicked: dialog.notice = dialog.service.copyReport() ? "Report copied." : "No report copied."
+                }
+            }
+            Rectangle {
+                width: parent.width; height: 1; color: "#50565e"
+            }
+            Text {
+                width: parent.width; wrapMode: Text.WordWrap; color: FluentColors.c("text")
+                font.bold: true
+                text: "Smart Paste Preview — saved destination only"
+            }
+            Text {
+                width: parent.width; wrapMode: Text.WordWrap; color: FluentColors.c("text")
+                text: "Choose a separate saved copy of the BBTK map. The preview reads the disk version; unsaved editor changes are not included. No map or assets will be written."
+            }
+            Row {
+                width: parent.width; spacing: 6
+                DmeTextField {
+                    id: targetMap; width: parent.width-76; enabled: !dialog.service.busy
+                    placeholderText: "Saved destination map (.otbm)"
+                    onTextChanged: dialog.service.clearPlan()
+                }
+                DmeButton { text: "Browse"; width: 70; enabled: !dialog.service.busy; onClicked: {filePicker.destination=3;filePicker.open()} }
+            }
+            Flow {
+                width: parent.width; spacing: 8
+                Column {
+                    spacing: 3
+                    Text { text: "Target X"; color: FluentColors.c("text") }
+                    DmeSpinBox { id: destX; width: 110; from: 0; to: 65535; enabled: !dialog.service.busy; onValueChanged: dialog.service.clearPlan() }
+                }
+                Column {
+                    spacing: 3
+                    Text { text: "Target Y"; color: FluentColors.c("text") }
+                    DmeSpinBox { id: destY; width: 110; from: 0; to: 65535; enabled: !dialog.service.busy; onValueChanged: dialog.service.clearPlan() }
+                }
+                Column {
+                    spacing: 3
+                    Text { text: "Target top Z"; color: FluentColors.c("text") }
+                    DmeSpinBox { id: destZ; width: 110; from: 0; to: 15; value: 7; enabled: !dialog.service.busy; onValueChanged: dialog.service.clearPlan() }
+                }
+            }
+            Text {
+                width: parent.width; wrapMode: Text.WordWrap; color: FluentColors.c("text")
+                text: "Policy: EMPTY_ONLY. Existing tiles are not overwritten. Prepare Smart Copy first. Adjust destination and run the plan again as needed."
+            }
+            DmeButton {
+                text: "Smart Paste Preview — check destination"
+                enabled: !dialog.service.busy && dialog.service.hasPackage
+                    && targetMap.text.length>0 && targetProfile.text.length>0
+                onClicked: {
+                    dialog.notice="";
+                    dialog.service.startPlan({repository:repoField.text,python:pythonField.text,
+                        map:sourceMap.text,sourceProfile:sourceProfile.text,
+                        targetProfile:targetProfile.text,targetMap:targetMap.text,
+                        rect:[x1.value,y1.value,x2.value,y2.value],top:topField.value,bottom:bottomField.value,
+                        anchor:[destX.value,destY.value,destZ.value]});
                 }
             }
             Text {

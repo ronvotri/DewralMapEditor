@@ -132,7 +132,36 @@ int main(int argc,char **argv)
         && !service.hasPackage(),"Import-ready package accepted")) return 1;
     if (!write(script,packageFixture) || !check(service.startPackage(pc) && waitForJob(service)
         && service.hasPackage(),"Package recovery failed")) return 1;
+    // Planner accepts only a saved target plus the current inert package.
+    const auto dest=temp.filePath("destination & map.otbm");
+    if (!write(dest,"target marker")) return 1;
+    const QByteArray planFixture =
+        "import sys,json,pathlib\n"
+        "a=sys.argv[1:]; assert a[4]=='--plan-paste' and a[6]=='--target-map' and pathlib.Path(a[7]).name=='destination & map.otbm'\n"
+        "assert a[8]=='--target-profile' and a[10:]==['--anchor','300','400','3']\n"
+        "p=json.loads(pathlib.Path(a[5]).read_text()); assert p['sha256']=='a'*64\n"
+        "audit=dict(occupiedTiles=1,tileOverlaps=dict(samples=[dict(position=[300,400,3])]))\n"
+        "audit.update({k:dict(count=0) for k in ['actorOverlaps','spawnEnvelopeWarnings','townWaypointOverlaps','globalIdCollisionEvidence','opaqueTargetObjects']})\n"
+        "print(json.dumps(dict(schema=1,phase='read-only-paste-plan',status='BLOCKED',readyToImport=False,packageSha256=p['sha256'],source=p['payload']['provenance'],target=dict(map=dict(name=pathlib.Path(a[7]).name)),placement=dict(anchor=[300,400,3],rect=[300,400,301,401],floors=[3,4,5],overlapPolicy='EMPTY_ONLY',selectedTiles=1,occupiedTiles=1,unoccupiedTilePositions=0),destinationAudit=audit,assetSummary={'MISSING_DEPENDENCY':1},unresolvedAssets=1,pendingMetadataCounts={},blockers=['PASTE_TRANSACTION_NOT_IMPLEMENTED'],planSha256='b'*64)))\n";
+    auto dc=c; dc["targetMap"]=dest; dc["anchor"]=QVariantList{300,400,3};
+    if (!write(script,planFixture) || !check(service.startPlan(dc) && waitForJob(service)
+        && service.hasPackage() && service.hasPlan() && service.hasReport()
+        && service.summary().contains("occupied: 1"),qPrintable(service.status()))) return 1;
+    service.clearPlan();
+    if (!check(service.hasPackage() && !service.hasReport() && !service.hasPlan(),"Changing destination discarded package or retained stale plan")) return 1;
+    auto stalePlan=planFixture; stalePlan.replace("anchor=[300,400,3]","anchor=[301,400,3]");
+    if (!write(script,stalePlan) || !check(service.startPlan(dc) && waitForJob(service)
+        && service.hasPackage() && !service.hasPlan(),"Stale destination accepted")) return 1;
+    auto activePlan=planFixture; activePlan.replace("readyToImport=False","readyToImport=True");
+    if (!write(script,activePlan) || !check(service.startPlan(dc) && waitForJob(service)
+        && !service.hasPlan() && service.hasPackage(),"Import-ready plan accepted")) return 1;
+    auto invalidDest=dc; invalidDest["anchor"]=QVariantList{300,400,15};
+    if (!check(!service.startPlan(invalidDest) && service.hasPackage(),"Out-of-bounds destination accepted")) return 1;
+    invalidDest=dc; invalidDest["targetMap"]=map;
+    if (!check(!service.startPlan(invalidDest) && service.hasPackage(),"Original source selected as target")) return 1;
+    if (!write(script,planFixture) || !check(service.startPlan(dc) && waitForJob(service) && service.hasPlan(),"Plan recovery failed")) return 1;
     service.clearReport();
-    return check(!service.hasPackage() && !service.hasReport() && read(map)==marker
-                 && read(source)=="{}" && read(target)=="{}","Package cleanup or source immutability failed") ? 0 : 1;
+    return check(!service.hasPackage() && !service.hasReport() && !service.hasPlan() && read(map)==marker
+                 && read(dest)=="target marker" && read(source)=="{}" && read(target)=="{}",
+                 "Plan cleanup or source/target immutability failed") ? 0 : 1;
 }

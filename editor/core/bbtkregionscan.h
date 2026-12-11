@@ -6,6 +6,7 @@
 #include <QJsonArray>
 #include <QUrl>
 #include <QTemporaryDir>
+#include <QTemporaryFile>
 #include <memory>
 #include <QtQml/qqmlregistration.h>
 
@@ -19,6 +20,7 @@ class BbtkRegionScan : public QObject {
     Q_PROPERTY(QString summary READ summary NOTIFY changed)
     Q_PROPERTY(bool hasReport READ hasReport NOTIFY changed)
     Q_PROPERTY(bool hasPackage READ hasPackage NOTIFY changed)
+    Q_PROPERTY(bool hasPlan READ hasPlan NOTIFY changed)
     Q_PROPERTY(QUrl previewUrl READ previewUrl NOTIFY changed)
     Q_PROPERTY(QVariantList previewRect READ previewRect NOTIFY changed)
     Q_PROPERTY(int previewFloor READ previewFloor NOTIFY changed)
@@ -31,8 +33,9 @@ public:
     bool busy() const { return m_busy; }
     QString status() const { return m_status; }
     QString summary() const { return m_summary; }
-    bool hasReport() const { return !m_report.isEmpty() && !m_packageReady; }
-    bool hasPackage() const { return !m_report.isEmpty() && m_packageReady; }
+    bool hasReport() const { return !m_report.isEmpty(); }
+    bool hasPackage() const { return !m_package.isEmpty(); }
+    bool hasPlan() const { return hasReport() && m_mode == Mode::Plan; }
     QUrl previewUrl() const { return m_previewUrl; }
     QVariantList previewRect() const { return m_previewRect; }
     int previewFloor() const { return m_previewFloor; }
@@ -42,6 +45,8 @@ public:
     Q_INVOKABLE bool start(const QVariantMap &configuration);
     Q_INVOKABLE bool startPreview(const QVariantMap &configuration);
     Q_INVOKABLE bool startPackage(const QVariantMap &configuration);
+    Q_INVOKABLE bool startPlan(const QVariantMap &configuration);
+    Q_INVOKABLE void clearPlan();
     Q_INVOKABLE bool copyPackage() const;
     Q_INVOKABLE void clearPreview();
     Q_INVOKABLE void cancel();
@@ -50,10 +55,11 @@ public:
 signals:
     void changed();
 private:
-    enum class Mode { Scan, Preview, Package };
+    enum class Mode { Scan, Preview, Package, Plan };
     bool startJob(const QVariantMap &configuration, Mode mode);
     bool acceptPackage(const QJsonObject &obj);
-    bool copyResult() const;
+    bool acceptPlan(const QJsonObject &obj);
+    bool copyResult(const QByteArray &bytes) const;
     bool acceptPreview(const QJsonObject &obj);
     void resetPreview();
     void readOutput();
@@ -61,12 +67,15 @@ private:
     bool reject(const QString &message);
     QProcess m_process;
     QTimer m_timeout;
-    QByteArray m_stdout, m_stderr, m_report;
+    QByteArray m_stdout, m_stderr, m_report, m_package;
+    QString m_packageSummary, m_packageSha, m_targetName;
+    QJsonArray m_planAnchor, m_planRect, m_planFloors;
+    std::unique_ptr<QTemporaryFile> m_planInput;
     QString m_status, m_summary, m_stopReason, m_mapName;
     QJsonArray m_rect, m_floors;
     bool m_busy = false;
     Mode m_mode = Mode::Scan;
-    bool m_packageReady = false;
+
     std::unique_ptr<QTemporaryDir> m_previewDir;
     QUrl m_previewUrl;
     QVariantList m_previewRect, m_previewTowns, m_previewBounds;
