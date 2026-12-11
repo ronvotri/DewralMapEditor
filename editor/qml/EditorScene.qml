@@ -21,7 +21,7 @@ DmeWindow {
     readonly property alias profileMapView: workspace.mapView
 
     function toolEnvironment() {
-        return ({activityLoader: activityLoader, aiMapAssistantLoader: aiMapAssistantLoader, app: app, browseFieldLoader: browseFieldLoader, brushEditorLoader: brushEditorLoader, cleanupLoader: cleanupLoader, colorizeLoader: colorizeLoader, containerDialog: containerDialog, containerLoader: containerLoader, creatureManagerLoader: creatureManagerLoader, customMapGeneratorLoader: customMapGeneratorLoader, dungeonGeneratorLoader: dungeonGeneratorLoader, exportMinimapLoader: exportMinimapLoader, findItemLoader: findItemLoader, gotoPosLoader: gotoPosLoader, groundClusterGeneratorLoader: groundClusterGeneratorLoader, importMapLoader: importMapLoader, luaGeneratorLoader: luaGeneratorLoader, mapPropsLoader: mapPropsLoader, mapSyncLoader: mapSyncLoader, newMapLoader: newMapLoader, numberedZonesLoader: numberedZonesLoader, palette: palette, prefs: prefs, propsDialog: propsDialog, propsDialogLoader: propsDialogLoader, searchResultsLoader: searchResultsLoader, selectionItemLoader: selectionItemLoader, statsLoader: statsLoader, terrainGeneratorLoader: terrainGeneratorLoader, themeLoader: themeLoader, tileMapGenDialog: tileMapGenDialog, tileMapGenLoader: tileMapGenLoader, townsLoader: townsLoader, waypointsLoader: waypointsLoader, weatherLoader: weatherLoader, workspace: workspace});
+        return ({activityLoader: activityLoader, aiMapAssistantLoader: aiMapAssistantLoader, app: app, browseFieldLoader: browseFieldLoader, brushEditorLoader: brushEditorLoader, cleanupLoader: cleanupLoader, colorizeLoader: colorizeLoader, containerDialog: containerDialog, containerLoader: containerLoader, creatureManagerLoader: creatureManagerLoader, customFloorRangeLoader: customFloorRangeLoader, customMapGeneratorLoader: customMapGeneratorLoader, dungeonGeneratorLoader: dungeonGeneratorLoader, exportMinimapLoader: exportMinimapLoader, findItemLoader: findItemLoader, gotoPosLoader: gotoPosLoader, groundClusterGeneratorLoader: groundClusterGeneratorLoader, importMapLoader: importMapLoader, luaGeneratorLoader: luaGeneratorLoader, mapPropsLoader: mapPropsLoader, mapSyncLoader: mapSyncLoader, newMapLoader: newMapLoader, numberedZonesLoader: numberedZonesLoader, palette: palette, prefs: prefs, propsDialog: propsDialog, propsDialogLoader: propsDialogLoader, searchResultsLoader: searchResultsLoader, selectionItemLoader: selectionItemLoader, statsLoader: statsLoader, terrainGeneratorLoader: terrainGeneratorLoader, themeLoader: themeLoader, tileMapGenDialog: tileMapGenDialog, tileMapGenLoader: tileMapGenLoader, townsLoader: townsLoader, waypointsLoader: waypointsLoader, weatherLoader: weatherLoader, workspace: workspace});
     }
     property int smokeDocumentTiles: 0
     property bool smokeCreateDialog: false
@@ -459,6 +459,7 @@ DmeWindow {
         goToDialog: gotoPosDialog
         townsDialog: townsDialog
         waypointsDialog: waypointsDialog
+        customFloorRangeDialog: customFloorRangeDialog
         creatureManagerDialog: creatureManagerDialog
         mapSyncDialog: mapSyncDialog
         weatherDialog: weatherDialog
@@ -1337,6 +1338,20 @@ DmeWindow {
     LazyToolHost {
         id: waypointsLoader
         toolSource: Qt.resolvedUrl("tools/WaypointsDialogTool.qml")
+        initialProperties: ({environment: toolEnvironment()})
+        onLoadFailed: message => app.showToast(message)
+    }
+
+    QtObject {
+        id: customFloorRangeDialog
+        function open() {
+            if (!customFloorRangeLoader.ensureLoaded()) return false;
+            customFloorRangeLoader.item["open"]();
+        }
+    }
+    LazyToolHost {
+        id: customFloorRangeLoader
+        toolSource: Qt.resolvedUrl("tools/CustomFloorRangeDialogTool.qml")
         initialProperties: ({environment: toolEnvironment()})
         onLoadFailed: message => app.showToast(message)
     }

@@ -84,6 +84,16 @@ void MapView::copySelection()
         else { minX = std::min(minX, x); minY = std::min(minY, y); }
     }
 
+    // Explicit range selections anchor their clipboard at the chosen top Z,
+    // independent of the floor the owner happened to be viewing during Copy.
+    int baseZ = m_navigationController.floor();
+    if (selectionFloors() == 3 && m_selectionController.wholeStack()
+        && std::all_of(m_selectionController.selected().cbegin(),
+                       m_selectionController.selected().cend(), [this](quint64 key) {
+            return selZ(key) >= customSelectionTop() && selZ(key) <= customSelectionBottom();
+        }))
+        baseZ = customSelectionTop();
+
     std::lock_guard<std::recursive_mutex> dlk(m_dataMutex);
     m_selectionController.clipboard().clear();
     for (quint64 key : m_selectionController.selected()) {
@@ -99,12 +109,12 @@ void MapView::copySelection()
             const quint64 ownerKey = selKey(ox,oy,oz);
             ct.ownerInSelection = m_selectionController.selected().contains(ownerKey)
                 && (m_selectionController.wholeStack() || m_selectionController.entity(ownerKey) == -3 || m_selectionController.entity(ownerKey) == -4);
-            ct.ownerDx = ox - minX; ct.ownerDy = oy - minY; ct.ownerDz = oz - m_navigationController.floor();
+            ct.ownerDx = ox - minX; ct.ownerDy = oy - minY; ct.ownerDz = oz - baseZ;
         }
         ct.dx = x - minX;
         ct.dy = y - minY;
 
-        ct.dz = z - m_navigationController.floor();
+        ct.dz = z - baseZ;
 
         if (m_selectionController.wholeStack()) {
             ct.items.assign(t->items.begin(), t->items.end());

@@ -1,7 +1,7 @@
 name: BBTK Edition portable and selection QA
 on:
   push:
-    branches: [feature/bbtk-editor]
+    branches: [feature/bbtk-editor, 'feature/bbtk-smart-region-floors-*']
   workflow_dispatch:
 permissions:
   contents: read

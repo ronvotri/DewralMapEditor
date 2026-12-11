@@ -98,6 +98,7 @@ set(DME_QML_FILES
     editor/qml/dialogs/SelectionItemDialog.qml
     editor/qml/dialogs/TerrainGeneratorDialog.qml
     editor/qml/dialogs/TileMapGenDialog.qml
+    editor/qml/dialogs/CustomFloorRangeDialog.qml
     editor/qml/dialogs/TownsDialog.qml
     editor/qml/dialogs/UiColorizeDialog.qml
     editor/qml/dialogs/WallBrushEditor.qml
@@ -177,6 +178,7 @@ set(DME_QML_FILES
     editor/qml/tools/StartupOpenMapDialog.qml
     editor/qml/tools/TerrainGeneratorDialogTool.qml
     editor/qml/tools/TileMapGenDialogTool.qml
+    editor/qml/tools/CustomFloorRangeDialogTool.qml
     editor/qml/tools/TownsDialogTool.qml
     editor/qml/tools/UiColorizeDialogTool.qml
     editor/qml/tools/WaypointsDialogTool.qml
