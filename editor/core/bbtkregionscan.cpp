@@ -1,0 +1,221 @@
+#include "bbtkregionscan.h"
+#include <QClipboard>
+#include <QCoreApplication>
+#include <QDir>
+#include <QFileInfo>
+#include <QGuiApplication>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QProcessEnvironment>
+#include <QUrl>
+#include <algorithm>
+#include <cmath>
+
+namespace {
+constexpr qsizetype maxOutput = 16 * 1024 * 1024;
+constexpr qsizetype maxError = 64 * 1024;
+QString localPath(const QVariant &value)
+{
+    const QString text = value.toString().trimmed();
+    const QUrl url(text);
+    return url.isLocalFile() ? url.toLocalFile() : text;
+}
+QString inputFile(const QVariant &value, const QString &suffix)
+{
+    const QString path = localPath(value);
+    if (path.isEmpty() || !QDir::isAbsolutePath(path)) return {};
+    const QFileInfo info(path);
+    if (!info.isFile() || info.suffix().compare(suffix, Qt::CaseInsensitive) != 0) return {};
+    return info.canonicalFilePath();
+}
+bool number(const QVariant &value, int maximum, int &out)
+{
+    bool ok = false;
+    const double n = value.toDouble(&ok);
+    if (!ok || !std::isfinite(n) || n < 0 || n > maximum || std::floor(n) != n) return false;
+    out = static_cast<int>(n);
+    return true;
+}
+}
+
+BbtkRegionScan::BbtkRegionScan(QObject *parent) : QObject(parent)
+{
+    m_timeout.setSingleShot(true);
+    m_timeout.setInterval(10 * 60 * 1000);
+    connect(&m_timeout, &QTimer::timeout, this, [this] {
+        if (!m_busy) return;
+        m_stopReason = QStringLiteral("Scan exceeded the 10-minute limit. No report accepted.");
+        m_process.kill();
+    });
+    connect(&m_process, &QProcess::readyReadStandardOutput, this, &BbtkRegionScan::readOutput);
+    connect(&m_process, &QProcess::readyReadStandardError, this, &BbtkRegionScan::readOutput);
+    connect(&m_process, qOverload<int,QProcess::ExitStatus>(&QProcess::finished),
+            this, &BbtkRegionScan::finish);
+    connect(&m_process, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
+        if (error == QProcess::FailedToStart && m_busy) {
+            m_stopReason = QStringLiteral("Could not start Python: ") + m_process.errorString();
+            finish(-1, QProcess::CrashExit);
+        }
+    });
+}
+BbtkRegionScan::~BbtkRegionScan()
+{
+    m_timeout.stop();
+    disconnect(&m_process, nullptr, this, nullptr);
+    if (m_process.state() != QProcess::NotRunning) {
+        m_process.kill();
+        m_process.waitForFinished(3000);
+    }
+}
+bool BbtkRegionScan::reject(const QString &message)
+{
+    m_status = message;
+    m_report.clear();
+    m_summary.clear();
+    emit changed();
+    return false;
+}
+void BbtkRegionScan::clearReport()
+{
+    if (busy()) return;
+    m_report.clear();
+    m_summary.clear();
+    m_status.clear();
+    emit changed();
+}
+
+bool BbtkRegionScan::start(const QVariantMap &c)
+{
+    if (busy()) return false;
+    const QString repoText = localPath(c.value("repository"));
+    const QString repo = QDir::isAbsolutePath(repoText) ? QDir(repoText).canonicalPath() : QString{};
+    if (repo.isEmpty())
+        return reject(QStringLiteral("Choose the trusted BBTK scanner repository."));
+    const QString script = inputFile(QDir(repo).filePath("tools/smart-region-scan.py"), "py");
+    // Do not permit a repository symlink to redirect execution elsewhere.
+    if (script.isEmpty() || !QDir(repo).relativeFilePath(script).startsWith(QStringLiteral("tools/")))
+        return reject(QStringLiteral("Scanner is missing from this BBTK checkout (Phase 1A required)."));
+    const QString map = inputFile(c.value("map"), "otbm");
+    const QString source = inputFile(c.value("sourceProfile"), "json");
+    const QString target = inputFile(c.value("targetProfile"), "json");
+    if (map.isEmpty() || source.isEmpty() || target.isEmpty())
+        return reject(QStringLiteral("Choose an existing source OTBM and both explicit JSON profiles."));
+    const auto rect = c.value("rect").toList();
+    if (rect.size() != 4) return reject(QStringLiteral("Enter four rectangle coordinates."));
+    int r[4];
+    for (int i = 0; i < 4; ++i)
+        if (!number(rect[i], 65535, r[i])) return reject(QStringLiteral("Invalid X/Y coordinate."));
+    int top, bottom;
+    if (r[0] > r[2] || r[1] > r[3]
+        || !number(c.value("top"), 15, top) || !number(c.value("bottom"), 15, bottom)
+        || top > bottom)
+        return reject(QStringLiteral("Invalid rectangle or floor range."));
+    if (qint64(r[2]-r[0]+1) * qint64(r[3]-r[1]+1) * (bottom-top+1) > 1000000)
+        return reject(QStringLiteral("Selection exceeds the one-million-cell scanner limit."));
+
+    QStringList args{"-B",script,"--map",map,"--source-profile",source,"--target-profile",target,"--rect"};
+    m_rect = QJsonArray{};
+    for (const int n : r) { args << QString::number(n); m_rect.append(n); }
+    args << "--floors";
+    m_floors = QJsonArray{};
+    for (int z = top; z <= bottom; ++z) { args << QString::number(z); m_floors.append(z); }
+    QString python = localPath(c.value("python"));
+    if (python.isEmpty()) python = QStringLiteral("python");
+    auto env = QProcessEnvironment::systemEnvironment();
+    env.remove(QStringLiteral("PYTHONPATH"));
+    env.remove(QStringLiteral("PYTHONHOME"));
+    env.insert(QStringLiteral("PYTHONUTF8"), QStringLiteral("1"));
+    env.insert(QStringLiteral("PYTHONDONTWRITEBYTECODE"), QStringLiteral("1"));
+    m_process.setProcessEnvironment(env);
+    m_process.setWorkingDirectory(repo);
+    m_stdout.clear(); m_stderr.clear(); m_report.clear(); m_summary.clear(); m_stopReason.clear();
+    m_mapName = QFileInfo(map).fileName();
+    m_busy = true;
+    m_status = QStringLiteral("Scanning source in a separate read-only process…");
+    emit changed();
+    m_timeout.start();
+    m_process.start(python, args);
+    return true;
+}
+void BbtkRegionScan::readOutput()
+{
+    const QByteArray out = m_process.readAllStandardOutput();
+    const QByteArray err = m_process.readAllStandardError();
+    if (!m_busy) return;
+    if (out.size() > maxOutput - m_stdout.size()) {
+        m_stopReason = QStringLiteral("Scan report exceeds the 16 MiB limit. Select a smaller region.");
+        m_stdout.clear();
+        m_process.kill();
+        return;
+    }
+    if (m_stopReason.isEmpty()) m_stdout += out;
+    m_stderr += err.left(maxError - std::min(maxError,m_stderr.size()));
+}
+void BbtkRegionScan::finish(int code, QProcess::ExitStatus exit)
+{
+    if (!m_busy) return;
+    m_timeout.stop();
+    readOutput();
+    m_busy = false;
+    if (!m_stopReason.isEmpty()) { reject(m_stopReason); return; }
+    if (exit != QProcess::NormalExit || code != 0) {
+        reject(QStringLiteral("Scan failed: ") + QString::fromUtf8(m_stderr).trimmed().left(4000));
+        return;
+    }
+    QJsonParseError error;
+    const auto doc = QJsonDocument::fromJson(m_stdout, &error);
+    const auto obj = doc.object();
+    const auto region = obj.value("region").toObject();
+    const auto selection = region.value("selection").toObject();
+    const auto ready = obj.value("readyToImport");
+    // Accept ONLY the read-only contract and the requested coordinates. A
+    // successful exit or a stale/mismatched report is not an import approval.
+    if (error.error != QJsonParseError::NoError || !doc.isObject()
+        || obj.value("schema").toInt() != 1 || obj.value("phase").toString() != "read-only-scan"
+        || !ready.isBool() || ready.toBool()
+        || !obj.value("assets").isArray() || !obj.value("summary").isObject()
+        || !region.value("counts").isObject()
+        || selection.value("rect").toArray() != m_rect
+        || selection.value("floors").toArray() != m_floors
+        || region.value("map").toObject().value("name").toString() != m_mapName) {
+        reject(QStringLiteral("Invalid or mismatched scanner report; no import authorized."));
+        return;
+    }
+    m_report = m_stdout;
+    const auto counts = region.value("counts").toObject();
+    QStringList floors;
+    for (const auto z : m_floors) floors << QString::number(z.toInt());
+    QStringList lines{QStringLiteral("Last scan: ") + m_mapName,
+        QStringLiteral("X/Y: %1,%2 → %3,%4 · Z: %5").arg(m_rect[0].toInt()).arg(m_rect[1].toInt())
+            .arg(m_rect[2].toInt()).arg(m_rect[3].toInt()).arg(floors.join(", ")),
+        QStringLiteral("Tiles: %1 · Items: %2 · NPC: %3 · Pokémon: %4")
+            .arg(counts.value("tiles").toInt()).arg(counts.value("items").toInt())
+            .arg(counts.value("npc").toInt()).arg(counts.value("monster").toInt()),
+        QStringLiteral("Houses: %1 · Towns: %2 · Quest records: %3 · Teleports: %4")
+            .arg(region.value("houses").toArray().size()).arg(region.value("towns").toArray().size())
+            .arg(region.value("quests").toArray().size()).arg(region.value("teleports").toArray().size()),
+        QStringLiteral("Item candidate status:")};
+    const auto totals = obj.value("summary").toObject();
+    for (auto it = totals.constBegin(); it != totals.constEnd(); ++it)
+        lines << it.key() + QStringLiteral(": ") + QString::number(it.value().toInt());
+    lines << QStringLiteral("Region issues: %1 · Target catalogue issues: %2")
+        .arg(region.value("issues").toArray().size()).arg(obj.value("targetCatalogueIssues").toArray().size());
+    lines << QStringLiteral("Candidate matches only. No assets or map imported.");
+    m_summary = lines.join('\n');
+    m_status = QStringLiteral("Analysis complete — not ready to import.");
+    emit changed();
+}
+void BbtkRegionScan::cancel()
+{
+    if (!busy()) return;
+    m_stopReason = QStringLiteral("Scan cancelled. No report accepted.");
+    m_process.kill();
+}
+bool BbtkRegionScan::copyReport() const
+{
+    if (busy() || !hasReport() || !qobject_cast<QGuiApplication *>(QCoreApplication::instance())) return false;
+    auto *clipboard = QGuiApplication::clipboard();
+    if (!clipboard) return false;
+    clipboard->setText(QString::fromUtf8(m_report));
+    return true;
+}

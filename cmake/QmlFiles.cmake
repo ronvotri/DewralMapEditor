@@ -2,6 +2,8 @@
 set(DME_QML_FILES
     editor/qml/dialogs/BbtkMapSyncDialog.qml
     editor/qml/tools/BbtkMapSyncDialogTool.qml
+    editor/qml/dialogs/BbtkRegionScanDialog.qml
+    editor/qml/tools/BbtkRegionScanDialogTool.qml
     editor/qml/EditorScene.qml
     editor/qml/dialogs/AnimationPreviewDialog.qml
     editor/qml/Main.qml

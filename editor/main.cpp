@@ -292,6 +292,18 @@ int main(int argc, char *argv[])
             if(!QMetaObject::invokeMethod(engine.rootObjects().first(),"smokeWeatherRegions",
                 Q_RETURN_ARG(QVariant,ready),Q_ARG(QVariant,smokeState->filePath(QStringLiteral("weather-map.otbm")))) || !ready.toBool()) return 7;
         }
+        const bool regionScanSmoke=app.arguments().contains(QStringLiteral("--smoke-bbtk-region-scan"));
+        if (regionScanSmoke) {
+            QVariant ready;
+            if (!QMetaObject::invokeMethod(engine.rootObjects().first(),"smokeBbtkRegionScan",
+                    Q_RETURN_ARG(QVariant,ready)) || !ready.toBool()) return 7;
+            QTimer::singleShot(500,&app,[root=engine.rootObjects().first(),&app] {
+                QVariant valid;
+                const bool invoked=QMetaObject::invokeMethod(root,"verifyBbtkRegionScan",Q_RETURN_ARG(QVariant,valid));
+                std::fprintf(stderr,"BBTK_REGION_SCAN_DIALOG valid=%d\n",int(invoked && valid.toBool()));
+                app.exit(invoked && valid.toBool() ? 0 : 7);
+            });
+        }
         const bool mapSyncSmoke=app.arguments().contains(QStringLiteral("--smoke-bbtk-map-sync"));
         if (mapSyncSmoke) {
             QVariant ready;
@@ -417,7 +429,7 @@ int main(int argc, char *argv[])
                             });
                         });
                     },Qt::QueuedConnection);
-                } else if(!documentSmoke && !profilesSmoke && !shutdownSmoke && !mapSyncSmoke) QObject::connect(quick,&QQuickWindow::frameSwapped,&app,&QCoreApplication::quit,Qt::QueuedConnection);
+                } else if(!documentSmoke && !profilesSmoke && !shutdownSmoke && !mapSyncSmoke && !regionScanSmoke) QObject::connect(quick,&QQuickWindow::frameSwapped,&app,&QCoreApplication::quit,Qt::QueuedConnection);
             }
         QTimer::singleShot(documentSmoke ? 60000 : 10000, &app, [] { QCoreApplication::exit(5); });
     }

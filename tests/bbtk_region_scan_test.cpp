@@ -1,0 +1,89 @@
+#include "bbtkregionscan.h"
+#include <QCoreApplication>
+#include <QDir>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QFileInfo>
+#include <QTemporaryDir>
+#include <QThread>
+#include <QUrl>
+#include <cstdio>
+
+static bool check(bool ok, const char *message)
+{
+    if (!ok) std::fprintf(stderr,"%s\n",message);
+    return ok;
+}
+static bool write(const QString &path,const QByteArray &bytes)
+{
+    QDir().mkpath(QFileInfo(path).absolutePath());
+    QFile f(path);
+    return f.open(QIODevice::WriteOnly) && f.write(bytes) == bytes.size();
+}
+static QByteArray read(const QString &path)
+{
+    QFile f(path);
+    return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray{};
+}
+static bool waitForJob(BbtkRegionScan &service)
+{
+    QElapsedTimer timer; timer.start();
+    while (service.busy() && timer.elapsed() < 8000) {
+        QCoreApplication::processEvents();
+        QThread::msleep(10);
+    }
+    return !service.busy();
+}
+int main(int argc,char **argv)
+{
+    QCoreApplication app(argc,argv);
+    QTemporaryDir temp;
+    if (!temp.isValid()) return 1;
+    const auto repo=temp.filePath("repo & space");
+    const auto script=QDir(repo).filePath("tools/smart-region-scan.py");
+    const auto map=temp.filePath("source & map.otbm");
+    const auto source=temp.filePath("source profile.json");
+    const auto target=temp.filePath("target profile.json");
+    const QByteArray marker("read-only marker");
+    if (!write(map,marker) || !write(source,"{}") || !write(target,"{}")) return 1;
+    // Real QProcess boundary, deterministic scanner contract fixture. The
+    // independent Python implementation has its own synthetic catalogue tests.
+    const QByteArray fixture =
+        "import sys,json,pathlib\n"
+        "a=sys.argv[1:]\n"
+        "assert a[0]=='--map' and pathlib.Path(a[1]).name=='source & map.otbm'\n"
+        "assert a[2]=='--source-profile' and pathlib.Path(a[3]).name=='source profile.json'\n"
+        "assert a[4]=='--target-profile' and pathlib.Path(a[5]).name=='target profile.json'\n"
+        "assert a[6:]==['--rect','100','200','101','201','--floors','5','6','7']\n"
+        "print(json.dumps(dict(schema=1,phase='read-only-scan',readyToImport=False,assets=[],summary={'EXACT_MATCH':2},region=dict(map={'name':pathlib.Path(a[1]).name},selection=dict(rect=[100,200,101,201],floors=[5,6,7]),counts=dict(tiles=4,items=8,npc=1,monster=0)))))\n";
+    if (!write(script,fixture)) return 1;
+    BbtkRegionScan service;
+    QVariantMap c{{"repository",QUrl::fromLocalFile(repo).toString()},
+        {"map",QUrl::fromLocalFile(map).toString()},{"sourceProfile",source},{"targetProfile",target},
+        {"python","python"},{"rect",QVariantList{100,200,101,201}},{"top",5},{"bottom",7}};
+    if (!check(!service.start({}) && !service.hasReport() && !service.busy(),"Unsafe empty request accepted")) return 1;
+    auto bad=c; bad["bottom"]=4;
+    if (!check(!service.start(bad),"Reversed floor range accepted")) return 1;
+    bad=c; bad["rect"]=QVariantList{0,0,65535,65535};
+    if (!check(!service.start(bad),"Oversized rectangle accepted")) return 1;
+    if (!check(service.start(c) && !service.start(c) && waitForJob(service) && service.hasReport()
+               && service.status().startsWith("Analysis complete") && service.summary().contains("EXACT_MATCH: 2")
+               && service.summary().contains("Tiles: 4"),qPrintable(service.status()))) return 1;
+    if (!check(read(map)==marker && read(source)=="{}" && read(target)=="{}","Source fixture was changed")) return 1;
+    if (!write(script,"print('not json')\n") || !check(service.start(c) && waitForJob(service) && !service.hasReport(),"Malformed report accepted")) return 1;
+    QByteArray stale=fixture; stale.replace("floors=[5,6,7]","floors=[6,7,8]");
+    if (!write(script,stale) || !check(service.start(c) && waitForJob(service) && !service.hasReport(),"Mismatched selection accepted")) return 1;
+    QByteArray unsafe=fixture; unsafe.replace("readyToImport=False","readyToImport=True");
+    if (!write(script,unsafe) || !check(service.start(c) && waitForJob(service) && !service.hasReport(),"Import-ready response accepted")) return 1;
+    if (!write(script,"import sys\nprint('missing sprite',file=sys.stderr)\nsys.exit(2)\n")
+        || !check(service.start(c) && waitForJob(service) && !service.hasReport() && service.status().contains("missing sprite"),"Process error lost")) return 1;
+    if (!write(script,"import time\ntime.sleep(20)\n") || !check(service.start(c),"Could not start cancel fixture")) return 1;
+    QElapsedTimer elapsed; elapsed.start();
+    while (elapsed.elapsed()<200) { QCoreApplication::processEvents(); QThread::msleep(10); }
+    service.cancel();
+    if (!check(waitForJob(service) && !service.hasReport() && service.status().contains("cancelled"),"Cancellation did not discard report")) return 1;
+    if (!write(script,fixture)) return 1;
+    bad=c; bad["python"]=temp.filePath("missing-python.exe");
+    if (!check(service.start(bad) && waitForJob(service) && !service.hasReport(),"Failed launch retained report")) return 1;
+    return check(service.start(c) && waitForJob(service) && service.hasReport(),"Service did not recover after failure") ? 0 : 1;
+}

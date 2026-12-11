@@ -28,6 +28,8 @@ DmeMenuBar {
     property var customFloorRangeDialog: null
     required property var creatureManagerDialog
     property var mapSyncDialog: null
+    property var regionScanDialog: null
+    readonly property alias bbtkRegionScanAction: bbtkRegionScanActionItem
     readonly property alias bbtkMapSyncAction: hotkeyAction_bbtkMapSync
     property var weatherDialog
     property var animationPreviewDialog
@@ -862,6 +864,13 @@ DmeMenuBar {
     DmeMenu {
         title: "BBTK"
         focus: false
+        Action {
+            id: bbtkRegionScanActionItem
+            text: "Source OT Manager / Region Scan..."
+            enabled: menuBar.regionScanDialog !== null
+            onTriggered: menuBar.regionScanDialog.open()
+        }
+        MenuSeparator {}
         Action {
             id: hotkeyAction_bbtkMapSync
             text: "Sync Map..."
