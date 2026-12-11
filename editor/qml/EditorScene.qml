@@ -21,7 +21,7 @@ DmeWindow {
     readonly property alias profileMapView: workspace.mapView
 
     function toolEnvironment() {
-        return ({activityLoader: activityLoader, aiMapAssistantLoader: aiMapAssistantLoader, app: app, browseFieldLoader: browseFieldLoader, brushEditorLoader: brushEditorLoader, cleanupLoader: cleanupLoader, colorizeLoader: colorizeLoader, containerDialog: containerDialog, containerLoader: containerLoader, creatureManagerLoader: creatureManagerLoader, customMapGeneratorLoader: customMapGeneratorLoader, dungeonGeneratorLoader: dungeonGeneratorLoader, exportMinimapLoader: exportMinimapLoader, findItemLoader: findItemLoader, gotoPosLoader: gotoPosLoader, groundClusterGeneratorLoader: groundClusterGeneratorLoader, importMapLoader: importMapLoader, luaGeneratorLoader: luaGeneratorLoader, mapPropsLoader: mapPropsLoader, newMapLoader: newMapLoader, numberedZonesLoader: numberedZonesLoader, palette: palette, prefs: prefs, propsDialog: propsDialog, propsDialogLoader: propsDialogLoader, searchResultsLoader: searchResultsLoader, selectionItemLoader: selectionItemLoader, statsLoader: statsLoader, terrainGeneratorLoader: terrainGeneratorLoader, themeLoader: themeLoader, tileMapGenDialog: tileMapGenDialog, tileMapGenLoader: tileMapGenLoader, townsLoader: townsLoader, waypointsLoader: waypointsLoader, weatherLoader: weatherLoader, workspace: workspace});
+        return ({activityLoader: activityLoader, aiMapAssistantLoader: aiMapAssistantLoader, app: app, browseFieldLoader: browseFieldLoader, brushEditorLoader: brushEditorLoader, cleanupLoader: cleanupLoader, colorizeLoader: colorizeLoader, containerDialog: containerDialog, containerLoader: containerLoader, creatureManagerLoader: creatureManagerLoader, customMapGeneratorLoader: customMapGeneratorLoader, dungeonGeneratorLoader: dungeonGeneratorLoader, exportMinimapLoader: exportMinimapLoader, findItemLoader: findItemLoader, gotoPosLoader: gotoPosLoader, groundClusterGeneratorLoader: groundClusterGeneratorLoader, importMapLoader: importMapLoader, luaGeneratorLoader: luaGeneratorLoader, mapPropsLoader: mapPropsLoader, mapSyncLoader: mapSyncLoader, newMapLoader: newMapLoader, numberedZonesLoader: numberedZonesLoader, palette: palette, prefs: prefs, propsDialog: propsDialog, propsDialogLoader: propsDialogLoader, searchResultsLoader: searchResultsLoader, selectionItemLoader: selectionItemLoader, statsLoader: statsLoader, terrainGeneratorLoader: terrainGeneratorLoader, themeLoader: themeLoader, tileMapGenDialog: tileMapGenDialog, tileMapGenLoader: tileMapGenLoader, townsLoader: townsLoader, waypointsLoader: waypointsLoader, weatherLoader: weatherLoader, workspace: workspace});
     }
     property int smokeDocumentTiles: 0
     property bool smokeCreateDialog: false
@@ -117,15 +117,34 @@ DmeWindow {
         if (!tileMapGenLoader.ensureLoaded()) return false;
         return tileMapGenLoader.status === Loader.Ready && tileMapGenLoader.item !== null;
     }
+    function smokeBbtkMapSync() {
+        if (!Backend.mapSync || !menuBar.bbtkMapSyncAction.enabled) return false;
+        app.started=true; root.editorPresented=true; root.opacity=1; root.show();
+        menuBar.bbtkMapSyncAction.trigger();
+        return mapSyncLoader.item !== null && mapSyncLoader.item.visible
+            && !Backend.mapSync.start("sync", {})
+            && !Backend.mapSync.saveEditableMap({}) && !Backend.mapSync.busy;
+    }
+    function verifyBbtkMapSync() {
+        const d=mapSyncLoader.item;
+        if (!d) return {valid:false, reason:"Dialog missing"};
+        return {valid:d.visible && d.width>=500 && d.height>=300
+                && d.contentItem.width>400 && d.contentItem.height>200 && d.renderedFormWidth>400,
+            visible:d.visible, width:d.width, height:d.height,
+            contentWidth:d.contentItem.width, contentHeight:d.contentItem.height,
+            formWidth:d.renderedFormWidth, viewportWidth:d.viewportWidth, viewportHeight:d.viewportHeight};
+    }
     function smokeSearchResults() {
         const menu=workspace.mapContextMenu;
         const entries=[];
         for(let i=0;i<menu.count;++i) entries.push(menu.itemAt(i).text || "");
         const copy=entries.indexOf("Copy");
-        const selectors=["Select Creature","Select Spawn","Select RAW","Select Wallbrush",
+        const selectors=["Select Creature Brush","Select Spawn Brush","Select RAW","Select Wallbrush",
             "Select Carpetbrush","Select Tablebrush","Select Doodadbrush","Select Doorbrush",
             "Select Groundbrush","Select Collection","Select House"];
         const first=entries.indexOf(selectors[0]);
+        for (const typed of ["Move Spawn", "Duplicate Spawn + Pokémon", "Delete Spawn + Pokémon", "Use as brush parent", "Reset brush parent (automatic)"])
+            if (entries.indexOf(typed) < 0 || entries.indexOf(typed) >= first) return false;
         if(entries[0]!=="Cut" || first<=entries.indexOf("Copy Item Name")
             || entries[copy+1]!=="Paste" || entries[copy+2]!=="Delete") return false;
         for(let i=0;i<selectors.length;++i) if(entries[first+i]!==selectors[i]) return false;
@@ -191,7 +210,7 @@ DmeWindow {
     height: profileWindowSize.height>0 ? profileWindowSize.height : 680
     minimumWidth: 720
     minimumHeight: 480
-    title: "Dewral Map Editor  -  " + (Backend.otbmReader.filePath !== "" ? Backend.fileTools.fileName(Backend.otbmReader.filePath) : "(no map)") + (Backend.otbmReader.dirty ? "  *" : "")
+    title: "Dewral Map Editor — BBTK Edition  -  " + (Backend.otbmReader.filePath !== "" ? Backend.fileTools.fileName(Backend.otbmReader.filePath) : "(no map)") + (Backend.otbmReader.dirty ? "  *" : "")
 
     flags: Qt.FramelessWindowHint | Qt.Window
     roundedCorners: !root.tibiaUi
@@ -441,6 +460,7 @@ DmeWindow {
         townsDialog: townsDialog
         waypointsDialog: waypointsDialog
         creatureManagerDialog: creatureManagerDialog
+        mapSyncDialog: mapSyncDialog
         weatherDialog: weatherDialog
         animationPreviewDialog: animationPreviewDialog
         numberedZonesDialog: numberedZonesDialog
@@ -1317,6 +1337,20 @@ DmeWindow {
     LazyToolHost {
         id: waypointsLoader
         toolSource: Qt.resolvedUrl("tools/WaypointsDialogTool.qml")
+        initialProperties: ({environment: toolEnvironment()})
+        onLoadFailed: message => app.showToast(message)
+    }
+
+    QtObject {
+        id: mapSyncDialog
+        function open() {
+            if (!mapSyncLoader.ensureLoaded()) return false;
+            mapSyncLoader.item["open"]();
+        }
+    }
+    LazyToolHost {
+        id: mapSyncLoader
+        toolSource: Qt.resolvedUrl("tools/BbtkMapSyncDialogTool.qml")
         initialProperties: ({environment: toolEnvironment()})
         onLoadFailed: message => app.showToast(message)
     }

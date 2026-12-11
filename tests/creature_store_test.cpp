@@ -2,6 +2,7 @@
 #include "creaturestore.h"
 
 #include <QCoreApplication>
+#include <QDebug>
 #include <QDir>
 #include <QFile>
 #include <QTemporaryDir>
@@ -95,6 +96,73 @@ int main(int argc, char **argv)
     passed = passed && filter.rowCount() == 0;
     filter.setTypeFilter(QStringLiteral("monster"));
     passed = passed && filter.rowCount() == 1;
+
+    filter.setTypeFilter(QStringLiteral("all"));
+    filter.setQuickCreatures({QStringLiteral("n:item npc"),QStringLiteral("m:item monster")});
+    filter.setQuickOnly(true);
+    passed = passed && filter.rowCount()==2
+        && filter.index(0,0).data(CreatureStore::NameRole).toString()==QStringLiteral("Item NPC")
+        && filter.sourceRow(0)==reloaded.rowForCreature(QStringLiteral("Item NPC"),true);
+    filter.setQuickCreatures({QStringLiteral("m:ITEM MONSTER"),QStringLiteral("n:Item NPC")});
+    passed = passed && filter.index(0,0).data(CreatureStore::NameRole).toString()==QStringLiteral("Item Monster");
+    filter.setSearchText(QStringLiteral("monster"));
+    passed = passed && filter.rowCount()==1;
+    filter.setTypeFilter(QStringLiteral("npc"));
+    passed = passed && filter.rowCount()==0;
+    filter.setSearchText({});
+    passed = passed && filter.rowCount()==1;
+    filter.setQuickCreatures({});
+    passed = passed && filter.rowCount()==0;
+    filter.setQuickOnly(false);filter.setTypeFilter(QStringLiteral("monster"));
+    passed = passed && filter.rowCount()==1;
+
+    // Grouping is presentation-only: exact names, NPC separation, reveal and
+    // filtered/favorite variants remain addressable after source resets.
+    for (const QString &name : {QStringLiteral("Abra"), QStringLiteral("Abra40-50"), QStringLiteral("Abra 60–65")})
+        passed = passed && reloaded.saveCreature({}, name, false, 1, 0, 0, 0, 0, 0);
+    const QString familyNpc = sourceDirectory.filePath(QStringLiteral("family-npc.xml"));
+    passed = passed && writeFile(familyNpc,QByteArrayLiteral("<npc name=\"Abra\"><look type=\"2\"/></npc>"))
+        && reloaded.importOtFile(familyNpc).value(QStringLiteral("success")).toBool();
+    filter.setTypeFilter(QStringLiteral("all")); filter.setGroupVariants(true);
+    if (!passed || filter.rowCount() != 5) {
+        qCritical() << "Collapsed family count" << filter.rowCount() << "store" << reloaded.count() << reloaded.errorString();
+        return EXIT_FAILURE;
+    }
+    const int collapsed = filter.rowForCreature(QStringLiteral("Abra"), false);
+    passed = passed && collapsed >= 0 && filter.index(collapsed,0).data(CreatureFilter::FamilyCountRole).toInt() == 3
+        && filter.rowForCreature(QStringLiteral("Abra40-50"), false) == -1;
+    filter.toggleFamily(QStringLiteral("Abra"), false);
+    passed = passed && filter.rowCount() == 7 && filter.rowForCreature(QStringLiteral("Abra40-50"), false) >= 0;
+    filter.toggleFamily(QStringLiteral("Abra40-50"), false);
+    passed = passed && filter.rowCount() == 5
+        && filter.revealCreature(QStringLiteral("Abra 60–65"), false) >= 0;
+    filter.toggleFamily(QStringLiteral("Abra"), false);
+    filter.setSearchText(QStringLiteral("Abra"));
+    passed = passed && filter.rowCount() == 4;
+    filter.setSearchText({}); filter.setQuickCreatures({QStringLiteral("m:abra40-50")}); filter.setQuickOnly(true);
+    passed = passed && filter.rowCount() == 1
+        && filter.index(0,0).data(CreatureStore::NameRole).toString() == QStringLiteral("Abra40-50");
+    filter.setQuickOnly(false); filter.setGroupVariants(false); filter.setTypeFilter(QStringLiteral("monster"));
+    reloaded.setUsageProbe([](const QString &,bool) { return 2; });
+    const auto *templatePointer = reloaded.byNameAndType(QStringLiteral("Item Monster"),false);
+    if (!templatePointer) return EXIT_FAILURE;
+    const auto templateCreature = *templatePointer;
+    passed = passed && reloaded.saveCreature({},QStringLiteral("Item Monster 60-65"),false,
+        templateCreature.lookType,templateCreature.lookItem,1,2,3,4)
+        && !reloaded.saveCreature({},QStringLiteral("Item Monster 60-65"),false,0,5710,0,0,0,0)
+        && reloaded.byNameAndType(QStringLiteral("Item Monster"),false)->lookItem==5710;
+    CreatureStore variantReloaded;
+    passed = passed && variantReloaded.loadForDir(profile)
+        && variantReloaded.byNameAndType(QStringLiteral("Item Monster 60-65"),false)
+        && variantReloaded.byNameAndType(QStringLiteral("Item Monster 60-65"),false)->lookItem==5710;
+    passed = passed && !reloaded.removeCreature(QStringLiteral("Item Monster"))
+        && reloaded.errorString().contains(QStringLiteral("used by 2"))
+        && !reloaded.saveCreature(QStringLiteral("Item Monster"),QStringLiteral("Renamed"),false,0,5710,0,0,0,0)
+        && reloaded.saveCreature(QStringLiteral("Item Monster"),QStringLiteral("Item Monster"),false,0,5710,1,2,3,4);
+    reloaded.setUsageProbe([](const QString &,bool) { return -1; });
+    passed = passed && !reloaded.removeCreature(QStringLiteral("Item Monster"));
+    reloaded.setUsageProbe([](const QString &,bool) { return 0; });
+    passed = passed && reloaded.removeCreature(QStringLiteral("Item Monster"));
 
     QDir(profileDirectory).removeRecursively();
     return passed ? EXIT_SUCCESS : EXIT_FAILURE;

@@ -7,7 +7,7 @@ set(QT_CREATOR_SKIP_VCPKG_SETUP ON CACHE BOOL
 
 project(DewralMapEditor VERSION 1.1.58 LANGUAGES C CXX)
 
-set(DME_RELEASE_REPOSITORY "dewral/DewralMapEditor" CACHE STRING
+set(DME_RELEASE_REPOSITORY "ronvotri/DewralMapEditor" CACHE STRING
     "GitHub repository hosting the stable update packages")
 
 set(CMAKE_CXX_STANDARD 17)
@@ -100,6 +100,8 @@ add_executable(DewralMapEditor
     editor/core/mapgeneration.h
     editor/map/mapview_generation.cpp
     editor/map/mapproceduralbrush.h
+    editor/core/bbtkmapsync.cpp
+    editor/core/bbtkmapsync.h
     editor/core/backend.cpp
     editor/core/backend.h
     editor/core/doodadimage.cpp
@@ -254,6 +256,7 @@ qt_add_qml_module(DewralMapEditor
     SOURCES
         editor/core/dmewindow.h
         editor/core/backend.h
+        editor/core/bbtkmapsync.h
         editor/core/generationlibrary.h
         editor/core/tilemapgenbridge.h
         editor/core/tilemapgenprofiles.h
@@ -378,10 +381,25 @@ if(BUILD_TESTING)
             -platform "$<IF:$<PLATFORM_ID:Windows>,windows,offscreen>"
             -input "${CMAKE_SOURCE_DIR}/tests/qml/tst_classic_panels.qml"
             -import "${CMAKE_SOURCE_DIR}/tests/qml/imports")
+        add_test(NAME palette_selection_qml COMMAND tibia_ui_qml_test
+            -platform "${_dme_theme_test_platform}"
+            -input "${CMAKE_SOURCE_DIR}/tests/qml/tst_palette_selection.qml"
+            -import "${CMAKE_SOURCE_DIR}/tests/qml/imports"
+            -o "${CMAKE_BINARY_DIR}/palette-selection-qml-test.log,txt")
         add_test(NAME search_results_qml COMMAND tibia_ui_qml_test
             -platform "$<IF:$<PLATFORM_ID:Windows>,windows,offscreen>"
             -input "${CMAKE_SOURCE_DIR}/tests/qml/tst_search_results.qml"
             -import "${CMAKE_SOURCE_DIR}/tests/qml/imports")
+        add_test(NAME creature_manager_drafts_qml COMMAND tibia_ui_qml_test
+            -platform "$<IF:$<PLATFORM_ID:Windows>,windows,offscreen>"
+            -input "${CMAKE_SOURCE_DIR}/tests/qml/tst_creature_manager_drafts.qml"
+            -import "${CMAKE_SOURCE_DIR}/tests/qml/imports"
+            -o "${CMAKE_BINARY_DIR}/creature-manager-qml-test.log,txt")
+        add_test(NAME creature_quick_collections_qml COMMAND tibia_ui_qml_test
+            -platform "$<IF:$<PLATFORM_ID:Windows>,windows,offscreen>"
+            -input "${CMAKE_SOURCE_DIR}/tests/qml/tst_creature_quick_collections.qml"
+            -import "${CMAKE_SOURCE_DIR}/tests/qml/imports"
+            -o "${CMAKE_BINARY_DIR}/creature-collections-qml-test.log,txt")
         add_test(NAME save_feedback_qml COMMAND tibia_ui_qml_test
             -platform "$<IF:$<PLATFORM_ID:Windows>,windows,offscreen>"
             -input "${CMAKE_SOURCE_DIR}/tests/qml/tst_save_feedback.qml"
@@ -398,9 +416,9 @@ if(BUILD_TESTING)
             -platform "${_dme_theme_test_platform}"
             -input "${CMAKE_SOURCE_DIR}/tests/qml/tst_animation_preview.qml"
             -import "${CMAKE_SOURCE_DIR}/tests/qml/imports")
-        set_tests_properties(tibia_ui_qml classic_panels_qml search_results_qml save_feedback_qml item_properties_teleport_qml container_dialog_qml animation_preview_qml PROPERTIES
+        set_tests_properties(tibia_ui_qml classic_panels_qml palette_selection_qml search_results_qml creature_manager_drafts_qml creature_quick_collections_qml save_feedback_qml item_properties_teleport_qml container_dialog_qml animation_preview_qml PROPERTIES
             WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
-            ENVIRONMENT "QT_QUICK_CONTROLS_STYLE=Basic;QT_QUICK_BACKEND=software"
+            ENVIRONMENT "QT_QUICK_CONTROLS_STYLE=Basic;QT_QUICK_BACKEND=software;QT_FORCE_STDERR_LOGGING=1"
             ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>"
             TIMEOUT 30)
     endif()
@@ -409,6 +427,7 @@ if(BUILD_TESTING)
     target_link_libraries(ui_colorize_test PRIVATE Qt6::Core Qt6::Gui Qt6::Quick)
     add_test(NAME ui_colorize COMMAND ui_colorize_test)
     add_test(NAME dme_startup COMMAND DewralMapEditor --smoke-test)
+    add_test(NAME bbtk_map_sync_dialog COMMAND DewralMapEditor --smoke-test --smoke-bbtk-map-sync)
     add_test(NAME search_results_sidebar COMMAND DewralMapEditor --smoke-test --smoke-search-results)
     foreach(_shutdown_mode startup editor native hidden)
         add_test(NAME application_shutdown_${_shutdown_mode}
@@ -417,7 +436,7 @@ if(BUILD_TESTING)
             ENVIRONMENT "QT_QUICK_BACKEND=software;QML_IMPORT_PATH=$<TARGET_FILE_DIR:DewralMapEditor>/qml"
             TIMEOUT 20)
     endforeach()
-    set_tests_properties(dme_startup search_results_sidebar PROPERTIES
+    set_tests_properties(dme_startup search_results_sidebar bbtk_map_sync_dialog PROPERTIES
         ENVIRONMENT "QT_QUICK_BACKEND=software;QML_IMPORT_PATH=$<TARGET_FILE_DIR:DewralMapEditor>/qml"
         TIMEOUT 30)
     if(WIN32)
@@ -568,6 +587,10 @@ if(BUILD_TESTING)
     target_include_directories(otbm_editing_storage_test PRIVATE libs/otformats)
     target_link_libraries(otbm_editing_storage_test PRIVATE OTFormats Qt6::Core)
     add_test(NAME otbm_editing_storage COMMAND otbm_editing_storage_test)
+    add_executable(otbm_spawn_owner_test EXCLUDE_FROM_ALL tests/otbm_spawn_owner_test.cpp)
+    target_include_directories(otbm_spawn_owner_test PRIVATE libs/otformats)
+    target_link_libraries(otbm_spawn_owner_test PRIVATE OTFormats Qt6::Core)
+    add_test(NAME otbm_spawn_owner COMMAND otbm_spawn_owner_test)
     add_executable(tile_position_index_test EXCLUDE_FROM_ALL
         tests/tile_position_index_test.cpp)
     target_include_directories(tile_position_index_test PRIVATE libs/otformats)
@@ -802,6 +825,13 @@ if(BUILD_TESTING)
         set_tests_properties(document_session PROPERTIES
             ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
     endif()
+    add_executable(bbtk_map_sync_test EXCLUDE_FROM_ALL
+        tests/bbtk_map_sync_test.cpp editor/core/bbtkmapsync.cpp editor/core/bbtkmapsync.h
+        editor/core/documentmanager.cpp editor/core/documentmanager.h)
+    target_include_directories(bbtk_map_sync_test PRIVATE editor/core libs/otformats)
+    target_link_libraries(bbtk_map_sync_test PRIVATE OTFormats Qt6::Core Qt6::Gui Qt6::Concurrent)
+    add_test(NAME bbtk_map_sync COMMAND bbtk_map_sync_test)
+    set_tests_properties(bbtk_map_sync PROPERTIES TIMEOUT 30)
     add_executable(creature_store_test EXCLUDE_FROM_ALL
         tests/creature_store_test.cpp
         editor/core/creaturefilter.cpp

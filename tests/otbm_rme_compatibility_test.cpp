@@ -115,6 +115,39 @@ bool testUnreadXml(const QTemporaryDir &dir)
     return true;
 }
 
+bool testDeclaredHouseMetadata(const QTemporaryDir &dir)
+{
+    const QString path = dir.filePath("house-preserve.otbm");
+    const QString xmlPath = dir.filePath("house-preserve.xml");
+    OtbmReader seed;
+    CHECK(seed.newMap(1024,1024,854,2,22));
+    CHECK(seed.setMapProperties("House preservation",1024,1024,{},"house-preserve.xml"));
+    const int first = seed.addHouse(1), second = seed.addHouse(1);
+    CHECK(first == 1 && second == 2);
+    CHECK(seed.placeItem(100,100,7,1000,0,false,true) && seed.setHouseTileAt(100,100,7,1));
+    CHECK(seed.placeItem(102,100,7,1000,0,false,true) && seed.setHouseTileAt(102,100,7,2));
+    CHECK(seed.saveFile(path));
+    CHECK(put(xmlPath,"<houses custom=\"root-kept\"><house houseid=\"1\" name=\"First\" size=\"98\" custom=\"house-kept\"/><house houseid=\"2\" name=\"Second\" size=\"77\"/></houses>"));
+    OtbmReader worker, map;
+    CHECK(worker.loadFileDetached(path,{}) && map.adoptLoadedState(worker));
+    CHECK(map.saveFile(path));
+    CHECK(get(xmlPath).contains("size=\"98\"") && get(xmlPath).contains("size=\"77\""));
+    CHECK(get(xmlPath).contains("custom=\"root-kept\"") && get(xmlPath).contains("custom=\"house-kept\""));
+    map.setHouseName(1,"Renamed");
+    CHECK(map.saveFile(path) && get(xmlPath).contains("size=\"98\"") && get(xmlPath).contains("size=\"77\""));
+    CHECK(map.setHouseTileAt(101,100,7,1));
+    CHECK(map.saveFile(path) && get(xmlPath).contains("size=\"2\"") && get(xmlPath).contains("size=\"77\""));
+    CHECK(map.undo() && map.saveFile(path) && get(xmlPath).contains("size=\"98\""));
+    const auto snapshot = map.createRecoverySnapshot();
+    const QString recovery = dir.filePath("house-recovery.otbm");
+    CHECK(OtbmReader::writeRecoverySnapshot(snapshot,recovery).isEmpty());
+    OtbmReader restored;
+    CHECK(restored.loadFile(recovery) && restored.houses().size() == 2);
+    CHECK(restored.houses()[0].size == 98
+        && restored.houses()[0].extraAttributes.value("custom") == "house-kept");
+    return true;
+}
+
 QByteArray itemNode(quint16 id, const QByteArray &attributes = {})
 {
     QByteArray data; u16(data, id); return node(6, data + attributes);
@@ -160,10 +193,10 @@ QByteArray savedText(const QString &path)
 bool testText(const QTemporaryDir &dir)
 {
     const QString path = dir.filePath("text.otbm");
-    const QString unicode = QString::fromUtf8("Zażółć gęślą jaźń");
+    const QString unicode = QString::fromUtf8("ĐẢO HÓA THẠCH!!!\nCẩn thận, Pokémon rất mạnh.");
     const QByteArray legacy("caf\xe9");
     for (const QByteArray &bytes : {unicode.toUtf8(), legacy}) {
-        CHECK(put(path, mapBytes({}, itemNode(2376, QByteArray(1, char(6)) + string16(bytes)))));
+        CHECK(put(path, mapBytes({}, itemNode(1434, QByteArray(1, char(6)) + string16(bytes)))));
         OtbmReader document;
         CHECK(document.loadFile(path));
         CHECK(document.tileAt(100, 100, 7)->items[1].extra->text == decodeMapText(bytes));
@@ -173,6 +206,16 @@ bool testText(const QTemporaryDir &dir)
         document.endUndoGroup();
         CHECK(document.saveFile(path) && savedText(path) == (unicode + "!").toUtf8());
         CHECK(document.undo() && document.saveFile(path) && savedText(path) == bytes);
+        CHECK(document.redo());
+        CHECK(document.setItemServerIdAt(100, 100, 7, 1, 1429));
+        CHECK(document.setItemDescriptionAt(100, 100, 7, 1, QStringLiteral("Separate description")));
+        CHECK(document.saveFile(path) && savedText(path) == (unicode + "!").toUtf8());
+        OtbmReader reopened;
+        CHECK(reopened.loadFile(path));
+        const auto &sign = reopened.tileAt(100, 100, 7)->items[1];
+        CHECK(sign.server_id == 1429 && sign.extra->text == unicode + "!");
+        CHECK(sign.extra->description == QStringLiteral("Separate description"));
+
     }
     return true;
 }
@@ -224,7 +267,7 @@ int main(int argc, char **argv)
     QCoreApplication application(argc, argv);
     QTemporaryDir dir;
     if (!dir.isValid() || !testImport(dir) || !testSpawns(dir) || !testUnreadXml(dir)
-        || !testFluids(dir) || !testText(dir) || !testAttributeMap(dir)) return 1;
+        || !testFluids(dir) || !testText(dir) || !testAttributeMap(dir) || !testDeclaredHouseMetadata(dir)) return 1;
     qInfo() << "RME compatibility checks passed";
     return 0;
 }

@@ -72,12 +72,119 @@ QVector<QPoint> rasterLine(const QPoint &from, const QPoint &to)
 
 } // namespace
 
+void MapView::setSelectionTargetMode(int mode)
+{
+    if (mode < 0 || mode > 6 || m_selectionController.targetMode == mode) return;
+    clearSelection();
+    m_selectionController.targetMode = mode;
+    setSelectionMode(true);
+    setCursor(mode == 0 ? Qt::ArrowCursor : Qt::PointingHandCursor);
+    emit selectionOptionsChanged();
+}
+
+bool MapView::selectContextEntity(int mode)
+{
+    if (mode < 3 || mode > 6 || !m_otbm) return false;
+    setSelectionTargetMode(mode);
+    const SelectionHit hit = filteredTileSelection(m_itemController.contextX(), m_itemController.contextY(), m_navigationController.floor());
+    if (!hit.hit) return false;
+    clearSelection();
+    const quint64 key = selKey(hit.tile.x(), hit.tile.y(), m_navigationController.floor());
+    m_selectionController.selected().insert(key);
+    m_selectionController.entities.insert(key, hit.entity);
+    m_selectionController.wholeStack() = false;
+    notifySelectionChanged();
+    emit contentUpdated(); update();
+    return true;
+}
+
+MapView::SelectionHit MapView::filteredTileSelection(int x, int y, int z) const
+{
+    const QPoint point(x, y);
+    const auto *tile = m_otbm ? m_otbm->tileAt(x, y, z) : nullptr;
+    if (!tile) return {point};
+    switch (selectionTargetMode()) {
+    case 1:
+    case 2:
+        for (int i = int(tile->items.size()) - 1; i >= 0; --i)
+            if (tile->items[size_t(i)].is_ground == (selectionTargetMode() == 1))
+                return {point, i, true};
+        break;
+    case 3:
+    case 4:
+        if (!tile->creature_name.isEmpty() && tile->creature_is_npc == (selectionTargetMode() == 4))
+            return {point, -2, true};
+        break;
+    case 5:
+    case 6:
+        if (tile->spawn_radius > 0) return {point, -3, true};
+        break;
+    }
+    return {point};
+}
+
+void MapView::expandSpawnSelection()
+{
+    if (!m_otbm) return;
+    QSet<quint64> centers;
+    const auto original = m_selectionController.selected();
+    for (quint64 key : original) {
+        const int entity = m_selectionController.entity(key);
+        const auto *tile = m_otbm->tileAt(selX(key),selY(key),selZ(key));
+        if ((entity == -3 || entity == -4) && tile && tile->spawn_radius > 0) centers.insert(key);
+        else m_selectionController.selected().remove(key);
+    }
+    m_selectionController.entities.clear();
+    m_selectionController.wholeStack() = false;
+    for (quint64 center : centers) {
+        m_selectionController.selected().insert(center);
+        m_selectionController.entities.insert(center, -3);
+    }
+    // Stored XML ownership, never a geometric radius query: overlaps cannot
+    // steal another spawn's creatures. Unowned new actors need explicit binding.
+    for (quint64 center : centers) {
+        const quint64 owner = (quint64(selZ(center)) << 48)
+            | (quint64(selY(center)) << 24) | quint64(selX(center));
+        for (quint64 position : m_otbm->creatureSpawnMembers(owner + 1)) {
+            const int x = int(position & 0xffffff), y = int((position >> 24) & 0xffffff), z = int(position >> 48);
+            const auto *tile = m_otbm->tileAt(x,y,z);
+            if (!tile || tile->creature_name.isEmpty()) continue;
+            const quint64 key = selKey(x,y,z);
+            m_selectionController.selected().insert(key);
+            m_selectionController.entities.insert(key, centers.contains(key) ? -4 : -2);
+        }
+    }
+}
+
 MapView::SelectionHit MapView::pickSelection(const QPointF &position) const
 {
     const QPoint clicked = tileAtScreen(position);
     if (!m_otbm) return {clicked};
     std::lock_guard<std::recursive_mutex> lock(m_dataMutex);
-    if (!pixelPerfectSelection() || m_atlasService.image().isNull()) {
+    const int mode = selectionTargetMode();
+    const bool actors = mode == 3 || mode == 4 || mode == 6;
+    if (mode != 0 && !actors)
+        return filteredTileSelection(clicked.x(), clicked.y(), m_navigationController.floor());
+    // In group mode an explicit center wins; otherwise an owned actor can
+    // select its recorded parent without guessing from overlapping radii.
+    if (mode == 6) {
+        const auto center = filteredTileSelection(clicked.x(),clicked.y(),m_navigationController.floor());
+        if (center.hit) return center;
+    }
+    const auto actorHit = [&](int x,int y) -> SelectionHit {
+        const QPoint point(x,y);
+        const auto *tile = currentFloorTileAt(x,y);
+        if (!tile || tile->creature_name.isEmpty() || tile->creature_is_npc != (mode == 4)) return {point};
+        if (mode != 6) return {point,-2,true};
+        const quint64 owner = m_otbm->creatureSpawnOwnerAt(x,y,m_navigationController.floor());
+        if (!owner) return {point};
+        const quint64 key = owner - 1;
+        const int z = int(key >> 48);
+        if (z != m_navigationController.floor()) return {point};
+        return filteredTileSelection(int(key & 0xffffff),int((key >> 24) & 0xffffff),z);
+    };
+    if ((!actors && !pixelPerfectSelection()) || m_atlasService.image().isNull()) {
+        if (actors) return actorHit(clicked.x(),clicked.y());
         const auto *tile = currentFloorTileAt(clicked.x(), clicked.y());
         return {clicked, -1, tile && (!tile->items.empty()
             || !tile->creature_name.isEmpty() || tile->spawn_radius > 0)};
@@ -93,21 +200,23 @@ MapView::SelectionHit MapView::pickSelection(const QPointF &position) const
             if (x < 0 || x > 65535 || y < 0 || y > 65535) continue;
             const auto *tile = currentFloorTileAt(x, y);
             if (!tile) continue;
+            if (actors && (tile->creature_name.isEmpty() || tile->creature_is_npc != (mode == 4))) continue;
             std::vector<QuadRef> quads;
             appendItemQuads(tile, quads);
             for (auto q = quads.rbegin(); q != quads.rend(); ++q) {
+                if (actors && q->itemIndex != -2) continue;
                 const int lx = px - q->worldX, ly = py - q->worldY;
                 if (lx < 0 || lx >= kSprite || ly < 0 || ly >= kSprite) continue;
                 if (q->atlasSlot < 0 || size_t(q->atlasSlot) >= atlasSlots.size()) continue;
                 const QRect &slot = atlasSlots[size_t(q->atlasSlot)];
                 if (qAlpha(image.pixel(slot.x() + lx, slot.y() + ly)) != 0)
-                    return {QPoint(x, y), q->itemIndex, true};
+                    return actors ? actorHit(x,y) : SelectionHit{QPoint(x,y),q->itemIndex,true};
             }
-            if (QPoint(x, y) == clicked && m_showSpawns && tile->spawn_radius > 0)
+            if (!actors && QPoint(x, y) == clicked && m_showSpawns && tile->spawn_radius > 0)
                 return {clicked, -3, true};
         }
     }
-    return {clicked};
+    return actors ? actorHit(clicked.x(),clicked.y()) : SelectionHit{clicked};
 }
 
 QPoint MapView::tileAtScreen(const QPointF &p) const
@@ -172,9 +281,18 @@ void MapView::applyRubberBand()
         if (minX > maxX || minY > maxY) continue;
         m_otbm->forEachTileInRegion(int(minX), int(minY), int(maxX), int(maxY), z,
             [&](const OtbmTile &tile) {
-                m_selectionController.selected().insert(selKey(tile.x, tile.y, z));
+                const quint64 key = selKey(tile.x, tile.y, z);
+                if (selectionTargetMode() == 0) m_selectionController.selected().insert(key);
+                else {
+                    const SelectionHit hit = filteredTileSelection(tile.x, tile.y, z);
+                    if (hit.hit) {
+                        m_selectionController.selected().insert(key);
+                        m_selectionController.entities.insert(key, hit.entity);
+                    }
+                }
             });
     }
+    if (selectionTargetMode() != 0) m_selectionController.wholeStack() = false;
     notifySelectionChanged();
 }
 
@@ -256,7 +374,15 @@ void MapView::applyLassoSelection()
     } else {
         m_selectionController.selected().unite(candidates);
     }
-    m_selectionController.wholeStack() = true;
+    m_selectionController.wholeStack() = selectionTargetMode() == 0;
+    if (selectionTargetMode() != 0) {
+        const auto selected = m_selectionController.selected();
+        for (quint64 key : selected) {
+            const SelectionHit hit = filteredTileSelection(selX(key), selY(key), selZ(key));
+            if (!hit.hit) m_selectionController.selected().remove(key);
+            else m_selectionController.entities.insert(key, hit.entity);
+        }
+    }
     notifySelectionChanged();
 }
 

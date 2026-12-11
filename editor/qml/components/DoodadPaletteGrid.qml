@@ -27,6 +27,7 @@ Item {
         const imageRevision = Backend.sprReader.itemImagesRevision;
         const hideInvisible = filterModel.hideInvisibleSprites;
         const hideNamed = filterModel.hideNamedItems;
+        const hidePortraits = filterModel.hidePortraitItems;
         const query = searchText.trim().toLowerCase();
         const result = [];
 
@@ -37,6 +38,7 @@ Item {
                 continue;
             if (hideInvisible && !filterModel.itemHasVisibleSprite(sid))
                 continue;
+            if (hidePortraits && typeof filterModel.itemIsPortrait === "function" && filterModel.itemIsPortrait(sid)) continue;
             const details = Backend.otbReader.detailsAt(row);
             const name = details.name || "";
             if (hideNamed && name.trim().length > 0)

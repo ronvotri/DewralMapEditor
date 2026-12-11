@@ -84,6 +84,7 @@ class MapView : public QQuickItem
     Q_PROPERTY(QString doodadBrush READ doodadBrush NOTIFY brushChanged)
     Q_PROPERTY(int doodadRotation READ doodadRotation WRITE setDoodadRotation NOTIFY brushChanged)
 
+    Q_PROPERTY(QString preferredSpawnParent READ preferredSpawnParent NOTIFY preferredSpawnParentChanged)
     Q_PROPERTY(QString creatureBrush READ creatureBrush WRITE setCreatureBrush NOTIFY brushChanged)
     Q_PROPERTY(bool creatureBrushIsNpc READ creatureBrushIsNpc NOTIFY brushChanged)
     Q_PROPERTY(bool spawnBrush READ spawnBrush WRITE setSpawnBrush NOTIFY brushChanged)
@@ -119,6 +120,7 @@ class MapView : public QQuickItem
 
     Q_PROPERTY(bool showZonesAlways READ showZonesAlways WRITE setShowZonesAlways NOTIFY viewFlagsChanged)
 
+    Q_PROPERTY(int selectionTargetMode READ selectionTargetMode WRITE setSelectionTargetMode NOTIFY selectionOptionsChanged)
     Q_PROPERTY(bool pixelPerfectSelection READ pixelPerfectSelection WRITE setPixelPerfectSelection NOTIFY selectionOptionsChanged)
     Q_PROPERTY(int selectionFloors READ selectionFloors WRITE setSelectionFloors NOTIFY selectionOptionsChanged)
 
@@ -409,6 +411,9 @@ public:
         emit contentUpdated(); update();
     }
 
+    int selectionTargetMode() const { return m_selectionController.targetMode; }
+    void setSelectionTargetMode(int mode);
+    Q_INVOKABLE bool selectContextEntity(int mode);
     bool pixelPerfectSelection() const { return m_selectionController.pixelPerfect; }
     void setPixelPerfectSelection(bool value) {
         if (m_selectionController.pixelPerfect == value) return;
@@ -638,10 +643,15 @@ public:
     Q_INVOKABLE bool removeStackItemAt(int x, int y, int z, int index);
     Q_INVOKABLE bool moveStackItemAt(int x, int y, int z, int index, int targetIndex);
     Q_INVOKABLE bool rotateContextItem();
+    Q_INVOKABLE bool replaceContextItemVariant(int serverId);
     Q_INVOKABLE bool switchContextDoor();
     Q_INVOKABLE QVariantMap searchItems(const QString &type, bool selectionOnly) const;
     Q_INVOKABLE QVariantMap findItemLocations(int itemId, bool clientId) const;
     Q_INVOKABLE QVariantMap analyzeMap() const;
+    Q_INVOKABLE QVariantMap findEntityLocations(const QString &type, const QString &name) const;
+    Q_INVOKABLE bool startEntitySearch(const QString &type, const QString &name);
+    Q_INVOKABLE bool focusEntityAt(int x, int y, int z, const QString &type);
+    Q_INVOKABLE bool selectEntityLocations(const QVariantList &rows, const QString &type);
     Q_INVOKABLE bool startItemSearch(const QString &type, bool selectionOnly);
     Q_INVOKABLE bool startItemLocationSearch(int itemId, bool clientId);
     Q_INVOKABLE bool startMapAnalysis();
@@ -663,6 +673,9 @@ public:
     Q_INVOKABLE bool applyContextCreatureProperties(int seconds, int direction);
 
     Q_INVOKABLE bool setContextSpawnCreatureSpawntime(int seconds);
+    QString preferredSpawnParent() const;
+    Q_INVOKABLE bool useContextSpawnParent();
+    Q_INVOKABLE void clearPreferredSpawnParent();
 
     Q_INVOKABLE bool setContextSpawnRadius(int radius);
     Q_INVOKABLE bool setContextNpcSpawnRadius(int radius);
@@ -743,6 +756,8 @@ public:
     void setOptionalBorderMode(bool on);
 
     void moveSelection(int dx, int dy, int dz = 0);
+    Q_INVOKABLE QVariantMap previewSelectedActorBatch(const QVariantMap &options);
+    Q_INVOKABLE bool applySelectedActorBatch(const QVariantMap &preview);
     void transformSelection(int dx, int dy, int dz, int quarterTurns);
 
     Q_INVOKABLE void borderizeSelection();
@@ -843,6 +858,7 @@ signals:
     void itemSearchFinished(const QVariantMap &result);
     void itemLocationSearchFinished(const QVariantMap &result);
     void mapAnalysisFinished(const QVariantMap &result);
+    void preferredSpawnParentChanged();
     void operationWarning(const QString &message);
 
     void contentUpdated();
@@ -890,6 +906,8 @@ private:
     QVariantMap queryItems(const QuerySnapshot *snapshot, const QString &type,
                           int itemId, int resultLimit) const;
     QVariantMap analyzeMap(const QuerySnapshot *snapshot) const;
+    QVariantList captureEntitySnapshot(const QString &type) const;
+    QVariantMap queryEntities(const QVariantList &snapshot, const QString &name) const;
     void invalidateMapQuery();
     void updateCurrentFloor();
     void rebuildFloorIndex();
@@ -923,8 +941,11 @@ private:
     friend class IngamePreviewScene;
     struct SelectionHit { QPoint tile; int entity = -1; bool hit = false; };
     SelectionHit pickSelection(const QPointF &position) const;
+    SelectionHit filteredTileSelection(int x, int y, int z) const;
     void refreshSelectionTint();
+    void expandSpawnSelection();
     void notifySelectionChanged() {
+        if (selectionTargetMode() == 6) expandSpawnSelection();
         if (m_selectionController.wholeStack()) m_selectionController.entities.clear();
         else {
             auto &entities = m_selectionController.entities;
@@ -1038,6 +1059,8 @@ private:
     MapChunkStore m_chunkStore;
     MapEditController m_editController;
     MapBrushController m_brushController;
+    quint64 m_preferredSpawnParent = 0;
+    QVariantMap m_actorBatchPreview;
     MapSelectionController m_selectionController;
     MapNavigationController m_navigationController;
     MapItemController m_itemController;

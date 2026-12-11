@@ -19,7 +19,7 @@
 #include <QStandardPaths>
 
 namespace {
-constexpr auto kRepositoryApi = "https://api.github.com/repos/dewral/DewralMapEditor";
+constexpr auto kRepositoryApi = "https://api.github.com/repos/ronvotri/DewralMapEditor";
 constexpr auto kWindowsArchive = "DewralMapEditor-windows-x64.zip";
 constexpr auto kManifestName = "update-manifest.json";
 
@@ -89,6 +89,11 @@ void UpdateService::checkForUpdates()
 {
     if (busy())
         return;
+    if (QCoreApplication::applicationName() == QStringLiteral("BBTKMapEditor")) {
+        resetRelease();
+        setState(QStringLiteral("disabled"), QStringLiteral("BBTK Edition updates are disabled until a separate editor release channel is approved."));
+        return;
+    }
 
     m_cancelled = false;
 

@@ -6,6 +6,8 @@
 #include <QVector>
 #include <QVariantList>
 #include <QVariantMap>
+#include <functional>
+#include <utility>
 #include <QtQml/qqmlregistration.h>
 
 class CreatureStore : public QAbstractListModel
@@ -39,6 +41,7 @@ public:
     };
 
     explicit CreatureStore(QObject *parent = nullptr);
+    void setUsageProbe(std::function<int(const QString &, bool)> probe) { m_usageProbe = std::move(probe); }
 
     Q_INVOKABLE bool loadForVersion(int version);
 
@@ -83,6 +86,8 @@ private:
                               const QStringList &failures);
     void setErrorString(const QString &error);
 
+    bool canRemoveDefinition(const CreatureType &value);
+    std::function<int(const QString &, bool)> m_usageProbe;
     QVector<CreatureType> m_creatures;
     QString m_path;
     QString m_errorString;

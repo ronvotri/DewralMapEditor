@@ -877,6 +877,8 @@ bool MapView::useGroundBrushName(const QString &name)
 
 void MapView::onMapLoaded()
 {
+    clearPreferredSpawnParent();
+    m_actorBatchPreview.clear();
     invalidateMapQuery();
     if (activeZone() == 64 && (!m_otbm || !m_otbm->numberedZonesEnabled())) setActiveZone(0);
     clearLuaPreview();

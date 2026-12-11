@@ -18,6 +18,7 @@ Settings {
     property string clientFolder: ""
     property string selectedClientKey: ""
     property string clientProfilesJson: ""
+    property string bbtkMapSyncJson: ""
     property string clientPathsJson: "{}"
     property string customProfilesJson: "[]"
     property string mapProfilesJson: "{}"
@@ -25,6 +26,8 @@ Settings {
     property string customPalettesJson: "{}"
     property string recentBrushesJson: "{}"
     property string favoriteBrushesJson: "{}"
+    property string recentCreatureBrushesJson: "{}"
+    property string favoriteCreatureBrushesJson: "{}"
     property bool autosaveEnabled: true
     property int autosaveIntervalMinutes: 3
     property int renderMaxFps: 60
@@ -140,5 +143,6 @@ Settings {
     property string lastRawTileset: ""
     property bool hideInvisibleSprites: true
     property bool hideNamedItems: false
+    property bool hidePortraitItems: true
     property int undoLimit: 1000
 }

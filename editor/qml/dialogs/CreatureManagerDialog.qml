@@ -54,6 +54,29 @@ DmeDialog {
         bodyField.value = creature.lookBody;
         legsField.value = creature.lookLegs;
         feetField.value = creature.lookFeet;
+        const range = creature.name.match(/\s+(\d+)(?:\s*[-\u2013]\s*(\d+))?$/);
+        levelMinimum.value = range ? Number(range[1]) : 1;
+        levelMaximum.value = range ? Number(range[2] || range[1]) : 1;
+    }
+
+    function duplicateDraft(asLevelVariant) {
+        if (originalName.length === 0) return;
+        if (asLevelVariant && (npcCheck.checked || levelMinimum.value > levelMaximum.value)) {
+            statusError = true;
+            statusText = "Choose a valid monster level range.";
+            return;
+        }
+        const sourceName = originalName;
+        const base = sourceName.replace(/\s+\d+(?:\s*[-\u2013]\s*\d+)?$/, "");
+        nameField.text = asLevelVariant
+                ? base + " " + levelMinimum.value + (levelMaximum.value === levelMinimum.value ? "" : "-" + levelMaximum.value)
+                : sourceName + " copy";
+        originalName = "";
+        selectedRow = -1;
+        creatureList.currentIndex = -1;
+        statusError = false;
+        statusText = "New palette draft. Review its name and Save; server XML and gameplay definitions are unchanged.";
+        nameField.focusEditor();
     }
 
     function saveCurrent() {
@@ -262,7 +285,7 @@ DmeDialog {
                         onClicked: dialog.clearEditor()
                     }
                     DmeButton {
-                        text: "Delete"
+                        text: "Remove from palette"
                         width: 137
                         enabled: dialog.originalName.length > 0
                         variant: "danger"
@@ -270,8 +293,9 @@ DmeDialog {
                             const removed = Backend.creatureStore.removeCreature(
                                               dialog.originalName);
                             dialog.statusError = !removed;
-                            dialog.statusText = removed ? "Creature removed."
-                                                        : "Could not remove the creature.";
+                            dialog.statusText = removed ? "Palette definition removed; gameplay source files were not changed."
+                                                        : (Backend.creatureStore.errorString || "Could not remove the creature.");
+                            if (!removed) return;
                             dialog.clearEditor();
                             if (creatureList.count > 0)
                                 dialog.selectRow(0);
@@ -281,6 +305,20 @@ DmeDialog {
                         text: "Import XML..."
                         width: 137
                         onClicked: importDialog.open()
+                    }
+                    DmeButton {
+                        text: "Duplicate definition"
+                        objectName: "duplicateCreatureDefinition"
+                        width: 137
+                        enabled: dialog.originalName.length > 0
+                        onClicked: dialog.duplicateDraft(false)
+                    }
+                    DmeButton {
+                        text: "Level variant"
+                        objectName: "createCreatureLevelVariant"
+                        width: 137
+                        enabled: dialog.originalName.length > 0 && !npcCheck.checked
+                        onClicked: dialog.duplicateDraft(true)
                     }
                     DmeButton {
                         text: "Import server..."
@@ -303,6 +341,7 @@ DmeDialog {
                 Text { text: "Name"; color: "#999"; font.pixelSize: 11 }
                 DmeTextField {
                     id: nameField
+                    objectName: "creatureDefinitionName"
                     width: parent.width
                     placeholderText: "Creature name"
                 }
@@ -311,6 +350,15 @@ DmeDialog {
                     id: npcCheck
                     text: "NPC"
                     onClicked: checked = !checked
+                }
+
+                Row {
+                    visible: !npcCheck.checked
+                    spacing: 6
+                    Text { text: "Variant level"; color: "#999"; anchors.verticalCenter: parent.verticalCenter }
+                    DmeSpinBox { id: levelMinimum; objectName: "creatureLevelMinimum"; from: 1; to: 65535; value: 1; width: 105 }
+                    Text { text: "–"; color: "#999"; anchors.verticalCenter: parent.verticalCenter }
+                    DmeSpinBox { id: levelMaximum; objectName: "creatureLevelMaximum"; from: 1; to: 65535; value: 1; width: 105 }
                 }
 
                 Text {

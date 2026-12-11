@@ -157,6 +157,27 @@ void PaletteFilter::setHideInvisibleSprites(bool hide)
     emit hideInvisibleSpritesChanged();
 }
 
+static bool portraitName(const QString &name)
+{
+    static const QRegularExpression portrait(QStringLiteral("\\bportrait\\b"), QRegularExpression::CaseInsensitiveOption);
+    return portrait.match(name).hasMatch();
+}
+
+void PaletteFilter::setHidePortraitItems(bool hide)
+{
+    if (m_hidePortraitItems == hide) return;
+    beginFilterChange(); m_hidePortraitItems = hide; endFilterChange(Direction::Rows);
+    emit hidePortraitItemsChanged();
+}
+
+bool PaletteFilter::itemIsPortrait(int serverId) const
+{
+    const auto *otb = qobject_cast<OtbReader *>(sourceModel());
+    if (!otb) return false;
+    const int row = otb->rowForServerId(serverId);
+    return row >= 0 && portraitName(otb->index(row,0).data(OtbReader::NameRole).toString());
+}
+
 void PaletteFilter::setHideNamedItems(bool hide)
 {
     if (m_hideNamedItems == hide) return;
@@ -206,6 +227,8 @@ bool PaletteFilter::filterAcceptsRow(int sourceRow, const QModelIndex &sourcePar
     const QAbstractItemModel *src = sourceModel();
     if (!src) return false;
     const QModelIndex idx = src->index(sourceRow, 0, sourceParent);
+
+    if (m_hidePortraitItems && portraitName(idx.data(OtbReader::NameRole).toString())) return false;
 
     if (m_hideNamedItems && !idx.data(OtbReader::NameRole).toString().trimmed().isEmpty())
         return false;

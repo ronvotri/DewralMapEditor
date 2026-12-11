@@ -15,11 +15,14 @@
 Backend *Backend::s_instance = nullptr;
 
 Backend::Backend(QObject *parent)
-    : QObject(parent), m_updateService(&m_docMgr), m_workTimer(&m_docMgr), m_activity(&m_docMgr), m_tileMapGen(this)
+    : QObject(parent), m_updateService(&m_docMgr), m_workTimer(&m_docMgr), m_activity(&m_docMgr), m_mapSync(&m_docMgr), m_tileMapGen(this)
 {
     Q_ASSERT(!s_instance);
     s_instance = this;
     m_clientLoader = new ClientLoadService(this);
+    m_creatureStore.setUsageProbe([this](const QString &name,bool isNpc) {
+        return m_docMgr.creatureUsageCount(name,isNpc);
+    });
     m_otbReader.setDatReader(&m_datReader);
     m_otbReader.setItemsXml(&m_itemsXml);
     m_tilesetStore.setItemSource(&m_otbReader);

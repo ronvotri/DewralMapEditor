@@ -301,6 +301,8 @@ struct OtbmHouse {
     int clientId = 0;
     int beds = -1;
     int size = -1; // "size" as read; -1 = count house tiles on save
+    int sourceTileCount = -1; // membership count when declared size was read
+    QMap<QString, QString> extraAttributes;
 };
 
 // Canary sidecars: monsters and NPCs live in separate files, zones have their
@@ -314,6 +316,7 @@ struct OtbmSpawnAlternative {
 
 struct OtbmCanarySidecars {
     QHash<quint64, QVector<OtbmSpawnAlternative>> monsterChoices;
+    QHash<quint64, quint64> creatureSpawnOwners; // sparse creature position -> original center key + 1
     QString npcFile;
     QByteArray npcFileOriginal;
     QString zoneFile;
@@ -356,16 +359,24 @@ class OtbmReader : public QObject
     Q_PROPERTY(int redoCount READ redoCount NOTIFY mapChanged)
     Q_PROPERTY(qint64 editOperationCount READ editOperationCount NOTIFY mapChanged)
     Q_PROPERTY(qint64 changedTileCount READ changedTileCount NOTIFY mapChanged)
+    Q_PROPERTY(bool terrainLocked READ terrainLocked WRITE setTerrainLocked NOTIFY terrainLockedChanged)
 
 public:
     explicit OtbmReader(QObject *parent = nullptr);
     ~OtbmReader() override;
+    static void setProtectedWriteDirectories(const QStringList &directories);
+    static bool isWriteProtected(const QString &path);
 
     bool isLoaded() const { return m_loaded; }
     bool isLoading() const { return m_loading; }
     int loadingProgress() const { return m_loadingProgress; }
     QString loadingStage() const { return m_loadingStage; }
     bool isDirty() const { return m_dirty; }
+    bool terrainLocked() const { return m_terrainLocked; }
+    void setTerrainLocked(bool locked) {
+        if (m_terrainLocked == locked) return;
+        m_terrainLocked = locked; emit terrainLockedChanged();
+    }
     QString filePath() const { return m_filePath; }
 
     Q_INVOKABLE bool newMap(int width, int height, int clientVersion,
@@ -506,6 +517,15 @@ public:
 
     bool setSpawnAt(int x, int y, int z, int radius);
     bool setCreatureAt(int x, int y, int z, const QString &name, int spawntime, bool isNpc, int direction = -1);
+    quint64 creatureSpawnOwnerAt(int x, int y, int z) const { return m_canary.creatureSpawnOwners.value(posKey3d(x,y,z)); }
+    bool setCreatureSpawnOwnerAt(int x, int y, int z, quint64 owner);
+    QVector<quint64> creatureSpawnMembers(quint64 owner) const {
+        QVector<quint64> result;
+        if (!owner) return result;
+        for (auto it = m_canary.creatureSpawnOwners.cbegin(); it != m_canary.creatureSpawnOwners.cend(); ++it)
+            if (it.value() == owner) result.append(it.key());
+        return result;
+    }
     bool clearSpawnAt(int x, int y, int z);
     bool clearCreatureAt(int x, int y, int z);
 
@@ -552,6 +572,7 @@ public:
     void beginUndoGroup();
     void endUndoGroup();
     void cancelUndoGroup();
+    bool undoGroupFitsHistory() const;
     Q_INVOKABLE bool undo();
     Q_INVOKABLE bool redo();
 
@@ -566,6 +587,7 @@ public:
     Q_INVOKABLE void setUndoLimit(int n);
 
 signals:
+    void terrainLockedChanged();
     void zonesChanged();
     void zonesImported(const QString &source, const QVariantMap &mapping);
     void loadedChanged();
@@ -633,6 +655,7 @@ private:
         int spawn_radius = 0;
         QString creature_name;
         int creature_spawntime = 60;
+        quint64 creatureSpawnOwner = 0;
         bool creature_is_npc = false;
         uint8_t creature_direction = 0;
         bool is_house = false;
@@ -648,6 +671,7 @@ private:
         std::vector<HouseSnapshot> houses;
         qsizetype bytes = 0;
     };
+    bool undoTouchesTerrain(const UndoAction &action) const;
     void recordTile(int x, int y, int z);
     void recordHouse(uint32_t id);
     void restoreHouseSnapshots(const std::vector<UndoAction::HouseSnapshot> &snapshots);
@@ -694,6 +718,7 @@ private:
     std::vector<OtbmTown> m_towns;
     std::vector<OtbmWaypoint> m_waypoints;
     std::vector<OtbmHouse> m_houses;
+    QMap<QString, QString> m_houseRootAttributes;
 
     uint32_t m_otbmVersion = 0;
     uint16_t m_width = 0;
@@ -724,6 +749,7 @@ private:
     void invalidateZoneIndex();
     void updateZoneIndex(int x,int y,int z,const TileZoneIds &before,const TileZoneIds &after);
     bool m_loaded = false;
+    bool m_terrainLocked = false; // Editing guard only; never serialized into a map.
     bool m_loading = false;
     int m_loadingProgress = 0;
     QString m_loadingStage;

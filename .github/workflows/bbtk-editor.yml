@@ -1,0 +1,61 @@
+name: BBTK Edition portable and selection QA
+on:
+  push:
+    branches: [feature/bbtk-editor]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.10.2'
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+          modules: qtshadertools
+          cache: true
+          cache-key-prefix: bbtk-qt-6.10.2
+      - name: Configure official targets
+        shell: pwsh
+        run: |
+          cmake -S . -B build/bbtk -G "Visual Studio 17 2022" -A x64 "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR" -DDME_RELEASE_REPOSITORY=ronvotri/DewralMapEditor
+          if ($LASTEXITCODE -ne 0) { throw 'Configure failed' }
+          cmake --build build/bbtk --config Release --target package_all map_creature_refresh_test otbm_rme_compatibility_test otbm_editing_storage_test otbm_spawn_owner_test creature_store_test palette_visibility_test bbtk_map_sync_test tibia_ui_qml_test --parallel 4
+          if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
+      - name: Selection and format regressions
+        run: ctest --test-dir build/bbtk -C Release -R "^(palette_visibility|palette_selection_qml|map_creature_refresh|map_rubber_band|otbm_rme_compatibility|otbm_editing_storage|otbm_spawn_owner|creature_store|search_results_sidebar|search_results_qml|creature_manager_drafts_qml|creature_quick_collections_qml|bbtk_map_sync|bbtk_map_sync_dialog|dme_startup)$" --output-on-failure
+      - name: Print test diagnostics
+        if: failure()
+        shell: pwsh
+        run: |
+          Get-Content build/bbtk/Testing/Temporary/LastTest.log
+          Get-ChildItem build/bbtk -Filter '*-qml-test.log' | ForEach-Object { Get-Content -LiteralPath $_.FullName }
+      - name: Retain compiled QML runner for local regression fixes
+        if: always()
+        shell: pwsh
+        run: |
+          $runner = @(Get-ChildItem build/bbtk -Recurse -Filter tibia_ui_qml_test.exe)
+          if ($runner.Count -ne 1) { Write-Output 'No unique compiled QML runner'; exit 0 }
+          $destination = 'build/bbtk/test-runner'
+          New-Item -ItemType Directory -Path $destination -Force | Out-Null
+          Copy-Item -LiteralPath $runner[0].FullName -Destination "$destination/tibia_ui_qml_test.exe"
+          Copy-Item -LiteralPath "$env:QT_ROOT_DIR/bin/Qt6Test.dll","$env:QT_ROOT_DIR/bin/Qt6QuickTest.dll" -Destination $destination
+          New-Item -ItemType Directory -Path "$destination/qml" -Force | Out-Null
+          Copy-Item -LiteralPath "$env:QT_ROOT_DIR/qml/QtTest" -Destination "$destination/qml/QtTest" -Recurse
+          Copy-Item -LiteralPath LICENSE,NOTICE -Destination $destination
+          git archive --format=zip --output="$destination/Corresponding-Source.zip" HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Corresponding source archive failed' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: BBTK-Editor-Portable-QA
+          path: |
+            release/*.zip
+            build/bbtk/Testing/Temporary/LastTest.log
+            build/bbtk/**/*.log
+            build/bbtk/test-runner/

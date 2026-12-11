@@ -19,7 +19,7 @@ Item {
     component Label:Text {color:"#d5d5ce";font.family:"Verdana";font.pixelSize:11;elide:Text.ElideRight}
     function openSelected() { if(selectedMap && Backend.fileTools.exists(selectedMap))startup.beginLoadMap(selectedMap,selectedKey); }
     Skin.TibiaWindowFrame {
-        anchors.fill:parent;caption:"Dewral Map Editor";centerCaption:true;headerHeight:28
+        anchors.fill:parent;caption:"Dewral Map Editor — BBTK Edition";centerCaption:true;headerHeight:28
         onCloseRequested:root.startup.close();onDragStarted:root.startup.startSystemMove()
     }
     RowLayout {
@@ -32,7 +32,7 @@ Item {
                 RowLayout {
                     Image {Layout.preferredWidth:28;Layout.preferredHeight:28;source:"qrc:/ui/app-icon.png"}
                     ColumnLayout {
-                        Label {text:"Dewral Map Editor";font.bold:true;font.pixelSize:17}
+                        Label {text:"Dewral Map Editor — BBTK Edition";font.bold:true;font.pixelSize:17}
                         Label {text:"Map workspace";color:"#aaa99f"}
                     }
                 }

@@ -15,6 +15,7 @@
 #include <QThread>
 
 #include <functional>
+#include <cstdio>
 
 namespace {
 const QColor red(20, 0, 0);
@@ -23,7 +24,7 @@ const QColor blue(0, 0, 60);
 
 bool require(bool condition, const char *message)
 {
-    if (!condition) qCritical().noquote() << message;
+    if (!condition) { std::fprintf(stderr, "CHECK FAILED: %s\n", message); std::fflush(stderr); qCritical().noquote() << message; }
     return condition;
 }
 
@@ -239,6 +240,7 @@ bool atlasBudget(const QTemporaryDir &directory)
 #include "map_legacy_subtype_checks.h"
 #include "map_hangable_checks.h"
 #include "map_selection_delete_checks.h"
+#include "map_creature_brush_owner_checks.h"
 #include "map_pixel_selection_checks.h"
 #include "map_preview_renderer_checks.h"
 #include "map_view_position_checks.h"
@@ -359,9 +361,13 @@ int main(int argc, char **argv)
                      "White ambient must preserve the previous grayscale lighting")) return 1;
     }
 
+    std::fprintf(stderr, "RUN testMapHotkeys\n"); std::fflush(stderr);
     if (!testMapHotkeys()) return 1;
+    std::fprintf(stderr, "RUN testContextBrushes\n"); std::fflush(stderr);
     if (!testContextBrushes()) return 1;
+    std::fprintf(stderr, "RUN testRawSpriteErase\n"); std::fflush(stderr);
     if (!testRawSpriteErase()) return 1;
+    std::fprintf(stderr, "RUN testZoneOverlays\n"); std::fflush(stderr);
     if (!testZoneOverlays() || !testNumberedZoneOverlays() || !testNumberedZoneBoundaries()) return 1;
     if (QCoreApplication::arguments().contains(QStringLiteral("--zone-overlay-only"))) return 0;
     QTemporaryDir directory(QDir(QDir::currentPath()).filePath(
@@ -371,7 +377,9 @@ int main(int argc, char **argv)
         QStringLiteral("creature-refresh-test-XXXXXX")));
     if (!require(directory.isValid() && profileDirectory.isValid() && writeAssets(directory),
                  "Could not create creature refresh fixtures")) return 1;
+    std::fprintf(stderr, "RUN testHouseTools\n"); std::fflush(stderr);
     if (!testHouseTools(directory)) return 1;
+    std::fprintf(stderr, "RUN testLegacySubtypeBackgroundLoad\n"); std::fflush(stderr);
     if (!testLegacySubtypeBackgroundLoad(directory)) return 1;
     if (!testHangableRendering(directory)) return 1;
 
@@ -386,7 +394,9 @@ int main(int argc, char **argv)
 
     if(application.arguments().contains("--generation-only"))return testGenerationTransaction(otb,dat,spr,directory.path())?0:1;
     if (!animationDependencies(directory,otb,spr)) return 1;
-    if (!testSelectionDelete(otb, dat, spr)) return 1;
+    std::fprintf(stderr, "RUN testSelectionDelete\n"); std::fflush(stderr);
+    if (!testSelectionDelete(otb, dat, spr) || !testTypedActorSpriteHit(otb,dat,spr)) return 1;
+    std::fprintf(stderr, "RUN testPixelSelection\n"); std::fflush(stderr);
     if (!testPixelSelection(otb, dat, spr)) return 1;
     if (!testClientPreviewComposition(directory, dat, spr)) return 1;
     if (!testPreviewWalkAnimation(directory, dat, spr)) return 1;
@@ -399,6 +409,7 @@ int main(int argc, char **argv)
     if (!require(creatures.saveCreature({}, QStringLiteral("Rat"), false, 1, 0, 0, 0, 0, 0)
                      && creatures.saveCreature({}, QStringLiteral("Alice"), true, 1, 0, 0, 0, 0, 0),
                  "Could not create initial creature definitions")) return 1;
+    if (!testCreatureBrushOwnership(otb,dat,spr,creatures)) return 1;
     OtbmReader map;
     if (!require(map.newMap(64, 64, 860, 2, 22)
                      && map.placeItem(1, 1, 7, 1000, 0, false, true)

@@ -1,5 +1,7 @@
 # Explicit QML/JavaScript manifest. Keep resource URLs under qrc:/qml/.
 set(DME_QML_FILES
+    editor/qml/dialogs/BbtkMapSyncDialog.qml
+    editor/qml/tools/BbtkMapSyncDialogTool.qml
     editor/qml/EditorScene.qml
     editor/qml/dialogs/AnimationPreviewDialog.qml
     editor/qml/Main.qml

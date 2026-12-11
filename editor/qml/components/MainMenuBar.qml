@@ -26,6 +26,8 @@ DmeMenuBar {
     required property var townsDialog
     required property var waypointsDialog
     required property var creatureManagerDialog
+    property var mapSyncDialog: null
+    readonly property alias bbtkMapSyncAction: hotkeyAction_bbtkMapSync
     property var weatherDialog
     property var animationPreviewDialog
     property var numberedZonesDialog
@@ -306,6 +308,22 @@ DmeMenuBar {
             text: "Jump to Item..."
             enabled: Backend.otbReader.loaded
             onTriggered: menuBar.findItemDialog.open("Jump to Item")
+        }
+        MenuSeparator {}
+        DmeMenuItem {
+            text: "Find Pokémon..."
+            enabled: Backend.otbmReader.loaded
+            onTriggered: menuBar.searchResultsDialog.openSearch("pokemon", false)
+        }
+        DmeMenuItem {
+            text: "Find NPC..."
+            enabled: Backend.otbmReader.loaded
+            onTriggered: menuBar.searchResultsDialog.openSearch("npc", false)
+        }
+        DmeMenuItem {
+            text: "Find Spawn..."
+            enabled: Backend.otbmReader.loaded
+            onTriggered: menuBar.searchResultsDialog.openSearch("spawn", false)
         }
         MenuSeparator {}
         Action {
@@ -828,6 +846,18 @@ DmeMenuBar {
             checkable: true
             checked: menuBar.mapView.showZonesAlways
             onTriggered: menuBar.mapView.showZonesAlways = !menuBar.mapView.showZonesAlways
+        }
+    }
+
+    DmeMenu {
+        title: "BBTK"
+        focus: false
+        Action {
+            id: hotkeyAction_bbtkMapSync
+            text: "Sync Map..."
+            shortcut: "Ctrl+Shift+M"
+            enabled: menuBar.mapSyncDialog !== null
+            onTriggered: menuBar.mapSyncDialog.open()
         }
     }
 

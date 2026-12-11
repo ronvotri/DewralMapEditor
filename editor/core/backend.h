@@ -18,6 +18,7 @@
 #include "otfireader.h"
 #include "itemsxmlreader.h"
 #include "documentmanager.h"
+#include "bbtkmapsync.h"
 #include "filetools.h"
 #include "tilesetstore.h"
 #include "brushstore.h"
@@ -46,6 +47,7 @@ class Backend : public QObject
     Q_PROPERTY(DocumentManager *docMgr READ docMgr CONSTANT)
     Q_PROPERTY(OtbmReader *otbmReader READ otbmReader NOTIFY otbmReaderChanged)
     Q_PROPERTY(FileTools *fileTools READ fileTools CONSTANT)
+    Q_PROPERTY(BbtkMapSync *mapSync READ mapSync CONSTANT)
     Q_PROPERTY(TilesetStore *tilesetStore READ tilesetStore CONSTANT)
     Q_PROPERTY(BrushStore *brushStore READ brushStore CONSTANT)
     Q_PROPERTY(OtfiReader *otfiReader READ otfiReader CONSTANT)
@@ -75,6 +77,7 @@ public:
     DocumentManager *docMgr() { return &m_docMgr; }
     OtbmReader *otbmReader() { return m_docMgr.current(); }
     FileTools *fileTools() { return &m_fileTools; }
+    BbtkMapSync *mapSync() { return &m_mapSync; }
     TilesetStore *tilesetStore() { return &m_tilesetStore; }
     BrushStore *brushStore() { return &m_brushStore; }
     OtfiReader *otfiReader() { return &m_otfiReader; }
@@ -140,6 +143,7 @@ private:
     UpdateService m_updateService;
     WorkTimerService m_workTimer;
     ActivityService m_activity;
+    BbtkMapSync m_mapSync;
     HotkeySettings m_hotkeys;
     LuaScriptEngine m_luaScripts;
     CustomGeneratorProfiles m_generatorProfiles;

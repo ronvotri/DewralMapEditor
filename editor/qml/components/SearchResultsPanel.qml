@@ -12,6 +12,8 @@ FocusScope {
     required property var mapCtrl
     property string searchType: "everything"
     property bool selectionOnly: false
+    readonly property bool entitySearch: ["pokemon", "npc", "spawn"].indexOf(searchType) >= 0
+    property var markedEntities: ({})
     property var results: []
     property var expanded: ({})
     readonly property int visibleRowCount: rowModel.count
@@ -30,8 +32,26 @@ FocusScope {
     signal closed()
     ListModel { id: rowModel }
 
+    function entityKey(item) { return item.entityType + ":" + item.x + "," + item.y + "," + item.z; }
+    function markEntity(item, checked) {
+        const next=Object.assign({},markedEntities),key=entityKey(item);
+        if (checked) next[key]=item; else delete next[key];
+        markedEntities=next;
+    }
+    function selectMarkedEntities() {
+        if (!mapCtrl.selectEntityLocations(Object.values(markedEntities),searchType)) {
+            status="Some marked objects changed. Refresh and review the selection.";
+            return false;
+        }
+        status=Object.keys(markedEntities).length + " objects selected on map; right-click the map for Batch edit.";
+        return true;
+    }
+
     function typeLabel() {
         switch (searchType) {
+        case "pokemon": return "Pokémon";
+        case "npc": return "NPCs";
+        case "spawn": return "Spawns (filter by member name)";
         case "unique": return "Unique IDs";
         case "action": return "Action IDs";
         case "container": return "Containers";
@@ -51,6 +71,7 @@ FocusScope {
         questMenu.close();
         questExport.close();
         rowModel.clear();
+        markedEntities = ({});
         results = [];
         total = 0;
         truncated = false;
@@ -68,7 +89,8 @@ FocusScope {
     function startPendingSearch() {
         if (!pendingSearch || mapCtrl.queryBusy) return;
         pendingSearch = false;
-        loading = mapCtrl.startItemSearch(searchType, selectionOnly);
+        loading = entitySearch ? mapCtrl.startEntitySearch(searchType, filter.text)
+                               : mapCtrl.startItemSearch(searchType, selectionOnly);
         if (!loading) status = "Search unavailable. Open a map and try again.";
     }
     function applyResponse(response) {
@@ -82,12 +104,13 @@ FocusScope {
         }
         if (response.cancelled === true) { status = "Search cancelled."; return; }
         rowModel.clear();
+        markedEntities = ({});
         results = response.results || [];
         total = response.total || 0;
         truncated = response.truncated === true;
         expanded = ({});
         rebuildRows();
-        status = total ? "" : "No matching items found.";
+        status = total ? "" : "No matches found.";
     }
     function close() {
         questMenu.close();
@@ -137,7 +160,7 @@ FocusScope {
         }
         for (let i = 0; i < results.length; ++i) {
             const item = results[i];
-            const text = [item.name, item.serverId, item.actionId || "", item.uniqueId || "", item.containerPath].join(" ").toLowerCase();
+            const text = [item.name, item.serverId, item.actionId || "", item.uniqueId || "", item.containerPath, item.entityType === "spawn" ? item.memberNames : ""].join(" ").toLowerCase();
             if (!query || text.indexOf(query) >= 0) append(item, String(i), 0);
         }
         return next;
@@ -220,7 +243,10 @@ FocusScope {
     function goToSelected() {
         if (!selectedRow) return;
         const item = selectedRow.item;
-        mapCtrl.centerOnPosition(item.x, item.y, item.z);
+        if (item.entityType) {
+            if (!mapCtrl.focusEntityAt(item.x, item.y, item.z, item.entityType))
+                status = "This object changed. Refresh to search again.";
+        } else mapCtrl.centerOnPosition(item.x, item.y, item.z);
     }
     function copyQuest(item, metadata) {
         if (!item || !item.uniqueId) return;
@@ -410,7 +436,9 @@ FocusScope {
         }
         DmeTextField {
             id: filter; objectName: "searchResultsFilter"
-            width: parent.width; placeholderText: "Filter name, item ID, AID or UID…"
+            width: parent.width
+            placeholderText: panel.entitySearch ? "Name / level variant (Enter searches all)…" : "Filter name, item ID, AID or UID…"
+            onAccepted: { if (panel.entitySearch) panel.runSearch(); }
             onTextChanged: { questMenu.close(); questExport.close(); panel.rebuildRows(); }
         }
         Row {
@@ -438,6 +466,24 @@ FocusScope {
                 onClicked: panel.setAllExpanded(false)
             }
         }
+        Row {
+            visible: panel.entitySearch
+            width: parent.width
+            spacing: 6
+            DmeButton {
+                objectName: "searchResultsMarkAll"
+                width: (parent.width-6)/2
+                text: "Mark all shown"
+                onClicked: { for (const item of panel.results) if (item.entityType) panel.markEntity(item,true); }
+            }
+            DmeButton {
+                objectName: "searchResultsSelectMarked"
+                width: (parent.width-6)/2
+                text: "Select (" + Object.keys(panel.markedEntities).length + ")"
+                enabled: Object.keys(panel.markedEntities).length > 0
+                onClicked: panel.selectMarkedEntities()
+            }
+        }
     }
     ListView {
         id: resultList; objectName: "searchResultsList"
@@ -463,6 +509,15 @@ FocusScope {
             required property string key
             required property int level
             required property int index
+            CheckBox {
+                z: 3
+                visible: !!row.item.entityType
+                anchors.top: parent.top; anchors.right: parent.right
+                width: 28; height: 28
+                checked: !!panel.markedEntities[panel.entityKey(row.item)]
+                onClicked: panel.markEntity(row.item,checked)
+                Accessible.name: "Mark " + (row.item.name || "Spawn") + " at " + row.item.x + ", " + row.item.y + ", " + row.item.z
+            }
             readonly property var item: panel.itemForKey(key)
             readonly property real indent: Math.min(level, 4) * 20
             readonly property bool inGroup: level > 0 || !!panel.expanded[key]
@@ -511,7 +566,13 @@ FocusScope {
                 id: icon
                 x: 6 + row.indent; y: 8; width: 28; height: 28
                 fillMode: Image.PreserveAspectFit; smooth: false
-                source: row.item.clientId > 0 ? "image://paletteitem/" + row.item.clientId + "/" + Backend.sprReader.itemImagesRevision : ""
+                source: {
+                    if (!row.item.entityType)
+                        return row.item.clientId > 0 ? "image://paletteitem/" + row.item.clientId + "/" + Backend.sprReader.itemImagesRevision : "";
+                    const preview = row.item.lookType > 0 ? Backend.datReader.outfitPreview(row.item.lookType)
+                        : row.item.lookItem > 0 ? Backend.datReader.itemPreview(Backend.otbReader.clientIdForServerId(row.item.lookItem)) : ({});
+                    return preview.ids && preview.ids.length ? Backend.sprReader.itemImageSource(preview.ids, preview.width, preview.height, 1) : "";
+                }
             }
             Column {
                 id: details
@@ -525,9 +586,14 @@ FocusScope {
                 Text {
                     objectName: "searchResultIds_" + row.key
                     width: parent.width; wrapMode: Text.Wrap
-                    text: "Item ID: " + row.item.serverId
-                        + (row.item.actionId ? "   AID: " + row.item.actionId : "")
-                        + (row.item.uniqueId ? "   UID: " + row.item.uniqueId : "")
+                    text: row.item.entityType ? (row.item.entityType === "spawn"
+                        ? "Radius: " + row.item.radius + " · Members: " + row.item.memberCount
+                        : "Respawn: " + row.item.respawn + "s"
+                            + (row.item.levelMin ? " · Level: " + row.item.levelMin + "–" + row.item.levelMax : "")
+                            + (row.item.hasOwner ? " · Spawn: [" + row.item.ownerX + ", " + row.item.ownerY + ", " + row.item.ownerZ + "] · Radius: " + row.item.radius : " · No recorded spawn owner"))
+                        : "Item ID: " + row.item.serverId
+                            + (row.item.actionId ? "   AID: " + row.item.actionId : "")
+                            + (row.item.uniqueId ? "   UID: " + row.item.uniqueId : "")
                     color: panel.accent; font.pixelSize: 11
                 }
                 Text {

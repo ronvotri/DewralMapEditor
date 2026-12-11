@@ -23,3 +23,7 @@
 
 ## Skills
 Ładuj tylko workflow odpowiadający zadaniu z `.agents/skills/`: `dme-modern-cpp`, `dme-qt-qml`, `dme-render-performance`, `dme-cmake-builds`, `dme-code-review`. Nie odczytuj wszystkich skills przy każdym zadaniu.
+
+## BBTK map protection
+- Original Source and retained baselines stay read-only. Exercise GUI/save/movement on disposable copies only; never install a candidate over the existing editor or sole map copy.
+- Keep exact spawn ownership, terrain, unknown metadata and Undo/Redo. Read docs/BBTK-HANDOFF.md for current certified code and remaining gaps. Map Sync is not complete merely because Analyze or a dialog smoke passes.

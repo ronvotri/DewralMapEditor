@@ -20,7 +20,7 @@ Column {
     spacing: 4
 
     function positionCreature(name, isNpc) {
-        const row = creatureFilter.rowForCreature(name, isNpc);
+        const row = creatureFilter.revealCreature(name, isNpc);
         if (row >= 0) {
             creatureGrid.currentIndex = row;
             creatureGrid.positionViewAtIndex(row, GridView.Center);
@@ -30,9 +30,12 @@ Column {
     CreatureFilter {
         id: creatureFilter
         sourceModel: Backend.creatureStore
+        groupVariants: true
         searchText: root.searchText
         typeFilter: root.filterMode
         collectionMonsters: root.collectionMonsters
+        quickOnly: quickSelector.currentIndex !== 0
+        quickCreatures: quickSelector.currentIndex === 1 ? (root.app.favoriteCreatureKeys || []) : quickSelector.currentIndex === 2 ? (root.app.recentCreatureKeys || []) : []
     }
 
     onVisibleChanged: {
@@ -45,6 +48,7 @@ Column {
     }
 
     DmeButton {
+        id: spawnButton
         text: "Spawn brush"
         width: parent.width - 14
         checked: root.mapCtrl.spawnBrush
@@ -95,9 +99,16 @@ Column {
         }
     }
 
+    ComboBox {
+        id: quickSelector
+        objectName: "creatureQuickCollection"
+        width: parent.width - 14
+        model: ["All definitions", "Favorites", "Recently used"]
+    }
+
     Item {
         width: parent.width
-        height: parent.height - 26 - 22 - 22 - parent.spacing * 3
+        height: Math.max(0, parent.height - spawnButton.height - spawntimeRow.height - spawnRadiusRow.height - quickSelector.height - parent.spacing * 4)
 
         GridView {
             id: creatureGrid
@@ -119,12 +130,17 @@ Column {
                 required property string name
                 required property bool isNpc
                 required property int lookType
+                required property string familyName
+                required property int familyCount
+                required property bool familyExpanded
+                readonly property bool collapsedFamily: familyCount > 1 && !familyExpanded
                 required property int lookItem
 
                 width: creatureGrid.cellWidth - 2
                 height: creatureGrid.cellHeight - 2
                 property bool isBrush: root.mapCtrl.creatureBrush === name
                                        && root.mapCtrl.creatureBrushIsNpc === isNpc
+                readonly property bool favorite: (root.app.favoriteCreatureKeys || []).includes((isNpc ? "n:" : "m:") + name.toLowerCase())
                 color: isBrush
                        ? ("#414447")
                        : (((creatureMouseArea.containsMouse ? "#3A3A3A" : "#2A2A2A")))
@@ -162,7 +178,7 @@ Column {
                         }
                     }
                     Text {
-                        text: creatureDelegate.name
+                        text: creatureDelegate.collapsedFamily ? creatureDelegate.familyName + " (" + creatureDelegate.familyCount + ")" : creatureDelegate.name
                         color: (("#c0c0c0"))
                         font.pixelSize: 10
                         width: creatureGrid.cellWidth - 8
@@ -190,14 +206,44 @@ Column {
                     }
 
                     onClicked: mouse => {
+                        if (creatureDelegate.collapsedFamily) {
+                            creatureFilter.toggleFamily(creatureDelegate.name, creatureDelegate.isNpc);
+                            return;
+                        }
                         if (mouse.button === Qt.RightButton)
                             root.monsterContextMenuRequested(creatureDelegate.name);
                         else if (creatureDelegate.isBrush)
                             root.mapCtrl.selectCreatureBrush("", false);
-                        else
+                        else {
                             root.mapCtrl.selectCreatureBrush(
                                         creatureDelegate.name,
                                         creatureDelegate.isNpc);
+                            if (typeof root.app.recordCreatureUse === "function") root.app.recordCreatureUse(creatureDelegate.name,creatureDelegate.isNpc);
+                        }
+                    }
+                }
+                ToolButton {
+                    z: 2
+                    visible: creatureDelegate.familyCount > 1
+                    anchors.top: parent.top; anchors.left: parent.left
+                    width: Math.min(16, creatureGrid.cellWidth / 3); height: width
+                    text: creatureDelegate.familyExpanded ? "▾" : "▸"
+                    font.pixelSize: Math.min(12, width)
+                    ToolTip.visible: hovered
+                    ToolTip.text: creatureDelegate.familyExpanded ? "Collapse level variants" : "Expand exact server definitions"
+                    onClicked: creatureFilter.toggleFamily(creatureDelegate.name, creatureDelegate.isNpc)
+                }
+                ToolButton {
+                    z: 2
+                    visible: !creatureDelegate.collapsedFamily
+                    anchors.top: parent.top; anchors.right: parent.right
+                    width: Math.min(16, creatureGrid.cellWidth / 3); height: width
+                    text: creatureDelegate.favorite ? "★" : "☆"
+                    font.pixelSize: Math.min(12, width)
+                    ToolTip.visible: hovered
+                    ToolTip.text: creatureDelegate.favorite ? "Remove favorite" : "Favorite this exact creature definition"
+                    onClicked: {
+                        if (typeof root.app.toggleCreatureFavorite === "function") root.app.toggleCreatureFavorite(creatureDelegate.name,creatureDelegate.isNpc);
                     }
                 }
             }
@@ -209,7 +255,9 @@ Column {
             width: parent.width - 30
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
-            text: root.filterMode === "npc"
+            text: quickSelector.currentIndex === 1 ? "No favorites in this category. Use ☆ on a creature definition."
+                  : quickSelector.currentIndex === 2 ? "No recently used creatures in this category."
+                  : root.filterMode === "npc"
                   ? "No NPCs loaded. Import NPC XML files from Tools > Monster and NPC Manager."
                   : "No creatures match the current filter."
             color: "#8B949E"

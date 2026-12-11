@@ -1,0 +1,60 @@
+name: BBTK focused model and QML diagnostics (not native certification)
+on:
+  push:
+    branches: [feature/bbtk-editor]
+    paths: [.github/workflows/bbtk-qml-diagnostics.yml, editor/core/creaturefilter.cpp, editor/core/creaturefilter.h, tests/creature_store_test.cpp, editor/core/palettefilter.cpp, editor/core/palettefilter.h, tests/palette_visibility_test.cpp, tests/qml/tst_palette_selection.qml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qml:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.10.2'
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+          modules: qtshadertools
+          cache: true
+          cache-key-prefix: bbtk-qt-6.10.2
+      - name: Build focused model and QML regression runners
+        shell: pwsh
+        run: |
+          cmake -S . -B build/qml-quick -G "Visual Studio 17 2022" -A x64 "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR" -DDME_RELEASE_REPOSITORY=ronvotri/DewralMapEditor
+          if ($LASTEXITCODE -ne 0) { throw 'Configure failed' }
+          cmake --build build/qml-quick --config Release --target tibia_ui_qml_test creature_store_test otbm_editing_storage_test palette_visibility_test bbtk_map_sync_test --parallel 4
+          if ($LASTEXITCODE -ne 0) { throw 'Runner build failed' }
+      - name: Run new QML cases without skipping assertions
+        run: ctest --test-dir build/qml-quick -C Release -R "^(palette_visibility|palette_selection_qml|creature_store|otbm_editing_storage|bbtk_map_sync|creature_manager_drafts_qml|creature_quick_collections_qml)$" --output-on-failure
+      - name: Preserve detailed diagnostics and exact runner
+        if: always()
+        shell: pwsh
+        run: |
+          Get-Content build/qml-quick/Testing/Temporary/LastTest.log -ErrorAction SilentlyContinue
+          Get-ChildItem build/qml-quick -Filter '*-qml-test.log' | ForEach-Object { Get-Content -LiteralPath $_.FullName }
+          $runner = @(Get-ChildItem build/qml-quick -Recurse -Filter tibia_ui_qml_test.exe)
+          if ($runner.Count -ne 1) { Write-Output 'No unique compiled QML runner'; exit 0 }
+          $destination = 'build/qml-quick/test-runner'
+          New-Item -ItemType Directory -Path $destination -Force | Out-Null
+          Copy-Item -LiteralPath $runner[0].FullName -Destination "$destination/tibia_ui_qml_test.exe"
+          Copy-Item -LiteralPath "$env:QT_ROOT_DIR/bin/Qt6Test.dll","$env:QT_ROOT_DIR/bin/Qt6QuickTest.dll" -Destination $destination
+          New-Item -ItemType Directory -Path "$destination/qml" -Force | Out-Null
+          Copy-Item -LiteralPath "$env:QT_ROOT_DIR/qml/QtTest" -Destination "$destination/qml/QtTest" -Recurse
+          New-Item -ItemType Directory -Path "$destination/plugins/platforms" -Force | Out-Null
+          Copy-Item -LiteralPath "$env:QT_ROOT_DIR/plugins/platforms/qoffscreen.dll" -Destination "$destination/plugins/platforms"
+          Copy-Item -LiteralPath LICENSE,NOTICE -Destination $destination
+          git archive --format=zip --output="$destination/Corresponding-Source.zip" HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Corresponding source archive failed' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: BBTK-QML-Diagnostics
+          path: |
+            build/qml-quick/**/*.log
+            build/qml-quick/test-runner/
+            editor/qml/
+            tests/qml/
