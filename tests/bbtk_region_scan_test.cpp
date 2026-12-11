@@ -205,8 +205,52 @@ int main(int argc,char **argv)
     auto invalidReceipt=assetFixture; invalidReceipt.replace("readyToActivate=False,transactionId","readyToActivate=True,transactionId");
     if (!write(assetScript,invalidReceipt) || !check(service.stageAssets(ac) && waitForJob(service)
         && service.candidateProfile().isEmpty() && service.hasPackage(),"Active asset result accepted")) return 1;
+    // QProcess fixture tests the stage/restore boundary; BBTK separately
+    // tests actual binary OTBM writes and the rollback engine.
+    if (!write(script,planFixture) || !check(service.startPlan(dc) && waitForJob(service)
+        && !service.canStageGeometry(),"Overlapping/unresolved plan permitted staging")) return 1;
+    const auto geometryScratch=temp.filePath("geometry scratch");
+    QDir().mkpath(geometryScratch);
+    const QByteArray geometryFixture =
+        "import sys,json,pathlib,hashlib\n"
+        "a=sys.argv[1:]; h=lambda b:hashlib.sha256(b).hexdigest()\n"
+        "dump=lambda p,v:p.write_text(json.dumps(v),encoding='utf-8')\n"
+        "if a[0]=='--restore-geometry':\n"
+        " tx=pathlib.Path(a[1]); assert a[2]=='--scratch-root' and pathlib.Path(a[3])==tx.parent\n"
+        " m=json.loads((tx/'transaction.json').read_text()); root=tx.parent/('restored-'+'3'*32); d=root/'restored'; d.mkdir(parents=True,exist_ok=True)\n"
+        " name=m['mapName']; (d/name).write_bytes((tx/'backup'/name).read_bytes())\n"
+        " r=dict(schema=m['schema'],status='RESTORED_COPY',readyToActivate=False,transactionId=tx.name,sourceManifestSha256=m['manifestSha256'],restoredFiles=m['backupFiles'],sha256='9'*64); dump(root/'rollback.json',r); print(json.dumps(dict(r,directory=str(root)))); sys.exit(0)\n"
+        "assert a[4] in ['--plan-paste','--stage-geometry'] and a[6]=='--target-map' and a[8]=='--target-profile' and a[10:14]==['--anchor','300','400','3']\n"
+        "p=json.loads(pathlib.Path(a[5]).read_text()); name=pathlib.Path(a[7]).name; old=pathlib.Path(a[7]).read_bytes(); target=dict(map=dict(name=name,sha256=h(old)),sidecars={})\n"
+        "audit=dict(occupiedTiles=0,tileOverlaps=dict(samples=[])); audit.update({k:dict(count=0) for k in ['actorOverlaps','spawnEnvelopeWarnings','townWaypointOverlaps','globalIdCollisionEvidence','opaqueTargetObjects']})\n"
+        "plan=dict(schema=1,phase='read-only-paste-plan',status='BLOCKED',readyToImport=False,packageSha256=p['sha256'],source=p['payload']['provenance'],target=target,placement=dict(anchor=[300,400,3],rect=[300,400,301,401],floors=[3,4,5],overlapPolicy='EMPTY_ONLY',selectedTiles=1,occupiedTiles=0,unoccupiedTilePositions=1),destinationAudit=audit,assetSummary={'EQUIVALENT_REMAP':1},unresolvedAssets=0,pendingMetadataCounts={},blockers=['SOURCE_RIGHTS_REVIEW_REQUIRED','COLLISION_AND_FLOORCHANGE_QA_REQUIRED','PASTE_TRANSACTION_NOT_IMPLEMENTED'],planSha256='f'*64)\n"
+        "if a[4]=='--plan-paste': print(json.dumps(plan)); sys.exit(0)\n"
+        "assert a[14]=='--scratch-root' and a[16:]==['--expected-plan-sha','f'*64,'--confirm-geometry-only','--allow-equivalent-remap']\n"
+        "root=pathlib.Path(a[15])/('region-'+'2'*32); b=root/'backup'; c=root/'candidate'; b.mkdir(parents=True,exist_ok=True); c.mkdir(parents=True,exist_ok=True); new=old+b' appended'; (b/name).write_bytes(old); (c/name).write_bytes(new)\n"
+        "m=dict(schema='bbtk-disposable-geometry-v1',status='DISPOSABLE_CANDIDATE',readyToActivate=False,transactionId=root.name,mapName=name,packageSha256=p['sha256'],planSha256=plan['planSha256'],anchor=[300,400,3],addedTiles=1,source=plan['source'],target=target,backupFiles={name:h(old)},candidateFiles={name:h(new)},sourceRightsConfirmedByOperator=True,assetPolicy='REUSE_EXISTING_STATIC',assetMapping=[],assetMappingSha256='7'*64,manifestSha256='8'*64)\n"
+        "dump(root/'transaction.json',m); print(json.dumps(dict(m,directory=str(root))))\n";
+    auto gc=dc; gc["geometryScratch"]=geometryScratch; gc["confirmGeometryOnly"]=false; gc["allowEquivalentRemap"]=true;
+    if (!write(script,geometryFixture) || !check(service.startPlan(gc) && waitForJob(service) && service.canStageGeometry(),qPrintable(service.status()))) return 1;
+    if (!check(!service.stageGeometry(gc),"Unconfirmed map staging accepted")) return 1;
+    gc["confirmGeometryOnly"]=true;
+    auto wrongAnchor=gc; wrongAnchor["anchor"]=QVariantList{301,400,3};
+    if (!check(!service.stageGeometry(wrongAnchor) && !service.canStageGeometry() && service.hasPackage(),"Stale geometry anchor accepted")) return 1;
+    if (!check(service.startPlan(gc) && waitForJob(service) && service.canStageGeometry(),"Geometry plan recovery failed")) return 1;
+    auto invalidGeometry=geometryFixture; invalidGeometry.replace("candidateFiles={name:h(new)}","candidateFiles={name:h(old)}");
+    if (!write(script,invalidGeometry) || !check(service.stageGeometry(gc) && waitForJob(service)
+        && service.candidateMap().isEmpty() && !service.canRestoreGeometry(),"Invalid geometry receipt accepted")) return 1;
+    if (!write(script,geometryFixture) || !check(service.startPlan(gc) && waitForJob(service) && service.canStageGeometry(),"Geometry recovery failed")) return 1;
+    if (!check(service.stageGeometry(gc) && waitForJob(service) && service.canRestoreGeometry()
+        && read(service.candidateMap())=="target marker appended",qPrintable(service.status()))) return 1;
+    if (!check(!service.restoreGeometry(false),"Unconfirmed restore accepted")) return 1;
+    const auto candidateMap=service.candidateMap();
+    if (!check(service.restoreGeometry(true) && waitForJob(service) && !service.restoredMap().isEmpty()
+        && read(service.restoredMap())=="target marker" && read(candidateMap)=="target marker appended",
+        qPrintable(service.status()))) return 1;
     service.clearReport();
-    return check(!service.hasPackage() && !service.hasReport() && !service.hasPlan() && read(map)==marker
+    return check(!service.hasPackage() && !service.hasReport() && !service.hasPlan() && !service.canRestoreGeometry()
+                 && service.candidateMap().isEmpty() && service.restoredMap().isEmpty()
+                 && read(candidateMap)=="target marker appended" && read(map)==marker
                  && read(dest)=="target marker" && read(source)=="{}" && read(target)=="{}",
-                 "Plan/asset cleanup or source/target immutability failed") ? 0 : 1;
+                 "Transaction cleanup or source/target immutability failed") ? 0 : 1;
 }

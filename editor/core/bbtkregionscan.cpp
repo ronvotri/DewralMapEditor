@@ -77,10 +77,12 @@ BbtkRegionScan::~BbtkRegionScan()
 bool BbtkRegionScan::reject(const QString &message)
 {
     m_status = message;
-    if (m_mode == Mode::AssetStage)
+    if (m_mode == Mode::AssetStage || m_mode == Mode::GeometryStage || m_mode == Mode::GeometryRestore)
         m_status += QStringLiteral(" Check the selected scratch directory for any completed candidate or interrupted staging folder. Never activate an unverified result.");
     resetAssetResult();
-    if (m_mode != Mode::Plan && m_mode != Mode::AssetPlan && m_mode != Mode::AssetStage) {
+    if (m_mode != Mode::GeometryRestore) resetGeometryResult();
+    if (m_mode != Mode::Plan && m_mode != Mode::AssetPlan && m_mode != Mode::AssetStage
+        && m_mode != Mode::GeometryStage && m_mode != Mode::GeometryRestore) {
         m_package.clear();
         m_packageSummary.clear();
         m_packageSha.clear();
@@ -98,10 +100,22 @@ void BbtkRegionScan::resetAssetResult()
     m_assetScratch.clear();
     m_candidateProfile.clear();
 }
+void BbtkRegionScan::resetGeometryResult()
+{
+    m_geometryPlan=QJsonObject{};
+    m_geometryReceipt=QJsonObject{};
+    m_geometryInputs.clear();
+    m_geometryScratch.clear();
+    m_geometryDirectory.clear();
+    m_candidateMap.clear();
+    m_restoredMap.clear();
+    m_geometryAllowRemap=false;
+}
 void BbtkRegionScan::clearReport()
 {
     if (busy()) return;
     resetAssetResult();
+    resetGeometryResult();
     m_package.clear();
     m_packageSummary.clear();
     m_packageSha.clear();
@@ -113,8 +127,10 @@ void BbtkRegionScan::clearReport()
 
 void BbtkRegionScan::clearPlan()
 {
-    if (busy() || (m_mode != Mode::Plan && m_mode != Mode::AssetPlan && m_mode != Mode::AssetStage)) return;
+    if (busy() || (m_mode != Mode::Plan && m_mode != Mode::AssetPlan && m_mode != Mode::AssetStage
+        && m_mode != Mode::GeometryStage && m_mode != Mode::GeometryRestore)) return;
     resetAssetResult();
+    resetGeometryResult();
     m_report.clear();
     m_summary = m_packageSummary;
     m_status = hasPackage() ? QStringLiteral("Smart Copy package retained — destination plan cleared.") : QString{};
@@ -159,15 +175,50 @@ bool BbtkRegionScan::stageAssets(const QVariantMap &c)
     if (!canStageAssets() || !c.value("confirmAssetSync").toBool()) return false;
     return startJob(c, Mode::AssetStage);
 }
+bool BbtkRegionScan::canStageGeometry() const
+{
+    if (busy() || !hasPlan() || m_geometryPlan.isEmpty()) return false;
+    const auto placement=m_geometryPlan.value("placement").toObject();
+    if (placement.value("occupiedTiles").toInt(-1)!=0 || m_geometryPlan.value("unresolvedAssets").toInt(-1)!=0)
+        return false;
+    const auto blockers=m_geometryPlan.value("blockers").toArray();
+    for (const auto b:blockers) {
+        const auto key=b.toString();
+        if (key!="SOURCE_RIGHTS_REVIEW_REQUIRED" && key!="COLLISION_AND_FLOORCHANGE_QA_REQUIRED"
+            && key!="PASTE_TRANSACTION_NOT_IMPLEMENTED") return false;
+    }
+    return !blockers.isEmpty();
+}
+bool BbtkRegionScan::stageGeometry(const QVariantMap &c)
+{
+    if (!canStageGeometry() || !c.value("confirmGeometryOnly").toBool()) return false;
+    return startJob(c,Mode::GeometryStage);
+}
+bool BbtkRegionScan::restoreGeometry(bool confirmed)
+{
+    if (!confirmed || !canRestoreGeometry() || m_geometryInputs.size()!=8) return false;
+    const auto repo=m_geometryInputs[0];
+    const auto script=m_geometryInputs[1];
+    if (inputFile(script,"py")!=script
+        || QDir(m_geometryScratch).canonicalPath()!=m_geometryScratch
+        || QFileInfo(m_geometryDirectory).canonicalFilePath()!=m_geometryDirectory)
+        return false;
+    m_mode=Mode::GeometryRestore;
+    m_restoredMap.clear();
+    return launch(repo,m_geometryInputs[6],{"-B",script,"--restore-geometry",m_geometryDirectory,
+                   "--scratch-root",m_geometryScratch},QStringLiteral("Restoring a new verified backup copy…"));
+}
 bool BbtkRegionScan::startJob(const QVariantMap &c, Mode mode)
 {
     if (busy()) return false;
     const bool asset = mode == Mode::AssetPlan || mode == Mode::AssetStage;
+    const bool geometry = mode == Mode::GeometryStage;
     if (mode != Mode::AssetStage) resetAssetResult();
+    if (!geometry) resetGeometryResult();
     m_mode = mode;
     m_planInput.reset();
     m_report.clear();
-    if (mode != Mode::Plan && !asset) {
+    if (mode != Mode::Plan && !asset && !geometry) {
         m_package.clear();
         m_packageSummary.clear();
         m_packageSha.clear();
@@ -187,7 +238,7 @@ bool BbtkRegionScan::startJob(const QVariantMap &c, Mode mode)
     const QString map = inputFile(c.value("map"), "otbm");
     const QString source = inputFile(c.value("sourceProfile"), "json");
     const QString target = inputFile(c.value("targetProfile"), "json");
-    if (map.isEmpty() || source.isEmpty() || ((mode == Mode::Scan || mode == Mode::Plan || asset) && target.isEmpty()))
+    if (map.isEmpty() || source.isEmpty() || ((mode == Mode::Scan || mode == Mode::Plan || asset || geometry) && target.isEmpty()))
         return reject(QStringLiteral("Choose an existing source OTBM and required explicit JSON profile(s)."));
     const auto rect = c.value("rect").toList();
     if (rect.size() != 4) return reject(QStringLiteral("Enter four rectangle coordinates."));
@@ -209,7 +260,7 @@ bool BbtkRegionScan::startJob(const QVariantMap &c, Mode mode)
     for (const int n : r) m_rect.append(n);
     m_floors = QJsonArray{};
     for (int z = top; z <= bottom; ++z) m_floors.append(z);
-    if (mode == Mode::Plan || asset) {
+    if (mode == Mode::Plan || asset || geometry) {
         const auto payload = QJsonDocument::fromJson(m_package).object().value("payload").toObject();
         const auto selection = payload.value("selection").toObject();
         const auto origin = payload.value("provenance").toObject().value("map").toObject();
@@ -228,7 +279,10 @@ bool BbtkRegionScan::startJob(const QVariantMap &c, Mode mode)
         if (x+r[2]-r[0]>65535 || y+r[3]-r[1]>65535 || z+bottom-top>15)
             return reject(QStringLiteral("Destination footprint extends beyond X/Y/Z bounds."));
         m_targetName=QFileInfo(targetMap).fileName();
-        m_planAnchor=QJsonArray{x,y,z};
+        const QJsonArray requestedAnchor{x,y,z};
+        if (geometry && requestedAnchor!=m_geometryPlan.value("placement").toObject().value("anchor").toArray())
+            return reject(QStringLiteral("Destination anchor changed; run Smart Paste Preview again."));
+        m_planAnchor=requestedAnchor;
         m_planRect=QJsonArray{x,y,x+r[2]-r[0],y+r[3]-r[1]};
         m_planFloors=QJsonArray{};
         for (int f=z;f<=z+bottom-top;++f) m_planFloors.append(f);
@@ -258,10 +312,26 @@ bool BbtkRegionScan::startJob(const QVariantMap &c, Mode mode)
                      << "--expected-plan-sha" << m_assetPlan.value("planSha256").toString()
                      << "--confirm-asset-sync";
         } else {
-            args << "--plan-paste" << m_planInput->fileName()
+            const QStringList inputs{repo,script,map,source,targetMap,target,localPath(c.value("python")),m_packageSha};
+            if (geometry) {
+                if (inputs!=m_geometryInputs || m_geometryPlan.isEmpty())
+                    return reject(QStringLiteral("Geometry inputs changed; preview again."));
+                const auto rootText=localPath(c.value("geometryScratch"));
+                m_geometryScratch=QDir::isAbsolutePath(rootText) ? QDir(rootText).canonicalPath() : QString{};
+                if (m_geometryScratch.isEmpty())
+                    return reject(QStringLiteral("Choose an existing isolated map scratch directory."));
+                m_geometryAllowRemap=c.value("allowEquivalentRemap").toBool();
+            } else m_geometryInputs=inputs;
+            args << (geometry ? "--stage-geometry" : "--plan-paste") << m_planInput->fileName()
                  << "--target-map" << targetMap << "--target-profile" << target
                  << "--anchor" << QString::number(m_planAnchor[0].toInt())
                  << QString::number(m_planAnchor[1].toInt()) << QString::number(m_planAnchor[2].toInt());
+            if (geometry) {
+                args << "--scratch-root" << m_geometryScratch
+                     << "--expected-plan-sha" << m_geometryPlan.value("planSha256").toString()
+                     << "--confirm-geometry-only";
+                if (m_geometryAllowRemap) args << "--allow-equivalent-remap";
+            }
         }
     } else {
         if (preview) args << "--preview";
@@ -272,8 +342,19 @@ bool BbtkRegionScan::startJob(const QVariantMap &c, Mode mode)
         args << "--floors";
         for (int z = top; z <= bottom; ++z) args << QString::number(z);
     }
-    QString python = localPath(c.value("python"));
-    if (python.isEmpty()) python = QStringLiteral("python");
+    m_mapName = QFileInfo(map).fileName();
+    const auto status = preview ? QStringLiteral("Rendering isolated source preview…")
+        : mode == Mode::Package ? QStringLiteral("Creating inert Smart Copy package…")
+        : mode == Mode::Plan ? QStringLiteral("Checking saved destination and source package…")
+        : mode == Mode::AssetPlan ? QStringLiteral("Planning missing static catalogue assets…")
+        : mode == Mode::AssetStage ? QStringLiteral("Creating isolated catalogue backup and candidate…")
+        : geometry ? QStringLiteral("Creating isolated map backup and geometry candidate…")
+        : QStringLiteral("Scanning source in a separate read-only process…");
+    return launch(repo,localPath(c.value("python")),args,status);
+}
+bool BbtkRegionScan::launch(const QString &repo, const QString &interpreter, const QStringList &args, const QString &status)
+{
+    const auto python=interpreter.isEmpty() ? QStringLiteral("python") : interpreter;
     auto env = QProcessEnvironment::systemEnvironment();
     env.remove(QStringLiteral("PYTHONPATH"));
     env.remove(QStringLiteral("PYTHONHOME"));
@@ -282,14 +363,8 @@ bool BbtkRegionScan::startJob(const QVariantMap &c, Mode mode)
     m_process.setProcessEnvironment(env);
     m_process.setWorkingDirectory(repo);
     m_stdout.clear(); m_stderr.clear(); m_report.clear(); m_summary.clear(); m_stopReason.clear();
-    m_mapName = QFileInfo(map).fileName();
     m_busy = true;
-    m_status = preview ? QStringLiteral("Rendering isolated source preview…")
-        : mode == Mode::Package ? QStringLiteral("Creating inert Smart Copy package…")
-        : mode == Mode::Plan ? QStringLiteral("Checking saved destination and source package…")
-        : mode == Mode::AssetPlan ? QStringLiteral("Planning missing static catalogue assets…")
-        : mode == Mode::AssetStage ? QStringLiteral("Creating isolated catalogue backup and candidate…")
-        : QStringLiteral("Scanning source in a separate read-only process…");
+    m_status = status;
     emit changed();
     m_timeout.start();
     m_process.start(python, args);
@@ -324,6 +399,12 @@ void BbtkRegionScan::finish(int code, QProcess::ExitStatus exit)
     QJsonParseError error;
     const auto doc = QJsonDocument::fromJson(m_stdout, &error);
     const auto obj = doc.object();
+    if (m_mode == Mode::GeometryStage || m_mode == Mode::GeometryRestore) {
+        const bool valid=error.error == QJsonParseError::NoError && doc.isObject()
+            && (m_mode==Mode::GeometryStage ? acceptGeometryStage(obj) : acceptGeometryRestore(obj));
+        if (!valid) reject(QStringLiteral("Invalid or mismatched geometry transaction result; no activation authorized."));
+        return;
+    }
     if (m_mode == Mode::AssetPlan || m_mode == Mode::AssetStage) {
         const bool valid=error.error == QJsonParseError::NoError && doc.isObject()
             && (m_mode == Mode::AssetPlan ? acceptAssetPlan(obj) : acceptAssetStage(obj));
@@ -500,7 +581,9 @@ bool BbtkRegionScan::acceptPlan(const QJsonObject &obj)
     lines<<QStringLiteral("Preview is not a walkability or runtime test. Nothing written.");
     m_report=m_stdout;
     m_summary=lines.join('\n');
-    m_status=QStringLiteral("Destination plan complete — BLOCKED, no map written.");
+    m_geometryPlan=obj;
+    m_status=canStageGeometry() ? QStringLiteral("Live paste blocked. Disposable geometry candidate may be staged after confirmation.")
+        : QStringLiteral("Destination plan complete — BLOCKED, no map written.");
     emit changed();
     return true;
 }
@@ -610,6 +693,133 @@ bool BbtkRegionScan::acceptAssetStage(const QJsonObject &obj)
         "New items: %3 · New sprites: %4\nNo map changed. Use this candidate profile only for another disposable preview.")
         .arg(profilePath).arg(backupPath).arg(m_assetPlan.value("newItems").toInt()).arg(m_assetPlan.value("newSprites").toInt());
     m_status=QStringLiteral("Candidate verified — NOT activated.");
+    emit changed();
+    return true;
+}
+namespace {
+bool hexDigest(const QString &text)
+{
+    static const QRegularExpression pattern(QStringLiteral("^[0-9a-f]{64}$"));
+    return pattern.match(text).hasMatch();
+}
+bool safeRelative(const QString &path)
+{
+    if (path.isEmpty() || path.contains('\\') || path.contains(':') || QDir::isAbsolutePath(path)) return false;
+    for (const auto &part:path.split('/'))
+        if (part.isEmpty() || part=="." || part=="..") return false;
+    return true;
+}
+bool verifyFiles(const QString &base,const QJsonObject &manifest,const QString &mapName)
+{
+    if (QFileInfo(base).canonicalFilePath()!=base || manifest.isEmpty() || !manifest.contains(mapName)) return false;
+    for (auto it=manifest.constBegin();it!=manifest.constEnd();++it) {
+        if (!safeRelative(it.key()) || !hexDigest(it.value().toString())) return false;
+        const auto path=QDir(base).filePath(it.key());
+        if (QFileInfo(path).canonicalFilePath()!=path) return false;
+        QFile f(path);
+        if (!f.open(QIODevice::ReadOnly)) return false;
+        QCryptographicHash hash(QCryptographicHash::Sha256);
+        if (!hash.addData(&f) || QString::fromLatin1(hash.result().toHex())!=it.value().toString()) return false;
+    }
+    return true;
+}
+bool sameDiskReceipt(const QString &path,QJsonObject receipt)
+{
+    if (QFileInfo(path).canonicalFilePath()!=path) return false;
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly) || f.size()>16*1024*1024) return false;
+    receipt.remove("directory");
+    QJsonParseError error;
+    const auto doc=QJsonDocument::fromJson(f.readAll(),&error);
+    return error.error==QJsonParseError::NoError && doc.isObject() && doc.object()==receipt;
+}
+bool expectedBackup(const QJsonObject &target,const QJsonObject &files,const QString &mapName)
+{
+    const auto map=target.value("map").toObject();
+    if (map.value("name").toString()!=mapName || !hexDigest(map.value("sha256").toString())
+        || files.value(mapName)!=map.value("sha256")) return false;
+    QStringList expected,actual;
+    const auto sidecars=target.value("sidecars").toObject();
+    for (auto it=sidecars.constBegin();it!=sidecars.constEnd();++it) {
+        const auto row=it.value().toObject();
+        if (!hexDigest(row.value("sha256").toString())) return false;
+        expected<<row.value("name").toString()+":"+row.value("sha256").toString();
+    }
+    for (auto it=files.constBegin();it!=files.constEnd();++it)
+        if (it.key()!=mapName) actual<<QFileInfo(it.key()).fileName()+":"+it.value().toString();
+    expected.sort(); actual.sort();
+    return expected==actual;
+}
+}
+bool BbtkRegionScan::acceptGeometryStage(const QJsonObject &obj)
+{
+    static const QRegularExpression idPattern(QStringLiteral("^region-[0-9a-f]{32}$"));
+    const auto ready=obj.value("readyToActivate");
+    const auto id=obj.value("transactionId").toString();
+    const auto name=obj.value("mapName").toString();
+    const auto root=QFileInfo(obj.value("directory").toString()).canonicalFilePath();
+    const auto backup=obj.value("backupFiles").toObject();
+    const auto candidate=obj.value("candidateFiles").toObject();
+    const auto policy=obj.value("assetPolicy").toString();
+    if (obj.value("schema").toString()!="bbtk-disposable-geometry-v1"
+        || obj.value("status").toString()!="DISPOSABLE_CANDIDATE" || !ready.isBool() || ready.toBool()
+        || !idPattern.match(id).hasMatch() || root.isEmpty() || root!=QDir(m_geometryScratch).filePath(id)
+        || !safeRelative(name) || name.contains('/') || name!=m_targetName
+        || obj.value("packageSha256").toString()!=m_packageSha
+        || obj.value("planSha256")!=m_geometryPlan.value("planSha256")
+        || obj.value("anchor").toArray()!=m_planAnchor
+        || obj.value("source")!=m_geometryPlan.value("source") || obj.value("target")!=m_geometryPlan.value("target")
+        || obj.value("addedTiles").toInt(-1)!=m_geometryPlan.value("placement").toObject().value("selectedTiles").toInt()
+        || !obj.value("sourceRightsConfirmedByOperator").toBool()
+        || !hexDigest(obj.value("manifestSha256").toString())
+        || !hexDigest(obj.value("assetMappingSha256").toString()) || !obj.value("assetMapping").isArray()
+        || (policy!="IDENTICAL_PROFILE" && (policy!="REUSE_EXISTING_STATIC" || !m_geometryAllowRemap))
+        || !expectedBackup(obj.value("target").toObject(),backup,name)
+        || backup.keys()!=candidate.keys() || backup.value(name)==candidate.value(name))
+        return false;
+    for (auto it=backup.constBegin();it!=backup.constEnd();++it)
+        if (it.key()!=name && candidate.value(it.key())!=it.value()) return false;
+    if (!sameDiskReceipt(QDir(root).filePath("transaction.json"),obj)
+        || !verifyFiles(QDir(root).filePath("backup"),backup,name)
+        || !verifyFiles(QDir(root).filePath("candidate"),candidate,name))
+        return false;
+    m_geometryReceipt=obj;
+    m_geometryDirectory=root;
+    m_candidateMap=QDir(root).filePath("candidate/"+name);
+    m_report=m_stdout;
+    m_summary=QStringLiteral("Disposable map candidate:\n%1\nBackup: %2\nAdded tiles: %3 · %4\n"
+        "Do not load into the active document or publish. Native/runtime QA required.")
+        .arg(m_candidateMap).arg(QDir(root).filePath("backup/"+name))
+        .arg(obj.value("addedTiles").toInt()).arg(policy);
+    m_status=QStringLiteral("Map candidate verified — NOT activated.");
+    emit changed();
+    return true;
+}
+bool BbtkRegionScan::acceptGeometryRestore(const QJsonObject &obj)
+{
+    const auto root=QFileInfo(obj.value("directory").toString()).canonicalFilePath();
+    static const QRegularExpression idPattern(QStringLiteral("^restored-[0-9a-f]{32}$"));
+    const auto id=QFileInfo(root).fileName();
+    const auto name=m_geometryReceipt.value("mapName").toString();
+    const auto backup=m_geometryReceipt.value("backupFiles").toObject();
+    const auto ready=obj.value("readyToActivate");
+    if (obj.value("schema").toString()!="bbtk-disposable-geometry-v1" || obj.value("status").toString()!="RESTORED_COPY"
+        || !ready.isBool() || ready.toBool() || root.isEmpty() || !idPattern.match(id).hasMatch()
+        || root!=QDir(m_geometryScratch).filePath(id)
+        || obj.value("transactionId")!=m_geometryReceipt.value("transactionId")
+        || obj.value("sourceManifestSha256")!=m_geometryReceipt.value("manifestSha256")
+        || obj.value("restoredFiles").toObject()!=backup
+        || !hexDigest(obj.value("sha256").toString())
+        || !sameDiskReceipt(QDir(root).filePath("rollback.json"),obj)
+        || !sameDiskReceipt(QDir(m_geometryDirectory).filePath("transaction.json"),m_geometryReceipt)
+        || !verifyFiles(QDir(m_geometryDirectory).filePath("backup"),backup,name)
+        || !verifyFiles(QDir(m_geometryDirectory).filePath("candidate"),m_geometryReceipt.value("candidateFiles").toObject(),name)
+        || !verifyFiles(QDir(root).filePath("restored"),backup,name))
+        return false;
+    m_restoredMap=QDir(root).filePath("restored/"+name);
+    m_report=m_stdout;
+    m_summary=QStringLiteral("Verified restored copy:\n%1\nCandidate retained:\n%2\nNeither map is activated.").arg(m_restoredMap).arg(m_candidateMap);
+    m_status=QStringLiteral("Backup restored to a new copy — NOT activated.");
     emit changed();
     return true;
 }

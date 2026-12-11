@@ -79,6 +79,17 @@ DmeDialog {
         id: assetScratchPicker
         onAccepted: scratchField.text=selectedFolder.toString()
     }
+    FolderDialog {
+        id: geometryScratchPicker
+        onAccepted: geometryScratchField.text=selectedFolder.toString()
+    }
+    function geometryConfiguration() {
+        return {repository:repoField.text,python:pythonField.text,map:sourceMap.text,
+            sourceProfile:sourceProfile.text,targetProfile:targetProfile.text,targetMap:targetMap.text,
+            rect:[x1.value,y1.value,x2.value,y2.value],top:topField.value,bottom:bottomField.value,
+            anchor:[destX.value,destY.value,destZ.value],geometryScratch:geometryScratchField.text,
+            confirmGeometryOnly:geometryConfirm.checked,allowEquivalentRemap:remapConfirm.checked};
+    }
     function assetConfiguration() {
         return {repository:repoField.text,python:pythonField.text,map:sourceMap.text,
             sourceProfile:sourceProfile.text,targetProfile:targetProfile.text,targetMap:targetMap.text,
@@ -447,12 +458,76 @@ DmeDialog {
                     && targetMap.text.length>0 && targetProfile.text.length>0
                 onClicked: {
                     dialog.notice="";
+                    geometryConfirm.checked=false;
+                    remapConfirm.checked=false;
+                    restoreConfirm.checked=false;
                     dialog.service.startPlan({repository:repoField.text,python:pythonField.text,
                         map:sourceMap.text,sourceProfile:sourceProfile.text,
                         targetProfile:targetProfile.text,targetMap:targetMap.text,
                         rect:[x1.value,y1.value,x2.value,y2.value],top:topField.value,bottom:bottomField.value,
                         anchor:[destX.value,destY.value,destZ.value]});
                 }
+            }
+            Rectangle { width: parent.width; height: 1; color: "#50565e" }
+            Text {
+                width: parent.width; wrapMode: Text.WordWrap; color: FluentColors.c("text")
+                font.bold: true
+                text: "Smart Paste Transaction — disposable map"
+            }
+            Text {
+                width: parent.width; wrapMode: Text.WordWrap; color: FluentColors.c("text")
+                text: "Requires a fresh destination plan without overlaps, missing assets or pending metadata. Static geometry only. Select a separate map scratch directory (not the asset candidate input directory). No live map editing."
+            }
+            Row {
+                width: parent.width; spacing: 6
+                DmeTextField {
+                    id: geometryScratchField; width: parent.width-76; enabled: !dialog.service.busy
+                    placeholderText: "Existing isolated MAP scratch directory"
+                    onTextChanged: geometryConfirm.checked=false
+                }
+                DmeButton { text: "Browse"; width: 70; enabled: !dialog.service.busy; onClicked: geometryScratchPicker.open() }
+            }
+            DmeCheckBox {
+                id: geometryConfirm
+                text: "Confirm rights and disposable geometry-only paste."
+                enabled: dialog.service.canStageGeometry
+                onClicked: checked=!checked
+            }
+            DmeCheckBox {
+                id: remapConfirm
+                text: "Allow verified equivalent cross-profile static IDs."
+                enabled: dialog.service.canStageGeometry
+                onClicked: checked=!checked
+            }
+            DmeButton {
+                text: "Create map backup + candidate"
+                enabled: dialog.service.canStageGeometry && geometryConfirm.checked && geometryScratchField.text.trim().length>0
+                onClicked: {
+                    const config=dialog.geometryConfiguration();
+                    geometryConfirm.checked=false; remapConfirm.checked=false;
+                    restoreConfirm.checked=false;
+                    dialog.notice="";
+                    dialog.service.stageGeometry(config);
+                }
+            }
+            DmeCheckBox {
+                id: restoreConfirm
+                text: "Create a separate restored copy; keep candidate."
+                enabled: dialog.service.canRestoreGeometry
+                onClicked: checked=!checked
+            }
+            DmeButton {
+                text: "Restore verified backup copy"
+                enabled: dialog.service.canRestoreGeometry && restoreConfirm.checked
+                onClicked: {
+                    restoreConfirm.checked=false;
+                    dialog.notice="";
+                    dialog.service.restoreGeometry(true);
+                }
+            }
+            Text {
+                width: parent.width; wrapMode: Text.WordWrap; color: FluentColors.c("text")
+                text: "Restore applies to the last verified map transaction in this session. Changing inputs or starting another job clears its reference, not its files. Never activate interrupted or unverified output."
             }
             Rectangle { width: parent.width; height: 1; color: "#50565e" }
             Text {

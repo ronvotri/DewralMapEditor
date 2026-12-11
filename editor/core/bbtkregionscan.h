@@ -12,7 +12,7 @@
 #include <memory>
 #include <QtQml/qqmlregistration.h>
 
-// Isolated, read-only scanner. Does not own or change any map reader, client
+// Isolated scanner and scratch candidate writer. Does not own or change any map reader, client
 // profile, document, build configuration or asset registry.
 class BbtkRegionScan : public QObject {
     Q_OBJECT
@@ -26,6 +26,10 @@ class BbtkRegionScan : public QObject {
     Q_PROPERTY(bool hasAssetPlan READ hasAssetPlan NOTIFY changed)
     Q_PROPERTY(bool canStageAssets READ canStageAssets NOTIFY changed)
     Q_PROPERTY(QString candidateProfile READ candidateProfile NOTIFY changed)
+    Q_PROPERTY(bool canStageGeometry READ canStageGeometry NOTIFY changed)
+    Q_PROPERTY(bool canRestoreGeometry READ canRestoreGeometry NOTIFY changed)
+    Q_PROPERTY(QString candidateMap READ candidateMap NOTIFY changed)
+    Q_PROPERTY(QString restoredMap READ restoredMap NOTIFY changed)
     Q_PROPERTY(QUrl previewUrl READ previewUrl NOTIFY changed)
     Q_PROPERTY(QVariantList previewRect READ previewRect NOTIFY changed)
     Q_PROPERTY(int previewFloor READ previewFloor NOTIFY changed)
@@ -44,6 +48,10 @@ public:
     bool hasAssetPlan() const { return hasReport() && m_mode == Mode::AssetPlan; }
     bool canStageAssets() const { return !busy() && hasAssetPlan() && m_assetPlan.value("newItems").toInt()>0; }
     QString candidateProfile() const { return m_candidateProfile; }
+    bool canStageGeometry() const;
+    bool canRestoreGeometry() const { return !busy() && !m_geometryReceipt.isEmpty() && !m_candidateMap.isEmpty(); }
+    QString candidateMap() const { return m_candidateMap; }
+    QString restoredMap() const { return m_restoredMap; }
     QUrl previewUrl() const { return m_previewUrl; }
     QVariantList previewRect() const { return m_previewRect; }
     int previewFloor() const { return m_previewFloor; }
@@ -56,6 +64,8 @@ public:
     Q_INVOKABLE bool startPlan(const QVariantMap &configuration);
     Q_INVOKABLE bool startAssetPlan(const QVariantMap &configuration);
     Q_INVOKABLE bool stageAssets(const QVariantMap &configuration);
+    Q_INVOKABLE bool stageGeometry(const QVariantMap &configuration);
+    Q_INVOKABLE bool restoreGeometry(bool confirmed);
     Q_INVOKABLE void clearPlan();
     Q_INVOKABLE bool copyPackage() const;
     Q_INVOKABLE void clearPreview();
@@ -65,7 +75,11 @@ public:
 signals:
     void changed();
 private:
-    enum class Mode { Scan, Preview, Package, Plan, AssetPlan, AssetStage };
+    enum class Mode { Scan, Preview, Package, Plan, AssetPlan, AssetStage, GeometryStage, GeometryRestore };
+    void resetGeometryResult();
+    bool acceptGeometryStage(const QJsonObject &obj);
+    bool acceptGeometryRestore(const QJsonObject &obj);
+    bool launch(const QString &repo, const QString &python, const QStringList &args, const QString &status);
     void resetAssetResult();
     bool acceptAssetPlan(const QJsonObject &obj);
     bool acceptAssetStage(const QJsonObject &obj);
@@ -86,6 +100,10 @@ private:
     QJsonObject m_assetPlan;
     QStringList m_assetInputs;
     QString m_assetScratch, m_candidateProfile;
+    QJsonObject m_geometryPlan, m_geometryReceipt;
+    QStringList m_geometryInputs;
+    QString m_geometryScratch, m_geometryDirectory, m_candidateMap, m_restoredMap;
+    bool m_geometryAllowRemap = false;
     std::unique_ptr<QTemporaryFile> m_planInput;
     QString m_status, m_summary, m_stopReason, m_mapName;
     QJsonArray m_rect, m_floors;
