@@ -1,3 +1,9 @@
+## Readable signs candidate
+
+Item Properties recognizes catalog names containing the word sign, retains native Writable support, and enables Text for eligible decorations. Unicode and classic previews share the same verbatim OTBM Text. Manual sign replacement takes a catalog server ID and preserves the native item metadata. The existing Rotate Item command uses only the catalog rotateTo link. Existing map hover overlays already expose Text independently from Description.
+
+Native CI and side-by-side installation are pending. The compatibility test covers Vietnamese UTF-8, legacy bytes, redo, sign replacement and save/reopen.
+ 
 ## 2026-12-11 — Source-backed terrain policy candidate
 
 Adds the seventh explicit policy studio-world-v3, forwarded to matching BBTK tools for native terrain/room/stair/teleport/known-UID validation and map-authored service bindings. The previous six policies and unknown-policy rejection remain. Original maps/private client/profile are not edited. C++ regression exercises real async process arguments for the seventh mode; full Windows native/QML QA is required before installing a new version alongside27ce9b8. No GPU/private-map certification or main release claimed at this checkpoint.

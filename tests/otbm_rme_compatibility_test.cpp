@@ -193,10 +193,10 @@ QByteArray savedText(const QString &path)
 bool testText(const QTemporaryDir &dir)
 {
     const QString path = dir.filePath("text.otbm");
-    const QString unicode = QString::fromUtf8("Zażółć gęślą jaźń");
+    const QString unicode = QString::fromUtf8("ĐẢO HÓA THẠCH!!!\nCẩn thận, Pokémon rất mạnh.");
     const QByteArray legacy("caf\xe9");
     for (const QByteArray &bytes : {unicode.toUtf8(), legacy}) {
-        CHECK(put(path, mapBytes({}, itemNode(2376, QByteArray(1, char(6)) + string16(bytes)))));
+        CHECK(put(path, mapBytes({}, itemNode(1434, QByteArray(1, char(6)) + string16(bytes)))));
         OtbmReader document;
         CHECK(document.loadFile(path));
         CHECK(document.tileAt(100, 100, 7)->items[1].extra->text == decodeMapText(bytes));
@@ -206,6 +206,16 @@ bool testText(const QTemporaryDir &dir)
         document.endUndoGroup();
         CHECK(document.saveFile(path) && savedText(path) == (unicode + "!").toUtf8());
         CHECK(document.undo() && document.saveFile(path) && savedText(path) == bytes);
+        CHECK(document.redo());
+        CHECK(document.setItemServerIdAt(100, 100, 7, 1, 1429));
+        CHECK(document.setItemDescriptionAt(100, 100, 7, 1, QStringLiteral("Separate description")));
+        CHECK(document.saveFile(path) && savedText(path) == (unicode + "!").toUtf8());
+        OtbmReader reopened;
+        CHECK(reopened.loadFile(path));
+        const auto &sign = reopened.tileAt(100, 100, 7)->items[1];
+        CHECK(sign.server_id == 1429 && sign.extra->text == unicode + "!");
+        CHECK(sign.extra->description == QStringLiteral("Separate description"));
+
     }
     return true;
 }
