@@ -75,6 +75,16 @@ DmeDialog {
         id: repoPicker
         onAccepted: repoField.text = selectedFolder.toString()
     }
+    FolderDialog {
+        id: assetScratchPicker
+        onAccepted: scratchField.text=selectedFolder.toString()
+    }
+    function assetConfiguration() {
+        return {repository:repoField.text,python:pythonField.text,map:sourceMap.text,
+            sourceProfile:sourceProfile.text,targetProfile:targetProfile.text,targetMap:targetMap.text,
+            rect:[x1.value,y1.value,x2.value,y2.value],top:topField.value,bottom:bottomField.value,
+            scratchRoot:scratchField.text,confirmAssetSync:assetConfirm.checked};
+    }
     FileDialog {
         id: filePicker
         property int destination: 0
@@ -258,7 +268,7 @@ DmeDialog {
             spacing: 8
             Text {
                 width: parent.width; wrapMode: Text.WordWrap; color: FluentColors.c("text")
-                text: "Read-only analysis. Source and target use separate explicit JSON profiles (legacy 854 RGB/16-bit). This does not open, edit or switch the current map/client. No paste or asset import."
+                text: "Source and target use separate explicit JSON profiles (legacy 854 RGB/16-bit). Scan and preview are read-only. Asset Sync may create a separately confirmed scratch candidate; it never changes the active map or client."
             }
             Text { text: "Trusted local BBTK checkout (contains tools/smart-region-scan.py)"; color: FluentColors.c("text"); width: parent.width; wrapMode: Text.WordWrap }
             Row {
@@ -384,7 +394,7 @@ DmeDialog {
                 }
                 DmeButton { text: "Cancel job"; enabled: dialog.service.busy; onClicked: dialog.service.cancel() }
                 DmeButton {
-                    text: dialog.service.hasPlan ? "Copy paste plan JSON" : "Copy full JSON report"; enabled: dialog.service.hasReport && !dialog.service.busy
+                    text: dialog.service.hasPlan ? "Copy paste plan JSON" : dialog.service.hasAssetPlan ? "Copy asset plan JSON" : "Copy full JSON report"; enabled: dialog.service.hasReport && !dialog.service.busy
                     onClicked: dialog.notice = dialog.service.copyReport() ? "Report copied." : "No report copied."
                 }
             }
@@ -443,6 +453,63 @@ DmeDialog {
                         rect:[x1.value,y1.value,x2.value,y2.value],top:topField.value,bottom:bottomField.value,
                         anchor:[destX.value,destY.value,destZ.value]});
                 }
+            }
+            Rectangle { width: parent.width; height: 1; color: "#50565e" }
+            Text {
+                width: parent.width; wrapMode: Text.WordWrap; color: FluentColors.c("text")
+                font.bold: true
+                text: "Asset Sync Manager — disposable catalogue"
+            }
+            Text {
+                width: parent.width; wrapMode: Text.WordWrap; color: FluentColors.c("text")
+                text: "Preview missing static assets using the current Smart Copy package and saved destination. Existing IDs stay unchanged. Stage only to a separate scratch directory, never Working-World."
+            }
+            DmeButton {
+                text: "Preview asset sync"
+                enabled: !dialog.service.busy && dialog.service.hasPackage && targetMap.text.length>0 && targetProfile.text.length>0
+                onClicked: {
+                    assetConfirm.checked=false;
+                    dialog.notice="";
+                    dialog.service.startAssetPlan(dialog.assetConfiguration());
+                }
+            }
+            Row {
+                width: parent.width; spacing: 6
+                DmeTextField {
+                    id: scratchField; width: parent.width-76; enabled: !dialog.service.busy
+                    placeholderText: "Existing isolated scratch directory"
+                    onTextChanged: assetConfirm.checked=false
+                }
+                DmeButton { text: "Browse"; width: 70; enabled: !dialog.service.busy; onClicked: assetScratchPicker.open() }
+            }
+            DmeCheckBox {
+                id: assetConfirm
+                text: "I confirm source rights and disposable output only."
+                enabled: dialog.service.canStageAssets
+                onClicked: checked=!checked
+            }
+            DmeButton {
+                text: "Create asset backup + candidate"
+                enabled: dialog.service.canStageAssets && assetConfirm.checked && scratchField.text.trim().length>0
+                onClicked: {
+                    const config=dialog.assetConfiguration();
+                    assetConfirm.checked=false;
+                    dialog.notice="";
+                    dialog.service.stageAssets(config);
+                }
+            }
+            DmeButton {
+                text: "Use candidate profile for next preview"
+                enabled: !dialog.service.busy && dialog.service.candidateProfile.length>0
+                onClicked: {
+                    const candidate=dialog.service.candidateProfile;
+                    targetProfile.text=candidate;
+                    dialog.notice="Candidate selected for planning only. Run Smart Paste Preview again; do not activate the catalogue.";
+                }
+            }
+            Text {
+                width: parent.width; wrapMode: Text.WordWrap; color: FluentColors.c("text")
+                text: "No automatic activation. A stopped stage may leave isolated scratch output; inspect it before reuse."
             }
             Text {
                 width: parent.width; wrapMode: Text.WordWrap; color: FluentColors.c("text")

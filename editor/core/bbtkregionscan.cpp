@@ -12,6 +12,8 @@
 #include <QJsonObject>
 #include <QProcessEnvironment>
 #include <QRegularExpression>
+#include <QSet>
+#include <QCryptographicHash>
 #include <QUrl>
 #include <algorithm>
 #include <cmath>
@@ -75,7 +77,10 @@ BbtkRegionScan::~BbtkRegionScan()
 bool BbtkRegionScan::reject(const QString &message)
 {
     m_status = message;
-    if (m_mode != Mode::Plan) {
+    if (m_mode == Mode::AssetStage)
+        m_status += QStringLiteral(" Check the selected scratch directory for any completed candidate or interrupted staging folder. Never activate an unverified result.");
+    resetAssetResult();
+    if (m_mode != Mode::Plan && m_mode != Mode::AssetPlan && m_mode != Mode::AssetStage) {
         m_package.clear();
         m_packageSummary.clear();
         m_packageSha.clear();
@@ -86,9 +91,17 @@ bool BbtkRegionScan::reject(const QString &message)
     emit changed();
     return false;
 }
+void BbtkRegionScan::resetAssetResult()
+{
+    m_assetPlan = QJsonObject{};
+    m_assetInputs.clear();
+    m_assetScratch.clear();
+    m_candidateProfile.clear();
+}
 void BbtkRegionScan::clearReport()
 {
     if (busy()) return;
+    resetAssetResult();
     m_package.clear();
     m_packageSummary.clear();
     m_packageSha.clear();
@@ -100,7 +113,8 @@ void BbtkRegionScan::clearReport()
 
 void BbtkRegionScan::clearPlan()
 {
-    if (busy() || m_mode != Mode::Plan) return;
+    if (busy() || (m_mode != Mode::Plan && m_mode != Mode::AssetPlan && m_mode != Mode::AssetStage)) return;
+    resetAssetResult();
     m_report.clear();
     m_summary = m_packageSummary;
     m_status = hasPackage() ? QStringLiteral("Smart Copy package retained — destination plan cleared.") : QString{};
@@ -136,13 +150,24 @@ bool BbtkRegionScan::startPlan(const QVariantMap &c)
 {
     return startJob(c, Mode::Plan);
 }
+bool BbtkRegionScan::startAssetPlan(const QVariantMap &c)
+{
+    return startJob(c, Mode::AssetPlan);
+}
+bool BbtkRegionScan::stageAssets(const QVariantMap &c)
+{
+    if (!canStageAssets() || !c.value("confirmAssetSync").toBool()) return false;
+    return startJob(c, Mode::AssetStage);
+}
 bool BbtkRegionScan::startJob(const QVariantMap &c, Mode mode)
 {
     if (busy()) return false;
+    const bool asset = mode == Mode::AssetPlan || mode == Mode::AssetStage;
+    if (mode != Mode::AssetStage) resetAssetResult();
     m_mode = mode;
     m_planInput.reset();
     m_report.clear();
-    if (mode != Mode::Plan) {
+    if (mode != Mode::Plan && !asset) {
         m_package.clear();
         m_packageSummary.clear();
         m_packageSha.clear();
@@ -155,14 +180,14 @@ bool BbtkRegionScan::startJob(const QVariantMap &c, Mode mode)
     const QString repo = QDir::isAbsolutePath(repoText) ? QDir(repoText).canonicalPath() : QString{};
     if (repo.isEmpty())
         return reject(QStringLiteral("Choose the trusted BBTK scanner repository."));
-    const QString script = inputFile(QDir(repo).filePath("tools/smart-region-scan.py"), "py");
+    const QString script = inputFile(QDir(repo).filePath(asset ? "tools/smart-region-assets.py" : "tools/smart-region-scan.py"), "py");
     // Do not permit a repository symlink to redirect execution elsewhere.
     if (script.isEmpty() || !QDir(repo).relativeFilePath(script).startsWith(QStringLiteral("tools/")))
-        return reject(QStringLiteral("Scanner is missing from this BBTK checkout (Phase 1A required)."));
+        return reject(QStringLiteral("Required Smart Region tool is missing from this trusted BBTK checkout."));
     const QString map = inputFile(c.value("map"), "otbm");
     const QString source = inputFile(c.value("sourceProfile"), "json");
     const QString target = inputFile(c.value("targetProfile"), "json");
-    if (map.isEmpty() || source.isEmpty() || ((mode == Mode::Scan || mode == Mode::Plan) && target.isEmpty()))
+    if (map.isEmpty() || source.isEmpty() || ((mode == Mode::Scan || mode == Mode::Plan || asset) && target.isEmpty()))
         return reject(QStringLiteral("Choose an existing source OTBM and required explicit JSON profile(s)."));
     const auto rect = c.value("rect").toList();
     if (rect.size() != 4) return reject(QStringLiteral("Enter four rectangle coordinates."));
@@ -184,7 +209,7 @@ bool BbtkRegionScan::startJob(const QVariantMap &c, Mode mode)
     for (const int n : r) m_rect.append(n);
     m_floors = QJsonArray{};
     for (int z = top; z <= bottom; ++z) m_floors.append(z);
-    if (mode == Mode::Plan) {
+    if (mode == Mode::Plan || asset) {
         const auto payload = QJsonDocument::fromJson(m_package).object().value("payload").toObject();
         const auto selection = payload.value("selection").toObject();
         const auto origin = payload.value("provenance").toObject().value("map").toObject();
@@ -192,6 +217,9 @@ bool BbtkRegionScan::startJob(const QVariantMap &c, Mode mode)
             || origin.value("name").toString() != QFileInfo(map).fileName())
             return reject(QStringLiteral("Source selection changed. Prepare a new Smart Copy package."));
         const QString targetMap = inputFile(c.value("targetMap"), "otbm");
+        if (targetMap.isEmpty() || targetMap == map)
+            return reject(QStringLiteral("Choose a separate saved destination OTBM."));
+        if (!asset) {
         const auto anchor = c.value("anchor").toList();
         int x,y,z;
         if (targetMap.isEmpty() || targetMap == map || anchor.size()!=3
@@ -204,15 +232,37 @@ bool BbtkRegionScan::startJob(const QVariantMap &c, Mode mode)
         m_planRect=QJsonArray{x,y,x+r[2]-r[0],y+r[3]-r[1]};
         m_planFloors=QJsonArray{};
         for (int f=z;f<=z+bottom-top;++f) m_planFloors.append(f);
+        }
+        m_targetName=QFileInfo(targetMap).fileName();
         // The package stays in memory. Only a private, auto-removed temporary
         // file is handed to the read-only Python planner; no clipboard read.
         m_planInput=std::make_unique<QTemporaryFile>(QDir::temp().filePath("bbtk-region-XXXXXX.json"));
         if (!m_planInput->open() || m_planInput->write(m_package)!=m_package.size() || !m_planInput->flush())
             return reject(QStringLiteral("Cannot stage temporary Smart Copy input."));
         m_planInput->close();
-        args << "--plan-paste" << m_planInput->fileName()
-             << "--target-map" << targetMap << "--target-profile" << target
-             << "--anchor" << QString::number(x) << QString::number(y) << QString::number(z);
+        if (asset) {
+            const QStringList inputs{repo,script,map,source,targetMap,target,localPath(c.value("python")),m_packageSha};
+            if (mode == Mode::AssetStage) {
+                if (inputs != m_assetInputs || m_assetPlan.isEmpty())
+                    return reject(QStringLiteral("Asset inputs changed; preview the asset sync again."));
+                const auto rootText=localPath(c.value("scratchRoot"));
+                m_assetScratch=QDir::isAbsolutePath(rootText) ? QDir(rootText).canonicalPath() : QString{};
+                if (m_assetScratch.isEmpty())
+                    return reject(QStringLiteral("Choose an existing isolated scratch directory."));
+            } else m_assetInputs=inputs;
+            args << (mode == Mode::AssetStage ? "--stage" : "--plan")
+                 << "--package" << m_planInput->fileName()
+                 << "--target-map" << targetMap << "--target-profile" << target;
+            if (mode == Mode::AssetStage)
+                args << "--scratch-root" << m_assetScratch
+                     << "--expected-plan-sha" << m_assetPlan.value("planSha256").toString()
+                     << "--confirm-asset-sync";
+        } else {
+            args << "--plan-paste" << m_planInput->fileName()
+                 << "--target-map" << targetMap << "--target-profile" << target
+                 << "--anchor" << QString::number(m_planAnchor[0].toInt())
+                 << QString::number(m_planAnchor[1].toInt()) << QString::number(m_planAnchor[2].toInt());
+        }
     } else {
         if (preview) args << "--preview";
         else if (mode == Mode::Package) args << "--package";
@@ -237,6 +287,8 @@ bool BbtkRegionScan::startJob(const QVariantMap &c, Mode mode)
     m_status = preview ? QStringLiteral("Rendering isolated source preview…")
         : mode == Mode::Package ? QStringLiteral("Creating inert Smart Copy package…")
         : mode == Mode::Plan ? QStringLiteral("Checking saved destination and source package…")
+        : mode == Mode::AssetPlan ? QStringLiteral("Planning missing static catalogue assets…")
+        : mode == Mode::AssetStage ? QStringLiteral("Creating isolated catalogue backup and candidate…")
         : QStringLiteral("Scanning source in a separate read-only process…");
     emit changed();
     m_timeout.start();
@@ -272,6 +324,12 @@ void BbtkRegionScan::finish(int code, QProcess::ExitStatus exit)
     QJsonParseError error;
     const auto doc = QJsonDocument::fromJson(m_stdout, &error);
     const auto obj = doc.object();
+    if (m_mode == Mode::AssetPlan || m_mode == Mode::AssetStage) {
+        const bool valid=error.error == QJsonParseError::NoError && doc.isObject()
+            && (m_mode == Mode::AssetPlan ? acceptAssetPlan(obj) : acceptAssetStage(obj));
+        if (!valid) reject(QStringLiteral("Invalid or mismatched asset sync result; no activation authorized."));
+        return;
+    }
     if (m_mode == Mode::Plan) {
         if (error.error != QJsonParseError::NoError || !doc.isObject() || !acceptPlan(obj))
             reject(QStringLiteral("Invalid or mismatched Smart Paste plan; no write authorized."));
@@ -443,6 +501,115 @@ bool BbtkRegionScan::acceptPlan(const QJsonObject &obj)
     m_report=m_stdout;
     m_summary=lines.join('\n');
     m_status=QStringLiteral("Destination plan complete — BLOCKED, no map written.");
+    emit changed();
+    return true;
+}
+bool BbtkRegionScan::acceptAssetPlan(const QJsonObject &obj)
+{
+    const auto ready=obj.value("readyToActivate");
+    const auto mapping=obj.value("assetMapping").toArray();
+    const int added=obj.value("newItems").toInt(-1);
+    const int sprites=obj.value("newSprites").toInt(-1);
+    const int reused=obj.value("reusedItems").toInt(-1);
+    const auto payload=QJsonDocument::fromJson(m_package).object().value("payload").toObject();
+    static const QRegularExpression hex(QStringLiteral("^[0-9a-f]{64}$"));
+    if (obj.value("schema").toInt()!=1 || obj.value("phase").toString()!="read-only-asset-sync-plan"
+        || !ready.isBool() || ready.toBool() || obj.value("packageSha256").toString()!=m_packageSha
+        || obj.value("sourceMapName").toString()!=m_mapName || obj.value("targetMapName").toString()!=m_targetName
+        || !obj.value("assetMapping").isArray() || mapping.size()!=payload.value("counts").toObject().value("distinctItems").toInt(-1)
+        || added<0 || added>512 || sprites<0 || sprites>4096 || reused<0
+        || qint64(added)+reused!=mapping.size() || !hex.match(obj.value("planSha256").toString()).hasMatch()
+        || !obj.value("candidateHashes").isObject() || m_stdout.trimmed().size()>8*1024*1024)
+        return false;
+    const auto hashes=obj.value("candidateHashes").toObject();
+    if (hashes.size()!=4) return false;
+    for (const auto key:{"dat","spr","otb","xml"})
+        if (!hex.match(hashes.value(key).toString()).hasMatch()) return false;
+    QSet<int> sources,targets;
+    int count=0;
+    QStringList lines{QStringLiteral("Asset Sync Manager — plan for %1").arg(m_targetName),
+        QStringLiteral("Existing items reused: %1").arg(reused),
+        QStringLiteral("New items: %1 · New sprites: %2").arg(added).arg(sprites)};
+    for (const auto value:mapping) {
+        const auto row=value.toObject();
+        const int sid=row.value("sourceServerId").toInt(-1), dst=row.value("targetServerId").toInt(-1);
+        const int sc=row.value("sourceClientId").toInt(-1), dc=row.value("targetClientId").toInt(-1);
+        const auto action=row.value("action").toString();
+        if (sid<1 || sid>65535 || dst<1 || dst>65535 || sc<100 || sc>65535 || dc<100 || dc>65535
+            || sources.contains(sid) || targets.contains(dst)
+            || !hex.match(row.value("fingerprint").toString()).hasMatch()
+            || (action!="REUSE_EXISTING" && action!="APPEND_STATIC_ITEM"))
+            return false;
+        sources.insert(sid); targets.insert(dst);
+        if (action=="APPEND_STATIC_ITEM") ++count;
+        if (lines.size()<19)
+            lines<<QStringLiteral("SID %1 → %2 · CID %3 → %4 · %5").arg(sid).arg(dst).arg(sc).arg(dc).arg(action);
+    }
+    if (count!=added) return false;
+    if (mapping.size()>16) lines<<QStringLiteral("Additional mappings in the full JSON report.");
+    lines<<QStringLiteral("No map or catalogue written. New IDs require runtime/reserved-ID review.");
+    m_assetPlan=obj;
+    m_report=m_stdout;
+    m_summary=lines.join('\n');
+    m_status=added>0 ? QStringLiteral("Asset plan ready — explicit confirmation required for scratch output.")
+        : QStringLiteral("All selected items already exist; no catalogue extension needed.");
+    emit changed();
+    return true;
+}
+bool BbtkRegionScan::acceptAssetStage(const QJsonObject &obj)
+{
+    const auto ready=obj.value("readyToActivate");
+    const auto id=obj.value("transactionId").toString();
+    static const QRegularExpression tx(QStringLiteral("^assets-[0-9a-f]{32}$"));
+    static const QRegularExpression hex(QStringLiteral("^[0-9a-f]{64}$"));
+    const auto path=QFileInfo(obj.value("directory").toString()).canonicalFilePath();
+    const auto expected=QDir(m_assetScratch).filePath(id);
+    if (obj.value("schema").toInt()!=1 || obj.value("phase").toString()!="disposable-asset-candidate"
+        || !ready.isBool() || ready.toBool() || obj.value("plan").toObject()!=m_assetPlan
+        || obj.value("candidateHashes").toObject()!=m_assetPlan.value("candidateHashes").toObject()
+        || !tx.match(id).hasMatch() || path.isEmpty() || QDir::cleanPath(path)!=QDir::cleanPath(expected)
+        || !hex.match(obj.value("manifestSha256").toString()).hasMatch()
+        || obj.value("sourceRightsConfirmedByOperator").toBool()!=true)
+        return false;
+    // The Python writer independently reopens and checks every old/new
+    // asset. The editor checks confined output paths and exact file hashes
+    // before exposing the candidate profile, never loading it itself.
+    const auto profilePath=QDir(path).filePath("candidate/profile.json");
+    const auto backupPath=QDir(path).filePath("backup/profile.json");
+    const QStringList roles{"dat","spr","otb","xml"};
+    const QStringList names{"client.dat","client.spr","items.otb","items.xml"};
+    const auto backupHashes=obj.value("backupHashes").toObject();
+    const auto candidateHashes=obj.value("candidateHashes").toObject();
+    const auto previous=m_assetPlan.value("targetProfile").toObject().value("files").toObject();
+    for (const auto dir:{QStringLiteral("candidate"),QStringLiteral("backup")}) {
+        const auto base=QDir(path).filePath(dir);
+        if (QFileInfo(base).canonicalFilePath()!=base) return false;
+        const auto config=QDir(base).filePath("profile.json");
+        if (QFileInfo(config).canonicalFilePath()!=config) return false;
+        QFile cf(config);
+        if (!cf.open(QIODevice::ReadOnly) || cf.size()>65536) return false;
+        const auto fields=QJsonDocument::fromJson(cf.readAll()).object();
+        if (fields.value("format").toString()!="legacy-854-rgb16") return false;
+        for (int i=0;i<roles.size();++i) {
+            const auto role=roles[i];
+            if (fields.value(role).toString()!=names[i]
+                || backupHashes.value(role)!=previous.value(role).toObject().value("sha256")) return false;
+            const auto file=QDir(base).filePath(names[i]);
+            if (QFileInfo(file).canonicalFilePath()!=file) return false;
+            QFile f(file);
+            if (!f.open(QIODevice::ReadOnly)) return false;
+            QCryptographicHash hash(QCryptographicHash::Sha256);
+            if (!hash.addData(&f)) return false;
+            const auto wanted=(dir=="backup" ? backupHashes : candidateHashes).value(role).toString();
+            if (QString::fromLatin1(hash.result().toHex())!=wanted) return false;
+        }
+    }
+    m_candidateProfile=profilePath;
+    m_report=m_stdout;
+    m_summary=QStringLiteral("Disposable catalogue candidate created:\n%1\nBackup: %2\n"
+        "New items: %3 · New sprites: %4\nNo map changed. Use this candidate profile only for another disposable preview.")
+        .arg(profilePath).arg(backupPath).arg(m_assetPlan.value("newItems").toInt()).arg(m_assetPlan.value("newSprites").toInt());
+    m_status=QStringLiteral("Candidate verified — NOT activated.");
     emit changed();
     return true;
 }

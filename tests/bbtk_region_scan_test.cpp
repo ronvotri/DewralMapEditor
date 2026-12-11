@@ -160,8 +160,53 @@ int main(int argc,char **argv)
     invalidDest=dc; invalidDest["targetMap"]=map;
     if (!check(!service.startPlan(invalidDest) && service.hasPackage(),"Original source selected as target")) return 1;
     if (!write(script,planFixture) || !check(service.startPlan(dc) && waitForJob(service) && service.hasPlan(),"Plan recovery failed")) return 1;
+    const auto assetScript=QDir(repo).filePath("tools/smart-region-assets.py");
+    const auto scratch=temp.filePath("asset scratch");
+    QDir().mkpath(scratch);
+    // Process-boundary fixture, not a native catalogue writer. Real parser
+    // and asset binary verification run in BBTK's Python CI.
+    const QByteArray assetFixture =
+        "import sys,json,pathlib,hashlib\n"
+        "a=sys.argv[1:]; assert a[4] in ['--plan','--stage'] and a[5]=='--package' and a[7]=='--target-map' and a[9]=='--target-profile'\n"
+        "p=json.loads(pathlib.Path(a[6]).read_text()); assert p['sha256']=='a'*64\n"
+        "roles=dict(dat='client.dat',spr='client.spr',otb='items.otb',xml='items.xml')\n"
+        "h=lambda b:hashlib.sha256(b).hexdigest()\n"
+        "old={k:h(('old '+k).encode()) for k in roles}; new={k:h(('new '+k).encode()) for k in roles}\n"
+        "plan=dict(schema=1,phase='read-only-asset-sync-plan',readyToActivate=False,packageSha256=p['sha256'],sourceMapName=pathlib.Path(a[1]).name,targetMapName=pathlib.Path(a[8]).name,newItems=1,newSprites=1,reusedItems=0,candidateHashes=new,targetProfile=dict(files={k:dict(sha256=v) for k,v in old.items()}),assetMapping=[dict(sourceServerId=100,targetServerId=301,sourceClientId=100,targetClientId=201,fingerprint='c'*64,action='APPEND_STATIC_ITEM')],planSha256='d'*64)\n"
+        "if a[4]=='--plan': print(json.dumps(plan)); sys.exit(0)\n"
+        "assert a[11]=='--scratch-root' and a[13:]==['--expected-plan-sha','d'*64,'--confirm-asset-sync']\n"
+        "root=pathlib.Path(a[12])/('assets-'+'1'*32)\n"
+        "for sub,prefix in [('backup','old '),('candidate','new ')]:\n"
+        " d=root/sub; d.mkdir(parents=True,exist_ok=True)\n"
+        " (d/'profile.json').write_text(json.dumps(dict(format='legacy-854-rgb16',**roles)))\n"
+        " for k,v in roles.items(): (d/v).write_bytes((prefix+k).encode())\n"
+        "print(json.dumps(dict(schema=1,phase='disposable-asset-candidate',readyToActivate=False,transactionId=root.name,directory=str(root),plan=plan,candidateHashes=new,backupHashes=old,manifestSha256='e'*64,sourceRightsConfirmedByOperator=True)))\n";
+    auto ac=dc; ac["scratchRoot"]=scratch; ac["confirmAssetSync"]=false;
+    if (!write(assetScript,assetFixture) || !check(service.startAssetPlan(ac) && waitForJob(service)
+        && service.hasAssetPlan() && service.canStageAssets() && service.hasPackage()
+        && service.summary().contains("New items: 1"),qPrintable(service.status()))) return 1;
+    if (!check(!service.stageAssets(ac),"Unconfirmed asset staging accepted")) return 1;
+    ac["confirmAssetSync"]=true;
+    auto changed=ac; changed["targetProfile"]=source;
+    if (!check(!service.stageAssets(changed) && !service.hasAssetPlan() && service.hasPackage(),
+               "Stale asset profile accepted")) return 1;
+    if (!check(service.startAssetPlan(ac) && waitForJob(service) && service.canStageAssets(),"Asset plan recovery failed")) return 1;
+    if (!check(service.stageAssets(ac) && waitForJob(service) && !service.candidateProfile().isEmpty()
+        && QFileInfo(service.candidateProfile()).isFile() && service.hasPackage()
+        && !service.hasAssetPlan() && service.status().contains("NOT activated"),qPrintable(service.status()))) return 1;
+    const auto candidate=service.candidateProfile();
+    service.clearPlan();
+    if (!check(service.candidateProfile().isEmpty() && QFileInfo(candidate).isFile()
+        && service.hasPackage(),"Clearing result deleted candidate or retained stale reference")) return 1;
+    auto invalidAsset=assetFixture; invalidAsset.replace("newItems=1,newSprites=1","newItems=513,newSprites=1");
+    if (!write(assetScript,invalidAsset) || !check(service.startAssetPlan(ac) && waitForJob(service)
+        && !service.hasAssetPlan() && service.hasPackage(),"Invalid asset count accepted")) return 1;
+    if (!write(assetScript,assetFixture) || !check(service.startAssetPlan(ac) && waitForJob(service) && service.canStageAssets(),"Asset recovery failed")) return 1;
+    auto invalidReceipt=assetFixture; invalidReceipt.replace("readyToActivate=False,transactionId","readyToActivate=True,transactionId");
+    if (!write(assetScript,invalidReceipt) || !check(service.stageAssets(ac) && waitForJob(service)
+        && service.candidateProfile().isEmpty() && service.hasPackage(),"Active asset result accepted")) return 1;
     service.clearReport();
     return check(!service.hasPackage() && !service.hasReport() && !service.hasPlan() && read(map)==marker
                  && read(dest)=="target marker" && read(source)=="{}" && read(target)=="{}",
-                 "Plan cleanup or source/target immutability failed") ? 0 : 1;
+                 "Plan/asset cleanup or source/target immutability failed") ? 0 : 1;
 }

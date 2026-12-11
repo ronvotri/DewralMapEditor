@@ -4,6 +4,8 @@
 #include <QTimer>
 #include <QVariantMap>
 #include <QJsonArray>
+#include <QJsonObject>
+#include <QStringList>
 #include <QUrl>
 #include <QTemporaryDir>
 #include <QTemporaryFile>
@@ -21,6 +23,9 @@ class BbtkRegionScan : public QObject {
     Q_PROPERTY(bool hasReport READ hasReport NOTIFY changed)
     Q_PROPERTY(bool hasPackage READ hasPackage NOTIFY changed)
     Q_PROPERTY(bool hasPlan READ hasPlan NOTIFY changed)
+    Q_PROPERTY(bool hasAssetPlan READ hasAssetPlan NOTIFY changed)
+    Q_PROPERTY(bool canStageAssets READ canStageAssets NOTIFY changed)
+    Q_PROPERTY(QString candidateProfile READ candidateProfile NOTIFY changed)
     Q_PROPERTY(QUrl previewUrl READ previewUrl NOTIFY changed)
     Q_PROPERTY(QVariantList previewRect READ previewRect NOTIFY changed)
     Q_PROPERTY(int previewFloor READ previewFloor NOTIFY changed)
@@ -36,6 +41,9 @@ public:
     bool hasReport() const { return !m_report.isEmpty(); }
     bool hasPackage() const { return !m_package.isEmpty(); }
     bool hasPlan() const { return hasReport() && m_mode == Mode::Plan; }
+    bool hasAssetPlan() const { return hasReport() && m_mode == Mode::AssetPlan; }
+    bool canStageAssets() const { return !busy() && hasAssetPlan() && m_assetPlan.value("newItems").toInt()>0; }
+    QString candidateProfile() const { return m_candidateProfile; }
     QUrl previewUrl() const { return m_previewUrl; }
     QVariantList previewRect() const { return m_previewRect; }
     int previewFloor() const { return m_previewFloor; }
@@ -46,6 +54,8 @@ public:
     Q_INVOKABLE bool startPreview(const QVariantMap &configuration);
     Q_INVOKABLE bool startPackage(const QVariantMap &configuration);
     Q_INVOKABLE bool startPlan(const QVariantMap &configuration);
+    Q_INVOKABLE bool startAssetPlan(const QVariantMap &configuration);
+    Q_INVOKABLE bool stageAssets(const QVariantMap &configuration);
     Q_INVOKABLE void clearPlan();
     Q_INVOKABLE bool copyPackage() const;
     Q_INVOKABLE void clearPreview();
@@ -55,7 +65,10 @@ public:
 signals:
     void changed();
 private:
-    enum class Mode { Scan, Preview, Package, Plan };
+    enum class Mode { Scan, Preview, Package, Plan, AssetPlan, AssetStage };
+    void resetAssetResult();
+    bool acceptAssetPlan(const QJsonObject &obj);
+    bool acceptAssetStage(const QJsonObject &obj);
     bool startJob(const QVariantMap &configuration, Mode mode);
     bool acceptPackage(const QJsonObject &obj);
     bool acceptPlan(const QJsonObject &obj);
@@ -70,6 +83,9 @@ private:
     QByteArray m_stdout, m_stderr, m_report, m_package;
     QString m_packageSummary, m_packageSha, m_targetName;
     QJsonArray m_planAnchor, m_planRect, m_planFloors;
+    QJsonObject m_assetPlan;
+    QStringList m_assetInputs;
+    QString m_assetScratch, m_candidateProfile;
     std::unique_ptr<QTemporaryFile> m_planInput;
     QString m_status, m_summary, m_stopReason, m_mapName;
     QJsonArray m_rect, m_floors;
