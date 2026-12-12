@@ -37,7 +37,7 @@ public:
 signals:
     void saveCheckReset();
     void saveCheckStarted();
-    void saveCheckFinished(const QString &message, const QVariantList &issues, bool passed);
+    void saveCheckFinished(const QString &message, const QVariantList &issues, bool passed, const QString &english);
     void busyChanged();
     void statusChanged();
     void logChanged();

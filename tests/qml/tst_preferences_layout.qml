@@ -42,6 +42,32 @@ Item {
     TestCase {
         name: "PreferencesLayout"
         when: windowShown
+        function test_language_data() {
+            return ["fluent-dark", "tibia-ui"].map(theme => ({tag:theme,theme:theme}));
+        }
+        function test_language(data) {
+            Backend.uiTheme.style=data.theme
+            Qt.uiLanguage = "en"
+            const dialog=createTemporaryObject(dialogComponent,root)
+            dialog.open()
+            tryCompare(dialog, "opened", true)
+            const lang=findChild(dialog,"studioLanguage")
+            verify(lang !== null)
+            compare(lang.currentIndex,0)
+            compare(lang.currentText,"English")
+            const undo = prefs.undoLimit
+            for (let i of [1,0,1,0]) {
+                lang.handleActivation(i)
+                compare(Qt.uiLanguage,i ? "vi" : "en")
+                compare(lang.currentText,i ? "Tiếng Việt" : "English")
+                compare(dialog.page,0)
+                compare(prefs.undoLimit,undo)
+            }
+            Qt.uiLanguage="vi"
+            tryCompare(lang,"currentIndex",1)
+            Qt.uiLanguage="en"
+            dialog.close()
+        }
         function test_interfaceScale_data() {
             return ["fluent-dark", "tibia-ui"].map(theme => ({tag:theme,theme:theme}));
         }

@@ -11,7 +11,7 @@ ColumnLayout {
     property string feedback: ""
     readonly property var filteredCommands: hotkeys.commands.filter(command => {
         const query = search.text.trim().toLowerCase();
-        return (command.label + " " + command.category + " " + command.shortcut
+        return (qsTranslate("Studio", command.label) + " " + qsTranslate("Studio", command.category) + " " + command.label + " " + command.category + " " + command.shortcut
                 + " " + command.defaultShortcut).toLowerCase().includes(query);
     }).sort((a, b) => a.category.localeCompare(b.category) || a.label.localeCompare(b.label))
     readonly property color textColor: (Colors.c("text"))
@@ -100,7 +100,7 @@ ColumnLayout {
                     width: parent.width
                     height: 34
                     visible: row.startsCategory
-                    text: row.modelData.category.toUpperCase()
+                    text: qsTranslate("Studio", row.modelData.category).toUpperCase()
                     color: page.mutedColor
                     font { pixelSize: 11; bold: true }
                     verticalAlignment: Text.AlignVCenter
@@ -125,7 +125,7 @@ ColumnLayout {
                             spacing: 3
                             Text {
                                 Layout.fillWidth: true
-                                text: row.modelData.label
+                                text: qsTranslate("Studio", row.modelData.label)
                                 elide: Text.ElideRight
                                 color: page.textColor
                                 font.pixelSize: 11
@@ -211,7 +211,7 @@ ColumnLayout {
 
         function begin(command) {
             commandId = command.id;
-            commandLabel = command.label;
+            commandLabel = qsTranslate("Studio", command.label);
             candidate = command.shortcut;
             error = "";
             page.hotkeys.capturing = true;

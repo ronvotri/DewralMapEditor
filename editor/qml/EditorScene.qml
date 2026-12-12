@@ -448,9 +448,10 @@ DmeWindow {
             checkChip.enabled = false
             checkChip.visible = true
         }
-        function onSaveCheckFinished(message, issues, passed) {
+        function onSaveCheckFinished(message, issues, passed, english) {
             stairReport.rows = issues
             stairReport.summary = message
+            stairReport.englishSummary = english
             checkChip.text = Qt.binding(() => passed ? qsTranslate("Studio", "✓ Map checks passed") : qsTranslate("Studio", "View map checks"))
             checkChip.enabled = true
             checkChip.visible = true
@@ -471,6 +472,7 @@ DmeWindow {
         id: stairReport
         property var rows: []
         property string summary: ""
+        property string englishSummary: ""
         title: qsTranslate("Studio", "Map checks · Last save")
         modal: false
         focus: false
@@ -482,7 +484,7 @@ DmeWindow {
             Text {
                 id: checkSummary
                 width: parent.width
-                text: Qt.uiLanguage === "en" && stairReport.rows.length && stairReport.rows[0].summaryEn ? stairReport.rows[0].summaryEn : stairReport.summary
+                text: Qt.uiLanguage === "en" && stairReport.englishSummary.length ? stairReport.englishSummary : stairReport.summary
                 textFormat: Text.PlainText
                 font.pixelSize: 16
                 color: FluentColors.c("text")

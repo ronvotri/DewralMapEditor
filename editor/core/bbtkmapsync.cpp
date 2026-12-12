@@ -144,7 +144,7 @@ void BbtkMapSync::scheduleSaveCheck(OtbmReader *map)
     const QString path = QFileInfo(map->filePath()).canonicalFilePath();
     if (path.isEmpty() || !QFileInfo(worker).isAbsolute() || !QFileInfo(worker).isFile()
         || !QFileInfo(python).isAbsolute() || !QFileInfo(python).isFile()) {
-        emit saveCheckFinished(tr("Không tìm thấy bộ kiểm tra hoặc bản đồ đã lưu."), {}, false);
+        emit saveCheckFinished(tr("Không tìm thấy bộ kiểm tra hoặc bản đồ đã lưu."), {}, false, QStringLiteral("Missing checker or saved map."));
         return;
     }
     emit saveCheckStarted();
@@ -157,7 +157,7 @@ void BbtkMapSync::scheduleSaveCheck(OtbmReader *map)
             if (e != QProcess::FailedToStart) return;
             job->deleteLater();
             if (serial == m_checkSerial)
-                emit saveCheckFinished(tr("Không chạy được bộ kiểm tra.") + job->errorString(), {}, false);
+                emit saveCheckFinished(tr("Không chạy được bộ kiểm tra.") + job->errorString(), {}, false, job->errorString());
         });
         connect(job, qOverload<int,QProcess::ExitStatus>(&QProcess::finished), this,
                 [this, serial, job](int code, QProcess::ExitStatus status) {
@@ -168,11 +168,11 @@ void BbtkMapSync::scheduleSaveCheck(OtbmReader *map)
             const auto issues = result.value(QStringLiteral("issues"));
             if (code || status != QProcess::NormalExit || message.isEmpty() || !issues.isArray()) {
                 emit saveCheckFinished(tr("Kiểm tra chưa xong. ") +
-                    QString::fromUtf8(job->readAllStandardError().right(350)), {}, false);
+                    QString::fromUtf8(job->readAllStandardError().right(350)), {}, false, QString());
                 return;
             }
             emit saveCheckFinished(message, issues.toArray().toVariantList(),
-                result.value(QStringLiteral("passed")).toBool() && issues.toArray().isEmpty());
+                result.value(QStringLiteral("passed")).toBool() && issues.toArray().isEmpty(), result.value(QStringLiteral("messageEn")).toString());
         });
         QTimer::singleShot(300000, job, [job] { if (job->state()!=QProcess::NotRunning) job->kill(); });
         job->start(python, {QStringLiteral("-I"), QStringLiteral("-X"), QStringLiteral("utf8"), worker, path});

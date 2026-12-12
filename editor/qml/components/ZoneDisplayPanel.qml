@@ -76,7 +76,7 @@ Rectangle {
                     }
                     CheckBox {
                         objectName: "zoneVisible" + index
-                        text: modelData.name
+                        text: qsTranslate("Studio", modelData.name)
                         checked: modelData.bit === 0 ? root.mapView.showHouses : (root.mapView.visibleZoneMask & modelData.bit) !== 0
                         palette.windowText: Colors.c("text")
                         palette.highlight: zoneRow.displayColor
@@ -133,7 +133,7 @@ Rectangle {
             delegate: Column {
                 required property var modelData
                 width: content.width
-                Text { text: modelData.name + "  " + Math.round(root.mapView[modelData.key] * 100) + "%"; color: Colors.c("text"); font { family: Colors.family(); pixelSize: 12 } }
+                Text { text: qsTranslate("Studio", modelData.name) + "  " + Math.round(root.mapView[modelData.key] * 100) + "%"; color: Colors.c("text"); font { family: Colors.family(); pixelSize: 12 } }
                 Slider {
                     id: layerOpacitySlider
 
@@ -161,7 +161,7 @@ Rectangle {
                     {name:"Spawns",key:"showSpawns"}, {name:"Creatures",key:"showCreatures"}, {name:"Grid",key:"showGrid"}]
             delegate: CheckBox {
                 required property var modelData
-                text: modelData.name
+                text: qsTranslate("Studio", modelData.name)
                 checked: root.mapView[modelData.key]
                 palette.windowText: Colors.c("text")
                 palette.highlight: Colors.c("accent")

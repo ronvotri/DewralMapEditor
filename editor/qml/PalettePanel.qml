@@ -1034,7 +1034,7 @@ Rectangle {
             readonly property bool allFavorites: palItemMenu.serverIds.length > 0
                     && palItemMenu.serverIds.every(id => app.isFavoriteBrush(id))
             text: allFavorites
-                  ? "Remove from Favorites" : "Add to Favorites"
+                  ? qsTranslate("Studio", "Remove from Favorites") : qsTranslate("Studio", "Add to Favorites")
             onTriggered: {
                 const remove = allFavorites;
                 for (const id of palItemMenu.serverIds) {
@@ -1111,7 +1111,7 @@ Rectangle {
         property string pendingMonster: ""
         property string errorText: ""
         title: pendingMonster !== "" ? qsTranslate("Studio", "New collection")
-               : targetCategory === "" ? "New palette" : "New tileset"
+               : targetCategory === "" ? qsTranslate("Studio", "New palette") : qsTranslate("Studio", "New tileset")
 
         function commit() {
             var name = newPaletteField.text.trim();
@@ -1154,7 +1154,7 @@ Rectangle {
                 objectName: "newPaletteName"
                 width: 220
                 placeholderText: newPaletteDialog.pendingMonster !== "" ? qsTranslate("Studio", "Collection name")
-                                 : newPaletteDialog.targetCategory === "" ? "Palette name" : "Tileset name"
+                                 : newPaletteDialog.targetCategory === "" ? qsTranslate("Studio", "Palette name") : qsTranslate("Studio", "Tileset name")
                 onAccepted: newPaletteDialog.commit()
             }
             Text {

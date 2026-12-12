@@ -103,7 +103,7 @@ Column {
         id: quickSelector
         objectName: "creatureQuickCollection"
         width: parent.width - 14
-        model: ["All definitions", "Favorites", "Recently used"]
+        model: [qsTranslate("Studio", "All definitions"), qsTranslate("Studio", "Favorites"), qsTranslate("Studio", "Recently used")]
     }
 
     Item {
@@ -256,10 +256,10 @@ Column {
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
             text: quickSelector.currentIndex === 1 ? qsTranslate("Studio", "No favorites in this category. Use ☆ on a creature definition.")
-                  : quickSelector.currentIndex === 2 ? "No recently used creatures in this category."
+                  : quickSelector.currentIndex === 2 ? qsTranslate("Studio", "No recently used creatures in this category.")
                   : root.filterMode === "npc"
-                  ? "No NPCs loaded. Import NPC XML files from Tools > Monster and NPC Manager."
-                  : "No creatures match the current filter."
+                  ? qsTranslate("Studio", "No NPCs loaded. Import NPC XML files from Tools > Monster and NPC Manager.")
+                  : qsTranslate("Studio", "No creatures match the current filter.")
             color: "#8B949E"
             font.pixelSize: 11
         }

@@ -157,3 +157,8 @@ Current phase1 introduces typed selection (Normal/Terrain/Item/Monster/NPC/Spawn
 Settings use BBTK/BBTKMapEditor rather than Dewral/DewralMapEditor; release repository is the fork. Upstream main publication is guarded out on the fork. Windows artifact workflow only builds/tests/uploads candidates.
 
 Game pipeline has its own isolated worktree on feature/map-sync-pipeline. Original Source stays read-only; Editable World and generated test runtime must remain separate. Follow the owner's full attached specification; preservation of spawn sidecar ownership, unknown attributes, overlays/fingerprints/save1 and ambiguous diffs is mandatory before declaring Sync complete.
+
+## 2026-12-13 · Studio interface language
+
+File → Preferences → General → Language / Ngôn ngữ switches English and Vietnamese without reopening the map. The profile stores studioLanguage separately from map data. English is the default on a fresh install. The Studio translation context reads editor/bbtk-vi.json from Qt resources, with optional same-name local overrides beside the executable. Translate display strings only. Do not translate palette keys, command IDs, client names, map text or server definitions. Diagnostics supplied by the local checker may include messageEn, reasonEn and labelEn. Missing translations keep their source text. Some technical messages, dynamic descriptions and legacy tools remain in the original language.
+Run tests/qml/tst_preferences_layout.qml for the two themes. Use a disposable map for native switch, save check and startup persistence QA.

@@ -202,7 +202,7 @@ DmeDialog {
                             objectName: "interfaceScaleCombo"
                             width: 190
                             readonly property var percentages: [75, 80, 90, 100, 110, 125, 150]
-                            model: percentages.map(value => value + "%" + (value === 100 ? " (default)" : ""))
+                            model: percentages.map(value => value + "%" + (value === 100 ? qsTranslate("Studio", " (default)") : ""))
                             currentIndex: Math.max(0, percentages.indexOf(Backend.uiTheme.uiScalePercent))
                             onActivated: index => {
                                 Backend.uiTheme.uiScalePercent = percentages[index];
@@ -214,8 +214,8 @@ DmeDialog {
                         objectName: "interfaceScaleRestartNotice"
                         width: parent.width
                         text: Backend.uiTheme.uiScaleRestartRequired
-                            ? "Restart DME to apply " + Backend.uiTheme.uiScalePercent + "%. Current scale: " + Backend.uiTheme.activeUiScalePercent + "%."
-                            : "Scales all windows, panels, icons and text. Changes apply after restarting DME. Map zoom is controlled separately."
+                            ? qsTranslate("Studio", "Restart DME to apply ") + Backend.uiTheme.uiScalePercent + qsTranslate("Studio", "%. Current scale: ") + Backend.uiTheme.activeUiScalePercent + "%."
+                            : qsTranslate("Studio", "Scales all windows, panels, icons and text. Changes apply after restarting DME. Map zoom is controlled separately.")
                         color: dialog.descriptionColor
                         font.pixelSize: 11
                         wrapMode: Text.WordWrap

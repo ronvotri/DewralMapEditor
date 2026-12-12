@@ -519,9 +519,9 @@ DmeMenuBar {
             }
             Action {
                 text: menuBar.mapView.selectionFloors === 3
-                    ? "Custom Floor Range (Z " + menuBar.mapView.customSelectionTop
+                    ? qsTranslate("Studio", "Custom Floor Range (Z ") + menuBar.mapView.customSelectionTop
                       + "–" + menuBar.mapView.customSelectionBottom + ")..."
-                    : "Custom Floor Range..."
+                    : qsTranslate("Studio", "Custom Floor Range...")
                 enabled: Backend.otbmReader.loaded && !!menuBar.customFloorRangeDialog
                 onTriggered: menuBar.customFloorRangeDialog.open()
             }
