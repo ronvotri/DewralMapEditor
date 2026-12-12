@@ -214,6 +214,9 @@ void BbtkRegionScan::resetZone()
     m_zoneKind.clear();m_zoneOperation.clear();m_zoneKey.clear();
     m_zoneInputs.clear();m_zoneReceipt=QJsonObject{};
     m_zoneScratch.clear();m_zoneDirectory.clear();m_zoneCandidateMap.clear();m_zoneRestoredMap.clear();
+    m_zoneArtifact.clear();m_zoneArtifactSha.clear();m_zoneArtifactAction.clear();m_zoneArtifactInputs.clear();
+    m_zoneArtifactPrevious=QJsonObject{};m_zoneArtifactSource=QJsonObject{};
+    m_zoneArtifactExpectedRows=QJsonArray{};m_zoneArtifactRows=QJsonArray{};
 }
 bool BbtkRegionScan::startZoneReview(const QVariantMap &c)
 {
@@ -339,6 +342,177 @@ QVariantList BbtkRegionScan::zoneRuns(int floor) const
 bool BbtkRegionScan::copyZoneReview(const QVariantMap &c) const
 {
     return currentZoneReport(c) && copyResult(m_report);
+}
+namespace {
+bool zoneArtifactHash(const QString &s)
+{
+    static const QRegularExpression pattern(QStringLiteral("^[0-9a-f]{64}$"));
+    return pattern.match(s).hasMatch();
+}
+QJsonObject zoneArtifactFile(const QString &path)
+{
+    QFile f(path);
+    if(!f.open(QIODevice::ReadOnly)||f.size()>1024*1024)return {};
+    QJsonParseError error;
+    const auto doc=QJsonDocument::fromJson(f.readAll(),&error);
+    return error.error==QJsonParseError::NoError&&doc.isObject()?doc.object():QJsonObject{};
+}
+bool zoneLibraryShape(const QJsonObject &obj)
+{
+    const auto ready=obj.value("readyToActivate");
+    if(obj.size()!=6||obj.value("schema").toString()!="bbtk-zone-library-v1"
+       ||obj.value("status").toString()!="REVIEWED_CANDIDATE"||!ready.isBool()||ready.toBool()
+       ||!obj.value("source").isObject()||!obj.value("zones").isArray()
+       ||!zoneArtifactHash(obj.value("librarySha256").toString()))return false;
+    const auto rows=obj.value("zones").toArray();
+    if(rows.size()>512)return false;
+    QString previous;
+    static const QRegularExpression key(QStringLiteral("^bbtk\\.zone\\.[a-z0-9][a-z0-9-]{0,47}$"));
+    for(const auto &v:rows){
+        const auto r=v.toObject();
+        const auto k=r.value("key").toString(),kind=r.value("kind").toString();
+        if(r.size()!=6||!key.match(k).hasMatch()||(!previous.isEmpty()&&k<=previous)
+           ||(kind!="arena"&&kind!="no-landing")||r.value("policy").toString()!=(kind=="arena"?"CUSTOM_ARENA_REFERENCE_ONLY":"BLOCK_FLY_LANDING_ONLY")
+           ||!r.value("rect").isArray()||r.value("rect").toArray().size()!=4||!r.value("floors").isArray()
+           ||r.value("floors").toArray().isEmpty()||!zoneArtifactHash(r.value("reviewSha256").toString()))return false;
+        previous=k;
+    }
+    // Python validates the canonical library digest, exact saved map and geometry.
+    // The native bridge additionally binds the returned source and complete rows
+    // to the specific request below; never treats the checksum as authorization.
+    return true;
+}
+}
+bool BbtkRegionScan::startZoneLibraryJob(const QVariantMap &c,const QString &action,
+    const QString &library,const QString &expectedSha,const QString &removeKey,bool confirmed)
+{
+    if(busy()||!QStringList{"inspect","add","remove","export"}.contains(action)
+       ||(action!="inspect"&&!confirmed))return false;
+    const auto repoText=localPath(c.value("repository"));
+    const auto repo=QDir::isAbsolutePath(repoText)?QDir(repoText).canonicalPath():QString{};
+    const auto map=inputFile(c.value("targetMap"),"otbm");
+    const auto python=localPath(c.value("python"));
+    const auto script=repo.isEmpty()?QString{}:inputFile(QDir(repo).filePath(action=="export"?"tools/zone-candidate.py":"tools/zone-library.py"),"py");
+    if(repo.isEmpty()||map.isEmpty()||script.isEmpty()||!QDir(repo).relativeFilePath(script).startsWith("tools/"))return false;
+    const auto libraryPath=library.trimmed().isEmpty()?QString{}:inputFile(library,"json");
+    if(!library.trimmed().isEmpty()&&libraryPath.isEmpty())return false;
+    if(action!="add"&&libraryPath.isEmpty())return false;
+    QJsonObject prior,source;
+    QMap<QString,QJsonObject> expected;
+    if(!libraryPath.isEmpty()){
+        prior=zoneArtifactFile(libraryPath);
+        if(!zoneLibraryShape(prior)||(action!="inspect"&&expectedSha!=prior.value("librarySha256").toString()))return false;
+        source=prior.value("source").toObject();
+        if(source.value("map").toObject().value("name").toString()!=QFileInfo(map).fileName())return false;
+        for(const auto &v:prior.value("zones").toArray()){
+            const auto r=v.toObject();expected.insert(r.value("key").toString(),r);
+        }
+    }
+    QStringList args{"-B",script};
+    if(action=="inspect"){
+        args<<"--inspect"<<"--map"<<map<<"--library"<<libraryPath;
+    }else if(action=="export"){
+        args<<"--map"<<map<<"--library"<<libraryPath<<"--repository"<<repo
+            <<"--expected-library-sha"<<expectedSha<<"--confirm-test-only";
+    }else if(action=="remove"){
+        static const QRegularExpression slug(QStringLiteral("^[a-z0-9][a-z0-9-]{0,47}$"));
+        if(!slug.match(removeKey).hasMatch()||!expected.remove(QStringLiteral("bbtk.zone.")+removeKey))return false;
+        args<<"--remove"<<"--map"<<map<<"--library"<<libraryPath<<"--expected-library-sha"<<expectedSha
+            <<"--key"<<removeKey<<"--confirm-candidate-only";
+    }else{
+        if(!currentZoneReport(c)||m_zoneInputs.size()!=4||m_zoneInputs[0]!=repo||m_zoneInputs[2]!=python||m_zoneInputs[3]!=map
+           ||!QStringList{"arena","no-landing"}.contains(m_zoneKind)||m_zoneOperation!="add"
+           ||!m_zoneReport.value("blockingTiles").toObject().isEmpty()
+           ||m_zoneReport.value("counts").toObject().value("decisions").toObject().value("OVERLAY_CANDIDATE").toInt()<=0)return false;
+        const auto reviewSha=m_zoneReport.value("reviewSha256").toString();
+        const auto reviewedSource=m_zoneReport.value("map").toObject(),draft=m_zoneReport.value("draft").toObject();
+        if(!zoneArtifactHash(reviewSha)||(!source.isEmpty()&&source!=reviewedSource))return false;
+        source=reviewedSource;
+        const auto key=draft.value("key").toString();
+        if(expected.contains(key))return false;
+        const auto selection=m_zoneReport.value("selection").toObject();
+        expected.insert(key,QJsonObject{{"key",key},{"kind",m_zoneKind},{"policy",draft.value("policy")},
+            {"rect",selection.value("rect")},{"floors",selection.value("floors")},{"reviewSha256",reviewSha}});
+        args<<"--add"<<m_zoneKind<<"--map"<<map<<"--key"<<m_zoneKey<<"--rect";
+        for(const auto &v:selection.value("rect").toArray())args<<QString::number(v.toInt());
+        args<<"--floors";
+        for(const auto &v:selection.value("floors").toArray())args<<QString::number(v.toInt());
+        args<<"--expected-review-sha"<<reviewSha<<"--confirm-candidate-only";
+        if(!libraryPath.isEmpty())args<<"--library"<<libraryPath<<"--expected-library-sha"<<expectedSha;
+    }
+    QJsonArray rows;
+    for(auto it=expected.constBegin();it!=expected.constEnd();++it)rows.append(it.value());
+    resetZone();resetBuilder();resetAssetResult();resetGeometryResult();
+    m_package.clear();m_packageSha.clear();m_packageSummary.clear();m_questRows=QJsonArray{};m_questSearch.clear();m_planInput.reset();
+    m_mode=action=="export"?Mode::ZoneExport:Mode::ZoneLibrary;
+    m_zoneArtifactPrevious=prior;m_zoneArtifactSource=source;m_zoneArtifactExpectedRows=rows;
+    m_zoneArtifactAction=action;m_zoneArtifactInputs={repo,map};
+    return launch(repo,python,args,QStringLiteral("Checking saved-map Zone Library / test-only export…"));
+}
+bool BbtkRegionScan::acceptZoneArtifact(const QJsonObject &obj)
+{
+    if(m_stdout.trimmed().size()>1024*1024||m_zoneArtifactInputs.size()!=2)return false;
+    QString sha;
+    if(m_mode==Mode::ZoneLibrary){
+        if(!zoneLibraryShape(obj)||obj.value("source")!=m_zoneArtifactSource
+           ||obj.value("zones")!=m_zoneArtifactExpectedRows
+           ||(m_zoneArtifactAction=="inspect"&&obj!=m_zoneArtifactPrevious))return false;
+        sha=obj.value("librarySha256").toString();m_zoneArtifactRows=obj.value("zones").toArray();
+    }else{
+        const auto raw=obj.value("payloadJson").toString().toUtf8();
+        sha=obj.value("payloadSha256").toString();
+        if(obj.size()!=3||obj.value("schema").toString()!="bbtk-zone-candidate-envelope-v1"||!zoneArtifactHash(sha)
+           ||QString::fromLatin1(QCryptographicHash::hash(raw,QCryptographicHash::Sha256).toHex())!=sha)return false;
+        QJsonParseError error;
+        const auto doc=QJsonDocument::fromJson(raw,&error);
+        const auto p=doc.object(),runtime=p.value("runtime").toObject();
+        const auto ready=p.value("readyToActivate");
+        QJsonArray zones,excluded;
+        for(const auto &v:m_zoneArtifactExpectedRows){
+            const auto row=v.toObject();
+            if(row.value("kind").toString()=="arena")excluded.append(row.value("key"));
+            else zones.append(QJsonObject{{"key",row.value("key")},{"rect",row.value("rect")},{"floors",row.value("floors")}});
+        }
+        if(error.error!=QJsonParseError::NoError||!doc.isObject()||p.size()!=9
+           ||p.value("schema").toString()!="bbtk-zone-candidate-envelope-v1"||p.value("status").toString()!="TEST_ONLY"
+           ||!ready.isBool()||ready.toBool()||!zoneArtifactHash(p.value("worldSha256").toString())
+           ||p.value("librarySha256")!=m_zoneArtifactPrevious.value("librarySha256")||p.value("source")!=m_zoneArtifactSource
+           ||runtime.size()!=3||runtime.value("schema").toString()!="bbtk-no-landing-runtime-v1"
+           ||runtime.value("activation").toString()!="REVIEWED_CANDIDATE"||zones.isEmpty()||runtime.value("zones")!=zones
+           ||p.value("excludedArenaKeys")!=excluded||!p.value("pending").toArray().contains(QJsonValue(QStringLiteral("TEST_BUILD_ADMISSION"))))return false;
+    }
+    m_zoneArtifact=m_stdout.trimmed();m_zoneArtifactSha=sha;m_report=m_zoneArtifact;
+    m_summary=QStringLiteral("%1 — NOT activated.\nSHA-256: %2\nSave a new immutable JSON file in a separate scratch folder.")
+        .arg(m_mode==Mode::ZoneLibrary?QStringLiteral("Verified library candidate"):QStringLiteral("Verified No Landing test package"),sha);
+    m_status=QStringLiteral("Zone artifact ready; no map or game save changed.");
+    emit changed();return true;
+}
+QString BbtkRegionScan::saveZoneArtifact(const QString &folder) const
+{
+    if(!hasZoneArtifact()||m_zoneArtifactInputs.size()!=2)return {};
+    const auto text=localPath(folder),dir=QDir::isAbsolutePath(text)?QDir(text).canonicalPath():QString{};
+    if(dir.isEmpty()||!QFileInfo(dir).isDir())return {};
+    const auto fold=[](QString p){
+#ifdef Q_OS_WIN
+        return QDir::cleanPath(QDir::fromNativeSeparators(p)).toCaseFolded();
+#else
+        return QDir::cleanPath(p);
+#endif
+    };
+    const auto overlap=[&](const QString &other){
+        const auto a=fold(dir),b=fold(other);
+        const auto below=[](const QString &x,const QString &y){return x==y||x.startsWith(y.endsWith('/')?y:y+'/');};
+        return below(a,b)||below(b,a);
+    };
+    if(overlap(m_zoneArtifactInputs[0])||overlap(QFileInfo(m_zoneArtifactInputs[1]).absolutePath()))return {};
+    const QStringList protectedNames{"working-world","original source","original-source","baseline","baselines","local-test-game","builds","editor","production","dist"};
+    for(const auto &part:QDir::fromNativeSeparators(dir).split('/'))if(protectedNames.contains(part.toCaseFolded()))return {};
+    const auto name=(zoneArtifactIsLibrary()?QStringLiteral("zone-library-"):QStringLiteral("zone-candidate-"))+m_zoneArtifactSha+".json";
+    const auto final=QDir(dir).filePath(name);
+    if(QFileInfo::exists(final)||QFileInfo(final).isSymLink())return {};
+    QTemporaryFile tmp(QDir(dir).filePath(".bbtk-zone-artifact-XXXXXX.tmp"));
+    if(!tmp.open()||tmp.write(m_zoneArtifact)!=m_zoneArtifact.size()||!tmp.flush())return {};
+    tmp.close();if(!tmp.rename(final))return {};tmp.setAutoRemove(false);return final;
 }
 bool BbtkRegionScan::startBuilderChoices(const QVariantMap &c)
 {
@@ -703,6 +877,11 @@ void BbtkRegionScan::finish(int code, QProcess::ExitStatus exit)
         const bool valid=error.error==QJsonParseError::NoError && doc.isObject()
             && (m_mode==Mode::ZoneStage?acceptZoneStage(obj):acceptZoneRestore(obj));
         if(!valid)reject(QStringLiteral("Invalid or mismatched PZ transaction; no activation authorized."));
+        return;
+    }
+    if (m_mode == Mode::ZoneLibrary || m_mode == Mode::ZoneExport) {
+        if(error.error!=QJsonParseError::NoError||!doc.isObject()||!acceptZoneArtifact(obj))
+            reject(QStringLiteral("Invalid or mismatched Zone Library / export; no activation authorized."));
         return;
     }
     if (m_mode == Mode::ZoneReview) {

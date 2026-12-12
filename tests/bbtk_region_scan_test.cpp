@@ -443,8 +443,42 @@ int main(int argc,char **argv)
     if(!write(zoneScript,pzFixture)||!check(service.restoreZone(true)&&waitForJob(service)
         &&read(service.zoneRestoredMap())=="target marker"&&read(pzCandidate)=="target marker pz-only",
         qPrintable(service.status())))return 1;
+    // Zone Library bridge: inspect a bounded previous file, verify exact rows,
+    // remove explicitly and save a new immutable artifact; export remains inert.
+    const auto zoneLibScript=QDir(repo).filePath("tools/zone-library.py");
+    const auto zoneExportScript=QDir(repo).filePath("tools/zone-candidate.py");
+    const auto zoneLibInput=pzScratch.filePath("prior & zones.json");
+    const QByteArray zoneLibJson=R"json({"schema":"bbtk-zone-library-v1","status":"REVIEWED_CANDIDATE","readyToActivate":false,"source":{"map":{"name":"destination & map.otbm","sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"sidecars":{}},"zones":[{"key":"bbtk.zone.room","kind":"no-landing","policy":"BLOCK_FLY_LANDING_ONLY","rect":[100,200,101,200],"floors":[5,7],"reviewSha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}],"librarySha256":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"})json";
+    const QByteArray zoneLibFixture=
+        "import sys,json,pathlib,hashlib\n"
+        "a=sys.argv[1:]; lib=json.loads(pathlib.Path(a[a.index('--library')+1]).read_text(encoding='utf-8')); assert pathlib.Path(a[a.index('--map')+1]).name=='destination & map.otbm'\n"
+        "if a[0]=='--inspect': assert len(a)==5; print(json.dumps(lib)); sys.exit(0)\n"
+        "assert a[a.index('--expected-library-sha')+1]==lib['librarySha256']\n"
+        "if a[0]=='--remove':\n"
+        " assert a[a.index('--key')+1]=='room' and '--confirm-candidate-only' in a; lib['zones']=[]; lib['librarySha256']='d'*64; print(json.dumps(lib)); sys.exit(0)\n"
+        "assert '--confirm-test-only' in a and '--repository' in a\n"
+        "schema='bbtk-zone-candidate-envelope-v1'; p=dict(schema=schema,status='TEST_ONLY',readyToActivate=False,worldSha256='e'*64,librarySha256=lib['librarySha256'],source=lib['source'],runtime=dict(schema='bbtk-no-landing-runtime-v1',activation='REVIEWED_CANDIDATE',zones=[{k:r[k] for k in ('key','rect','floors')} for r in lib['zones']]),excludedArenaKeys=[],pending=['TEST_BUILD_ADMISSION'])\n"
+        "raw=json.dumps(p); print(json.dumps(dict(schema=schema,payloadJson=raw,payloadSha256=hashlib.sha256(raw.encode()).hexdigest())))\n";
+    const auto libSha=QString(64,'c');
+    if(!write(zoneLibInput,zoneLibJson)||!write(zoneLibScript,zoneLibFixture)||!write(zoneExportScript,zoneLibFixture))return 1;
+    if(!check(service.startZoneLibraryJob(zc,"inspect",zoneLibInput,"","",false)&&waitForJob(service)
+        &&service.zoneArtifactIsLibrary()&&service.zoneArtifactSha()==libSha&&service.zoneLibraryRows().size()==1,qPrintable(service.status())))return 1;
+    if(!check(!service.startZoneLibraryJob(zc,"remove",zoneLibInput,libSha,"room",false)
+        &&!service.startZoneLibraryJob(zc,"remove",zoneLibInput,QString(64,'0'),"room",true),"Unconfirmed/stale zone removal accepted"))return 1;
+    if(!check(service.startZoneLibraryJob(zc,"remove",zoneLibInput,libSha,"room",true)&&waitForJob(service)
+        &&service.zoneArtifactIsLibrary()&&service.zoneLibraryRows().isEmpty(),qPrintable(service.status())))return 1;
+    const auto newLibrary=service.saveZoneArtifact(pzScratch.path());
+    if(!check(!newLibrary.isEmpty()&&read(zoneLibInput)==zoneLibJson&&service.saveZoneArtifact(pzScratch.path()).isEmpty()
+        &&service.saveZoneArtifact(repo).isEmpty(),"Zone library immutable save guard failed"))return 1;
+    if(!check(service.startZoneLibraryJob(zc,"export",zoneLibInput,libSha,"",true)&&waitForJob(service)
+        &&service.hasZoneArtifact()&&!service.zoneArtifactIsLibrary()&&service.zoneArtifactSha().size()==64,qPrintable(service.status())))return 1;
+    const auto newPackage=service.saveZoneArtifact(pzScratch.path());
+    if(!check(!newPackage.isEmpty()&&read(newPackage).contains("bbtk-zone-candidate-envelope-v1"),"Zone package save failed"))return 1;
+    auto wrongLibraryFixture=zoneLibFixture;wrongLibraryFixture.replace("lib['zones']=[]","lib['zones']=lib['zones']");
+    if(!write(zoneLibScript,wrongLibraryFixture)||!check(service.startZoneLibraryJob(zc,"remove",zoneLibInput,libSha,"room",true)
+        &&waitForJob(service)&&!service.hasZoneArtifact(),"Mismatched library mutation accepted"))return 1;
     service.clearReport();
-    return check(!service.canStageZone() && !service.canRestoreZone() && service.zoneCandidateMap().isEmpty()
+    return check(!service.hasZoneArtifact() && !service.canStageZone() && !service.canRestoreZone() && service.zoneCandidateMap().isEmpty()
                  && service.zoneRestoredMap().isEmpty() && read(pzCandidate)=="target marker pz-only"
                  && !service.hasZoneReport() && service.zoneRuns(5).isEmpty() && !service.hasBuilderCandidate() && service.builderCandidateSha().isEmpty()
                  && !service.hasBuilderChoices() && !service.hasBuilderReview()

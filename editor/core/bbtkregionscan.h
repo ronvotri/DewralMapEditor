@@ -26,6 +26,10 @@ class BbtkRegionScan : public QObject {
     Q_PROPERTY(bool hasQuestReport READ hasQuestReport NOTIFY changed)
     Q_PROPERTY(bool hasZoneReport READ hasZoneReport NOTIFY changed)
     Q_PROPERTY(QVariantMap zoneCounts READ zoneCounts NOTIFY changed)
+    Q_PROPERTY(bool hasZoneArtifact READ hasZoneArtifact NOTIFY changed)
+    Q_PROPERTY(bool zoneArtifactIsLibrary READ zoneArtifactIsLibrary NOTIFY changed)
+    Q_PROPERTY(QString zoneArtifactSha READ zoneArtifactSha NOTIFY changed)
+    Q_PROPERTY(QVariantList zoneLibraryRows READ zoneLibraryRows NOTIFY changed)
     Q_PROPERTY(bool canStageZone READ canStageZone NOTIFY changed)
     Q_PROPERTY(bool canRestoreZone READ canRestoreZone NOTIFY changed)
     Q_PROPERTY(QString zoneCandidateMap READ zoneCandidateMap NOTIFY changed)
@@ -62,6 +66,10 @@ public:
     bool hasQuestReport() const { return hasReport() && m_mode == Mode::QuestReference; }
     bool hasZoneReport() const { return !busy() && hasReport() && m_mode == Mode::ZoneReview && !m_zoneReport.isEmpty(); }
     QVariantMap zoneCounts() const { return hasZoneReport() ? m_zoneReport.value("counts").toObject().toVariantMap() : QVariantMap{}; }
+    bool hasZoneArtifact() const { return !busy() && !m_zoneArtifact.isEmpty(); }
+    bool zoneArtifactIsLibrary() const { return hasZoneArtifact() && m_mode==Mode::ZoneLibrary; }
+    QString zoneArtifactSha() const { return hasZoneArtifact()?m_zoneArtifactSha:QString{}; }
+    QVariantList zoneLibraryRows() const { return zoneArtifactIsLibrary()?m_zoneArtifactRows.toVariantList():QVariantList{}; }
     bool canStageZone() const;
     bool canRestoreZone() const { return !busy() && !m_zoneReceipt.isEmpty() && !m_zoneCandidateMap.isEmpty(); }
     QString zoneCandidateMap() const { return m_zoneCandidateMap; }
@@ -97,6 +105,9 @@ public:
     Q_INVOKABLE bool copyZoneReview(const QVariantMap &configuration) const;
     Q_INVOKABLE bool stageZone(const QVariantMap &configuration, const QString &scratchRoot, bool confirmed);
     Q_INVOKABLE bool restoreZone(bool confirmed);
+    Q_INVOKABLE bool startZoneLibraryJob(const QVariantMap &configuration, const QString &action,
+        const QString &library, const QString &expectedSha, const QString &removeKey, bool confirmed);
+    Q_INVOKABLE QString saveZoneArtifact(const QString &folder) const;
     Q_INVOKABLE bool startBuilderChoices(const QVariantMap &configuration);
     Q_INVOKABLE bool startBuilderReview(const QVariantMap &configuration, const QString &draftJson);
     Q_INVOKABLE bool currentBuilderDraft(const QString &draftJson) const;
@@ -121,11 +132,12 @@ public:
 signals:
     void changed();
 private:
-    enum class Mode { Scan, Preview, Package, Plan, AssetPlan, AssetStage, GeometryStage, GeometryRestore, QuestReference, BuilderChoices, BuilderReview, BuilderExport, ZoneReview, ZoneStage, ZoneRestore };
+    enum class Mode { Scan, Preview, Package, Plan, AssetPlan, AssetStage, GeometryStage, GeometryRestore, QuestReference, BuilderChoices, BuilderReview, BuilderExport, ZoneReview, ZoneStage, ZoneRestore, ZoneLibrary, ZoneExport };
     void resetZone();
     bool acceptZoneReview(const QJsonObject &obj);
     bool acceptZoneStage(const QJsonObject &obj);
     bool acceptZoneRestore(const QJsonObject &obj);
+    bool acceptZoneArtifact(const QJsonObject &obj);
     void resetBuilder();
     bool startBuilderJob(const QVariantMap &configuration, const QString &draftJson, bool review);
     bool acceptBuilderChoices(const QJsonObject &obj);
@@ -162,6 +174,11 @@ private:
     QStringList m_zoneInputs;
     QJsonObject m_zoneReceipt;
     QString m_zoneScratch,m_zoneDirectory,m_zoneCandidateMap,m_zoneRestoredMap;
+    QByteArray m_zoneArtifact;
+    QString m_zoneArtifactSha,m_zoneArtifactAction;
+    QStringList m_zoneArtifactInputs;
+    QJsonObject m_zoneArtifactPrevious,m_zoneArtifactSource;
+    QJsonArray m_zoneArtifactExpectedRows,m_zoneArtifactRows;
     QJsonObject m_builderChoices, m_builderSubmitted, m_builderReviewed;
     QStringList m_builderInputs;
     QString m_builderDetail;

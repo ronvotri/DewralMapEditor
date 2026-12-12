@@ -289,7 +289,7 @@ DmeDialog {
     }
     DmeDialog {
         id: zoneDialog
-        title: "Zone Editor — saved target / disposable PZ"
+        title: "Zone Editor — Protection / Arena / No Landing"
         movable: false
         width: Math.min(850,Math.max(1,dialog.viewportWidth-24))
         height: Math.min(800,Math.max(1,dialog.viewportHeight-24))
@@ -305,6 +305,10 @@ DmeDialog {
             key:kind?zoneKey.text.trim():""})
         readonly property bool current: dialog.service.hasZoneReport && !dialog.service.busy
             && dialog.service.currentZoneReport(configuration)
+        property string librarySha: ""
+        property bool inspectingLibrary: false
+        readonly property bool canAddOverlay: current && (kind==="arena"||kind==="no-landing")
+            && Number(totals.decisions?.BLOCKED||0)===0 && Number(totals.decisions?.OVERLAY_CANDIDATE||0)>0
         readonly property bool canApply: current && dialog.service.canStageZone
         onCanApplyChanged: { if(zoneApplyConfirm)zoneApplyConfirm.checked=false; }
         onConfigurationChanged: { if(zoneApplyConfirm)zoneApplyConfirm.checked=false; }
@@ -330,7 +334,27 @@ DmeDialog {
             if(r.state==="PLAIN")return "#606974";
             return "#b7435b";
         }
-        onClosed: { if(dialog.service.busy)dialog.service.cancel();zoneApplyConfirm.checked=false;zoneRestoreConfirm.checked=false; }
+        onClosed: { if(dialog.service.busy)dialog.service.cancel();zoneApplyConfirm.checked=false;zoneRestoreConfirm.checked=false;zoneLibraryConfirm.checked=false;inspectingLibrary=false; }
+        Connections {
+            target: dialog.service
+            function onChanged() {
+                if(!dialog.service.busy&&zoneDialog.inspectingLibrary){
+                    zoneDialog.inspectingLibrary=false
+                    zoneDialog.librarySha=dialog.service.zoneArtifactIsLibrary?dialog.service.zoneArtifactSha:""
+                }
+            }
+        }
+        FileDialog {
+            id: zoneLibraryPicker
+            title: "Choose saved Zone Library"
+            nameFilters: ["Zone library (*.json)"]
+            onAccepted: zoneLibraryFile.text=selectedFile.toString()
+        }
+        FolderDialog {
+            id: zoneLibraryScratchPicker
+            title: "Choose a separate existing Zone Library scratch directory"
+            onAccepted: zoneLibraryScratch.text=selectedFolder.toString()
+        }
         FolderDialog {
             id: zoneScratchPicker
             title: "Choose a separate existing map scratch directory"
@@ -345,7 +369,7 @@ DmeDialog {
                 spacing: 8
                 Text {
                     width: parent.width; wrapMode: Text.WordWrap; color: FluentColors.c("text"); textFormat: Text.PlainText
-                    text: "Saved target: "+targetMap.text+"\nSelect and review a rectangle. Protection Zone alone can be applied to a separate scratch copy. Arena and No Landing remain drafts. Unsaved edits are not included."
+                    text: "Saved target: "+targetMap.text+"\nReview a rectangle. Protection edits create a scratch map copy. Arena / No Landing use a separate candidate library. Unsaved map edits are not included."
                 }
                 DmeButton {
                     text: "Browse saved target map / drag rectangle"
@@ -490,7 +514,7 @@ DmeDialog {
                 Text { text: "Apply Protection Zone / Restore";color: FluentColors.c("text");font.bold: true }
                 Text {
                     width: parent.width;wrapMode: Text.WordWrap;color: FluentColors.c("text")
-                    text: "Requires an exact, unblocked PZ review with actual changes. Creates backup and candidate in a separate scratch folder. No overwrite or automatic activation. Arena / No Landing are not writable yet."
+                    text: "Requires an exact, unblocked PZ review with actual changes. Creates backup and candidate in a separate scratch folder. No overwrite or automatic activation. Arena / No Landing use the separate library below."
                 }
                 Row {
                     width: parent.width;spacing: 6
@@ -543,6 +567,111 @@ DmeDialog {
                 Text {
                     width: parent.width;wrapMode: Text.WordWrap;color: FluentColors.c("text")
                     text: "Restore refers to the last verified PZ transaction in this session, not the current form. Starting another analysis clears the session reference, not files. Check scratch output after cancellation."
+                }
+                Rectangle { width: parent.width;height: 1;color: "#50565e" }
+                Text { text: "Zone Library — reviewed candidates";color: FluentColors.c("text");font.bold: true }
+                Text {
+                    width: parent.width;wrapMode: Text.WordWrap;color: FluentColors.c("text")
+                    text: "Load and inspect a prior JSON library, or leave blank to start a new one. Each add/remove returns a new file. Arena remains a reference; only No Landing can be exported for an isolated game test."
+                }
+                Row {
+                    width: parent.width;spacing: 6
+                    DmeTextField {
+                        id: zoneLibraryFile;width: Math.max(1,parent.width-152);enabled: !dialog.service.busy
+                        placeholderText: "Existing Zone Library JSON (optional for new)"
+                        onTextChanged: {zoneDialog.librarySha="";zoneLibraryConfirm.checked=false}
+                    }
+                    DmeButton { text: "Browse";width: 70;enabled: !dialog.service.busy;onClicked: zoneLibraryPicker.open() }
+                    DmeButton { text: "New";width: 70;enabled: !dialog.service.busy;onClicked: {zoneLibraryFile.text="";zoneDialog.librarySha=""} }
+                }
+                Text {
+                    width: parent.width;wrapMode: Text.WrapAnywhere;color: FluentColors.c("text");textFormat: Text.PlainText
+                    text: zoneDialog.librarySha?"Inspected library SHA: "+zoneDialog.librarySha:"No prior library verified for these inputs."
+                }
+                DmeButton {
+                    text: "Inspect saved library";enabled: !dialog.service.busy&&zoneLibraryFile.text.trim().length>0
+                    onClicked: {
+                        zoneDialog.inspectingLibrary=true;zoneDialog.librarySha="";
+                        if(!dialog.service.startZoneLibraryJob(zoneDialog.configuration,"inspect",zoneLibraryFile.text,"","",false)){
+                            zoneDialog.inspectingLibrary=false;zoneDialog.notice="Choose a valid saved library and map."
+                        }
+                    }
+                }
+                DmeCheckBox {
+                    id: zoneLibraryConfirm;text: "Prepare a new candidate only (no activation)."
+                    enabled: !dialog.service.busy;onClicked: checked=!checked
+                }
+                Flow {
+                    width: parent.width;spacing: 6
+                    DmeButton {
+                        text: "Add reviewed zone"
+                        enabled: zoneDialog.canAddOverlay&&!dialog.service.busy&&zoneLibraryConfirm.checked
+                            &&(!zoneLibraryFile.text.trim().length||zoneDialog.librarySha.length===64)
+                        onClicked: {
+                            zoneLibraryConfirm.checked=false;
+                            if(!dialog.service.startZoneLibraryJob(zoneDialog.configuration,"add",zoneLibraryFile.text,zoneDialog.librarySha,"",true))
+                                zoneDialog.notice="Review the overlay again; check the selected library and key."
+                        }
+                    }
+                    DmeTextField { id: zoneRemoveKey;width: 160;placeholderText: "Key to remove";enabled: !dialog.service.busy }
+                    DmeButton {
+                        text: "Remove key"
+                        enabled: !dialog.service.busy&&zoneLibraryConfirm.checked&&zoneDialog.librarySha.length===64
+                            &&/^[a-z0-9][a-z0-9-]{0,47}$/.test(zoneRemoveKey.text.trim())
+                        onClicked: {
+                            zoneLibraryConfirm.checked=false;
+                            if(!dialog.service.startZoneLibraryJob(zoneDialog.configuration,"remove",zoneLibraryFile.text,zoneDialog.librarySha,zoneRemoveKey.text.trim(),true))
+                                zoneDialog.notice="Removal refused; inspect the library and choose its exact key."
+                        }
+                    }
+                    DmeButton {
+                        text: "Export No Landing test"
+                        enabled: !dialog.service.busy&&zoneLibraryConfirm.checked&&zoneDialog.librarySha.length===64
+                        onClicked: {
+                            zoneLibraryConfirm.checked=false;
+                            if(!dialog.service.startZoneLibraryJob(zoneDialog.configuration,"export",zoneLibraryFile.text,zoneDialog.librarySha,"",true))
+                                zoneDialog.notice="Export refused; inspect the library again and verify the matching world export."
+                        }
+                    }
+                }
+                Text {
+                    visible: dialog.service.hasZoneArtifact;width: parent.width;wrapMode: Text.WrapAnywhere;color: FluentColors.c("text");textFormat: Text.PlainText
+                    text: dialog.service.summary
+                }
+                Text {
+                    visible: dialog.service.zoneArtifactIsLibrary;width: parent.width;wrapMode: Text.WordWrap;color: FluentColors.c("text")
+                    text: dialog.service.zoneLibraryRows.length+" zone(s) · showing up to 100"
+                }
+                Repeater {
+                    model: dialog.service.zoneLibraryRows.slice(0,100)
+                    delegate: Row {
+                        required property var modelData
+                        width: parent.width;spacing: 6
+                        Text {
+                            width: Math.max(1,parent.width-76);wrapMode: Text.WrapAnywhere;color: FluentColors.c("text");textFormat: Text.PlainText
+                            text: modelData.key+" · "+modelData.kind+" · ["+modelData.rect.join(", ")+"] · Z "+modelData.floors.join(", ")
+                        }
+                        DmeButton {
+                            text: "Select";width: 70;enabled: !dialog.service.busy
+                            onClicked: {zoneRemoveKey.text=modelData.key.substring("bbtk.zone.".length)}
+                        }
+                    }
+                }
+                Row {
+                    width: parent.width;spacing: 6
+                    DmeTextField { id: zoneLibraryScratch;width: Math.max(1,parent.width-76);placeholderText: "Separate existing Zone scratch directory";enabled: !dialog.service.busy }
+                    DmeButton { text: "Browse";width: 70;enabled: !dialog.service.busy;onClicked: zoneLibraryScratchPicker.open() }
+                }
+                DmeButton {
+                    text: dialog.service.zoneArtifactIsLibrary?"Save new library JSON":"Save test candidate JSON"
+                    enabled: dialog.service.hasZoneArtifact&&zoneLibraryScratch.text.trim().length>0
+                    onClicked: {
+                        const isLibrary=dialog.service.zoneArtifactIsLibrary,sha=dialog.service.zoneArtifactSha;
+                        const file=dialog.service.saveZoneArtifact(zoneLibraryScratch.text);
+                        if(!file){zoneDialog.notice="Not saved: choose a separate scratch folder; existing files are never overwritten.";return}
+                        if(isLibrary){zoneLibraryFile.text=file;zoneDialog.librarySha=sha}
+                        zoneDialog.notice="Saved (NOT activated): "+file;
+                    }
                 }
                 DmeButton { text: "Close Zone Editor";onClicked: zoneDialog.close() }
             }
@@ -923,7 +1052,7 @@ DmeDialog {
                 onClicked: dialog.openQuestBuilder("")
             }
             DmeButton {
-                text: "Open Zone Editor — read-only"
+                text: "Open Zone Editor"
                 enabled: !dialog.service.busy && targetMap.text.trim().length>0
                 onClicked: {
                     zoneDialog.rect=[destX.value,destY.value,Math.min(65535,destX.value+15),Math.min(65535,destY.value+15)];
