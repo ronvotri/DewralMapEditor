@@ -394,8 +394,59 @@ int main(int argc,char **argv)
     wrongZone=zoneFixture;wrongZone.replace("decision='BLOCKED',blocker='ARENA_CONFLICTS_WITH_NATIVE_PZ'","decision='OVERLAY_CANDIDATE',blocker=None");
     if(!write(zoneScript,wrongZone)||!check(service.startZoneReview(zc)&&waitForJob(service)&&!service.hasZoneReport(),"Arena erased native PZ conflict"))return 1;
     if(!write(zoneScript,zoneFixture)||!check(service.startZoneReview(zc)&&waitForJob(service)&&service.hasZoneReport(),"Zone recovery failed"))return 1;
+    if(!check(!service.canStageZone()&&!service.stageZone(zc,geometryScratch,true),
+        "Arena draft permitted native PZ write"))return 1;
+    // Independent scratch (outside the target/checkout directory). Real
+    // Python backend exercises the binary patch; this fixture verifies the
+    // Qt process args, receipt identity, source/candidate hashes and restore.
+    QTemporaryDir pzScratch;
+    if(!pzScratch.isValid())return 1;
+    const QByteArray pzFixture=
+        "import sys,json,pathlib,hashlib,uuid\n"
+        "a=sys.argv[1:]; h=lambda b:hashlib.sha256(b).hexdigest()\n"
+        "dump=lambda p,v:p.write_text(json.dumps(v),encoding='utf-8')\n"
+        "if a[0]=='--restore-protection':\n"
+        " tx=pathlib.Path(a[1]); assert a[2]=='--scratch-root' and pathlib.Path(a[3])==tx.parent and a[4:]==['--confirm-protection-only']\n"
+        " m=json.loads((tx/'transaction.json').read_text(encoding='utf-8')); root=tx.parent/('restored-'+uuid.uuid4().hex); d=root/'restored'; d.mkdir(parents=True)\n"
+        " name=m['mapName']; (d/name).write_bytes((tx/'backup'/name).read_bytes())\n"
+        " r=dict(schema=m['schema'],status='RESTORED_COPY',readyToActivate=False,transactionId=tx.name,sourceManifestSha256=m['manifestSha256'],restoredFiles=m['backupFiles'],sha256='9'*64); dump(root/'rollback.json',r); print(json.dumps(dict(r,directory=str(root)))); sys.exit(0)\n"
+        "stage=a[0]=='--stage-protection'; mp=pathlib.Path(a[a.index('--map')+1]); name=mp.name; old=mp.read_bytes()\n"
+        "assert name=='destination & map.otbm'\n"
+        "if stage: assert a[1]=='--map' and a[3:13]==['--rect','100','200','101','200','--floors','5','7','--operation','add']\n"
+        "else: assert a[2:]==['--rect','100','200','101','200','--floors','5','7','--review','protection','--operation','add','--key','room']\n"
+        "source=dict(map=dict(name=name,sha256=h(old)),sidecars={}); sel=dict(rect=[100,200,101,200],floors=[5,7]); draft=dict(schema='bbtk-zone-draft-v1',activation='NONE',key='bbtk.zone.room',kind='protection',operation='add',policy='LEGACY_PZ_BIT_ONLY')\n"
+        "runs=[dict(z=z,y=200,x1=100,x2=101,state='PLAIN',flags=0,nativePzBit=False,decision='SET_PZ_BIT',blocker=None) for z in [5,7]]\n"
+        "r=dict(schema=1,phase='zone-draft-review',readyToActivate=False,map=source,legacyHeader=dict(version=2,width=1024,height=1024,major=2,minor=22),selection=sel,draft=draft,counts=dict(cells=4,presentTiles=4,states=dict(PLAIN=4),decisions=dict(SET_PZ_BIT=4)),floorCounts=[dict(z=z,counts=dict(PLAIN=2)) for z in [5,7]],runs=runs,blockingTiles={},blockerEvidence=dict(count=0,samples=[],truncated=False),pending=['ZONE_WRITER_NOT_IMPLEMENTED'],limits=[],reviewSha256='b'*64)\n"
+        "if not stage: print(json.dumps(r)); sys.exit(0)\n"
+        "assert a[13:16]==['--key','room','--scratch-root'] and a[17:]==['--expected-review-sha','b'*64,'--confirm-protection-only']\n"
+        "root=pathlib.Path(a[16])/('region-'+uuid.uuid4().hex); b=root/'backup'; c=root/'candidate'; b.mkdir(parents=True); c.mkdir(parents=True); new=old+b' pz-only'; (b/name).write_bytes(old); (c/name).write_bytes(new)\n"
+        "m=dict(schema='bbtk-disposable-geometry-v1',transactionKind='PROTECTION_ZONE',status='DISPOSABLE_CANDIDATE',readyToActivate=False,transactionId=root.name,mapName=name,zoneReviewSha256=r['reviewSha256'],candidateReviewSha256='7'*64,selection=sel,zoneDraft=draft,changedTiles=4,unchangedTiles=0,target=source,backupFiles={name:h(old)},candidateFiles={name:h(new)},manifestSha256='8'*64,limits=[])\n"
+        "dump(root/'transaction.json',m); print(json.dumps(dict(m,directory=str(root))))\n";
+    auto pc=zc;pc["kind"]="protection";
+    if(!write(zoneScript,pzFixture)||!check(service.startZoneReview(pc)&&waitForJob(service)&&service.canStageZone(),qPrintable(service.status())))return 1;
+    auto editedPz=pc;editedPz["key"]="changed";
+    if(!check(!service.stageZone(pc,pzScratch.path(),false)&&!service.stageZone(editedPz,pzScratch.path(),true)
+        &&service.canStageZone(),"Unconfirmed/stale PZ stage accepted"))return 1;
+    if(!check(!service.stageZone(pc,temp.path(),true)&&!service.canRestoreZone(),"Unsafe scratch accepted"))return 1;
+    if(!check(service.startZoneReview(pc)&&waitForJob(service)&&service.canStageZone(),"PZ review recovery failed"))return 1;
+    auto invalidPz=pzFixture;invalidPz.replace("changedTiles=4,unchangedTiles=0","changedTiles=3,unchangedTiles=1");
+    if(!write(zoneScript,invalidPz)||!check(service.stageZone(pc,pzScratch.path(),true)&&waitForJob(service)
+        &&!service.canRestoreZone()&&service.zoneCandidateMap().isEmpty(),"Mismatched PZ count accepted"))return 1;
+    if(!write(zoneScript,pzFixture)||!check(service.startZoneReview(pc)&&waitForJob(service)&&service.canStageZone(),"PZ receipt recovery failed"))return 1;
+    if(!check(service.stageZone(pc,pzScratch.path(),true)&&waitForJob(service)&&service.canRestoreZone()
+        &&!service.canRestoreGeometry()&&read(service.zoneCandidateMap())=="target marker pz-only",qPrintable(service.status())))return 1;
+    const auto pzCandidate=service.zoneCandidateMap();
+    if(!check(!service.restoreZone(false),"Unconfirmed PZ restore accepted"))return 1;
+    auto invalidUndo=pzFixture;invalidUndo.replace("sourceManifestSha256=m['manifestSha256']","sourceManifestSha256='0'*64");
+    if(!write(zoneScript,invalidUndo)||!check(service.restoreZone(true)&&waitForJob(service)
+        &&service.zoneRestoredMap().isEmpty()&&service.canRestoreZone(),"Invalid PZ rollback accepted or retry lost"))return 1;
+    if(!write(zoneScript,pzFixture)||!check(service.restoreZone(true)&&waitForJob(service)
+        &&read(service.zoneRestoredMap())=="target marker"&&read(pzCandidate)=="target marker pz-only",
+        qPrintable(service.status())))return 1;
     service.clearReport();
-    return check(!service.hasZoneReport() && service.zoneRuns(5).isEmpty() && !service.hasBuilderCandidate() && service.builderCandidateSha().isEmpty()
+    return check(!service.canStageZone() && !service.canRestoreZone() && service.zoneCandidateMap().isEmpty()
+                 && service.zoneRestoredMap().isEmpty() && read(pzCandidate)=="target marker pz-only"
+                 && !service.hasZoneReport() && service.zoneRuns(5).isEmpty() && !service.hasBuilderCandidate() && service.builderCandidateSha().isEmpty()
                  && !service.hasBuilderChoices() && !service.hasBuilderReview()
                  && !service.hasPackage() && !service.hasReport() && !service.hasPlan() && !service.canRestoreGeometry()
                  && service.candidateMap().isEmpty() && service.restoredMap().isEmpty()

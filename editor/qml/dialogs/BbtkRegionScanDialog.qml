@@ -289,7 +289,7 @@ DmeDialog {
     }
     DmeDialog {
         id: zoneDialog
-        title: "Zone Editor — saved target, draft only"
+        title: "Zone Editor — saved target / disposable PZ"
         movable: false
         width: Math.min(850,Math.max(1,dialog.viewportWidth-24))
         height: Math.min(800,Math.max(1,dialog.viewportHeight-24))
@@ -305,6 +305,9 @@ DmeDialog {
             key:kind?zoneKey.text.trim():""})
         readonly property bool current: dialog.service.hasZoneReport && !dialog.service.busy
             && dialog.service.currentZoneReport(configuration)
+        readonly property bool canApply: current && dialog.service.canStageZone
+        onCanApplyChanged: { if(zoneApplyConfirm)zoneApplyConfirm.checked=false; }
+        onConfigurationChanged: { if(zoneApplyConfirm)zoneApplyConfirm.checked=false; }
         readonly property var rows: current ? dialog.service.zoneRuns(viewFloor) : []
         readonly property var totals: current ? dialog.service.zoneCounts : ({})
         readonly property real cellCount: Math.max(0,rect[2]-rect[0]+1)*Math.max(0,rect[3]-rect[1]+1)*floors.length
@@ -327,7 +330,12 @@ DmeDialog {
             if(r.state==="PLAIN")return "#606974";
             return "#b7435b";
         }
-        onClosed: { if(dialog.service.busy)dialog.service.cancel(); }
+        onClosed: { if(dialog.service.busy)dialog.service.cancel();zoneApplyConfirm.checked=false;zoneRestoreConfirm.checked=false; }
+        FolderDialog {
+            id: zoneScratchPicker
+            title: "Choose a separate existing map scratch directory"
+            onAccepted: zoneScratch.text=selectedFolder.toString()
+        }
         contentItem: ScrollView {
             id: zoneScroll
             clip: true
@@ -337,7 +345,7 @@ DmeDialog {
                 spacing: 8
                 Text {
                     width: parent.width; wrapMode: Text.WordWrap; color: FluentColors.c("text"); textFormat: Text.PlainText
-                    text: "Saved target: "+targetMap.text+"\nChoose a rectangle on the actual saved map or enter coordinates. Review only. Opening another analysis replaces the current report; unsaved edits are not included."
+                    text: "Saved target: "+targetMap.text+"\nSelect and review a rectangle. Protection Zone alone can be applied to a separate scratch copy. Arena and No Landing remain drafts. Unsaved edits are not included."
                 }
                 DmeButton {
                     text: "Browse saved target map / drag rectangle"
@@ -410,7 +418,7 @@ DmeDialog {
                 }
                 Text {
                     width: parent.width;wrapMode: Text.WordWrap;color: FluentColors.c("text");textFormat: Text.PlainText
-                    text: dialog.service.status+"\n"+(zoneDialog.current?dialog.service.summary:"Review the current selection after changing inputs.")
+                    text: dialog.service.status+"\n"+(zoneDialog.current||dialog.service.zoneCandidateMap.length?dialog.service.summary:"Review the current selection after changing inputs.")
                 }
                 Flow {
                     visible: zoneDialog.current;width: parent.width;spacing: 6
@@ -478,6 +486,64 @@ DmeDialog {
                         +"\n"+Object.keys(zoneDialog.totals.decisions||{}).map(k=>k+": "+zoneDialog.totals.decisions[k]).join(" · ")
                 }
                 Text { width: parent.width;wrapMode: Text.WordWrap;color: FluentColors.c("text");textFormat: Text.PlainText;text: zoneDialog.notice }
+                Rectangle { width: parent.width;height: 1;color: "#50565e" }
+                Text { text: "Apply Protection Zone / Restore";color: FluentColors.c("text");font.bold: true }
+                Text {
+                    width: parent.width;wrapMode: Text.WordWrap;color: FluentColors.c("text")
+                    text: "Requires an exact, unblocked PZ review with actual changes. Creates backup and candidate in a separate scratch folder. No overwrite or automatic activation. Arena / No Landing are not writable yet."
+                }
+                Row {
+                    width: parent.width;spacing: 6
+                    DmeTextField {
+                        id: zoneScratch;width: parent.width-76;enabled: !dialog.service.busy
+                        placeholderText: "Existing isolated PZ scratch directory"
+                        onTextChanged: zoneApplyConfirm.checked=false
+                    }
+                    DmeButton { text: "Browse";width: 70;enabled: !dialog.service.busy;onClicked: zoneScratchPicker.open() }
+                }
+                DmeCheckBox {
+                    id: zoneApplyConfirm
+                    text: "Apply PZ only to a new backup/candidate pair."
+                    enabled: zoneDialog.canApply
+                    onClicked: checked=!checked
+                }
+                DmeButton {
+                    text: "Apply PZ to scratch copy"
+                    enabled: zoneDialog.canApply&&zoneApplyConfirm.checked&&zoneScratch.text.trim().length>0
+                    onClicked: {
+                        zoneApplyConfirm.checked=false;zoneRestoreConfirm.checked=false;zoneDialog.notice="";
+                        if(!dialog.service.stageZone(zoneDialog.configuration,zoneScratch.text,true))
+                            zoneDialog.notice="Not staged. Review current PZ selection and choose a separate scratch folder.";
+                    }
+                }
+                Text {
+                    visible: dialog.service.zoneCandidateMap.length>0
+                    width: parent.width;wrapMode: Text.WrapAnywhere;color: FluentColors.c("text");textFormat: Text.PlainText
+                    text: "Candidate (NOT activated): "+dialog.service.zoneCandidateMap
+                }
+                DmeCheckBox {
+                    id: zoneRestoreConfirm
+                    text: "Restore last verified PZ backup as a new copy."
+                    enabled: dialog.service.canRestoreZone
+                    onClicked: checked=!checked
+                }
+                DmeButton {
+                    text: "Restore PZ backup (Undo copy)"
+                    enabled: dialog.service.canRestoreZone&&zoneRestoreConfirm.checked
+                    onClicked: {
+                        zoneRestoreConfirm.checked=false;zoneDialog.notice="";
+                        if(!dialog.service.restoreZone(true))zoneDialog.notice="Restore not started. Verify last transaction and scratch root.";
+                    }
+                }
+                Text {
+                    visible: dialog.service.zoneRestoredMap.length>0
+                    width: parent.width;wrapMode: Text.WrapAnywhere;color: FluentColors.c("text");textFormat: Text.PlainText
+                    text: "Restored copy (NOT activated): "+dialog.service.zoneRestoredMap
+                }
+                Text {
+                    width: parent.width;wrapMode: Text.WordWrap;color: FluentColors.c("text")
+                    text: "Restore refers to the last verified PZ transaction in this session, not the current form. Starting another analysis clears the session reference, not files. Check scratch output after cancellation."
+                }
                 DmeButton { text: "Close Zone Editor";onClicked: zoneDialog.close() }
             }
         }

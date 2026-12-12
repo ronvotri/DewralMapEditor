@@ -78,8 +78,10 @@ BbtkRegionScan::~BbtkRegionScan()
 bool BbtkRegionScan::reject(const QString &message)
 {
     m_status = message;
-    resetZone();
-    if (m_mode == Mode::AssetStage || m_mode == Mode::GeometryStage || m_mode == Mode::GeometryRestore)
+    if (m_mode!=Mode::ZoneRestore) resetZone();
+    else m_zoneRestoredMap.clear();
+    if (m_mode == Mode::AssetStage || m_mode == Mode::GeometryStage || m_mode == Mode::GeometryRestore
+        || m_mode == Mode::ZoneStage || m_mode == Mode::ZoneRestore)
         m_status += QStringLiteral(" Check the selected scratch directory for any completed candidate or interrupted staging folder. Never activate an unverified result.");
     resetAssetResult();
     m_builderSubmitted=QJsonObject{};
@@ -158,7 +160,8 @@ void BbtkRegionScan::clearPlan()
 {
     if (busy() || (m_mode != Mode::Plan && m_mode != Mode::AssetPlan && m_mode != Mode::AssetStage
         && m_mode != Mode::GeometryStage && m_mode != Mode::GeometryRestore
-        && m_mode != Mode::QuestReference && m_mode != Mode::BuilderChoices && m_mode != Mode::BuilderReview && m_mode != Mode::BuilderExport && m_mode != Mode::ZoneReview)) return;
+        && m_mode != Mode::QuestReference && m_mode != Mode::BuilderChoices && m_mode != Mode::BuilderReview && m_mode != Mode::BuilderExport && m_mode != Mode::ZoneReview
+        && m_mode != Mode::ZoneStage && m_mode != Mode::ZoneRestore)) return;
     resetZone();
     resetAssetResult();
     resetGeometryResult();
@@ -209,6 +212,8 @@ void BbtkRegionScan::resetZone()
     m_zoneReport=QJsonObject{};
     m_zoneRequest=QJsonObject{};
     m_zoneKind.clear();m_zoneOperation.clear();m_zoneKey.clear();
+    m_zoneInputs.clear();m_zoneReceipt=QJsonObject{};
+    m_zoneScratch.clear();m_zoneDirectory.clear();m_zoneCandidateMap.clear();m_zoneRestoredMap.clear();
 }
 bool BbtkRegionScan::startZoneReview(const QVariantMap &c)
 {
@@ -256,11 +261,70 @@ bool BbtkRegionScan::startZoneReview(const QVariantMap &c)
     }
     m_targetName=QFileInfo(map).fileName();
     m_zoneRequest=QJsonObject::fromVariantMap(c);
-    return launch(repo,localPath(c.value("python")),args,QStringLiteral("Reading saved-map zone evidence (no writes)…"));
+    m_zoneInputs={repo,script,localPath(c.value("python")),map};
+    return launch(repo,m_zoneInputs[2],args,QStringLiteral("Reading saved-map zone evidence (no writes)…"));
 }
 bool BbtkRegionScan::currentZoneReport(const QVariantMap &c) const
 {
     return hasZoneReport() && QJsonObject::fromVariantMap(c)==m_zoneRequest;
+}
+bool BbtkRegionScan::canStageZone() const
+{
+    if(!hasZoneReport()||m_zoneKind!="protection"||!m_zoneReport.value("blockingTiles").toObject().isEmpty())return false;
+    const auto counts=m_zoneReport.value("counts").toObject().value("decisions").toObject();
+    return counts.value(m_zoneOperation=="add"?"SET_PZ_BIT":"CLEAR_PZ_BIT").toInt()>0;
+}
+bool BbtkRegionScan::stageZone(const QVariantMap &c,const QString &scratchText,bool confirmed)
+{
+    if(!confirmed||!canStageZone()||!currentZoneReport(c)||m_zoneInputs.size()!=4)return false;
+    const auto repoText=localPath(c.value("repository"));
+    const auto repo=QDir::isAbsolutePath(repoText)?QDir(repoText).canonicalPath():QString{};
+    const auto script=repo.isEmpty()?QString{}:inputFile(QDir(repo).filePath("tools/zone-editor.py"),"py");
+    const auto map=inputFile(c.value("targetMap"),"otbm");
+    const QStringList inputs{repo,script,localPath(c.value("python")),map};
+    const auto rootText=localPath(scratchText);
+    const auto scratch=QDir::isAbsolutePath(rootText)?QDir(rootText).canonicalPath():QString{};
+    if(inputs!=m_zoneInputs || repo.isEmpty() || script.isEmpty() || map.isEmpty())return reject(QStringLiteral("Zone inputs changed; review again."));
+    const auto fold=[](QString p){
+#ifdef Q_OS_WIN
+        return QDir::cleanPath(QDir::fromNativeSeparators(p)).toCaseFolded();
+#else
+        return QDir::cleanPath(p);
+#endif
+    };
+    const auto overlap=[&](const QString &other){
+        const auto a=fold(scratch),b=fold(other);
+        const auto below=[](const QString &x,const QString &y){return x==y||x.startsWith(y.endsWith('/')?y:y+'/');};
+        return below(a,b)||below(b,a);
+    };
+    const QStringList protectedNames{"working-world","original source","original-source","baseline","baselines","local-test-game","builds","editor","production"};
+    if(scratch.isEmpty()||!QFileInfo(scratch).isDir()||overlap(repo)||overlap(QFileInfo(map).absolutePath()))
+        return reject(QStringLiteral("Choose an existing scratch directory separate from checkout and saved map."));
+    for(const auto &part:QDir::fromNativeSeparators(scratch).split('/'))
+        if(protectedNames.contains(part.toCaseFolded()))return reject(QStringLiteral("Protected directory is not a zone scratch root."));
+    const auto sha=m_zoneReport.value("reviewSha256").toString();
+    static const QRegularExpression hash(QStringLiteral("^[0-9a-f]{64}$"));
+    if(!hash.match(sha).hasMatch())return reject(QStringLiteral("Missing approved zone review hash."));
+    m_mode=Mode::ZoneStage;m_zoneScratch=scratch;m_zoneReceipt=QJsonObject{};
+    m_zoneCandidateMap.clear();m_zoneDirectory.clear();m_zoneRestoredMap.clear();
+    QStringList args{"-B",script,"--stage-protection","--map",map,"--rect"};
+    for(const auto &v:m_zoneReport.value("selection").toObject().value("rect").toArray())args<<QString::number(v.toInt());
+    args<<"--floors";
+    for(const auto &v:m_zoneReport.value("selection").toObject().value("floors").toArray())args<<QString::number(v.toInt());
+    args<<"--operation"<<m_zoneOperation<<"--key"<<m_zoneKey<<"--scratch-root"<<scratch
+        <<"--expected-review-sha"<<sha<<"--confirm-protection-only";
+    return launch(repo,inputs[2],args,QStringLiteral("Staging native PZ-only backup and map candidate…"));
+}
+bool BbtkRegionScan::restoreZone(bool confirmed)
+{
+    if(!confirmed||!canRestoreZone()||m_zoneInputs.size()!=4)return false;
+    const auto repo=m_zoneInputs[0],script=m_zoneInputs[1];
+    if(inputFile(script,"py")!=script||QDir(repo).canonicalPath()!=repo
+       ||QDir(m_zoneScratch).canonicalPath()!=m_zoneScratch
+       ||QFileInfo(m_zoneDirectory).canonicalFilePath()!=m_zoneDirectory)return false;
+    m_mode=Mode::ZoneRestore;m_zoneRestoredMap.clear();
+    return launch(repo,m_zoneInputs[2],{"-B",script,"--restore-protection",m_zoneDirectory,
+        "--scratch-root",m_zoneScratch,"--confirm-protection-only"},QStringLiteral("Restoring a separate verified PZ backup…"));
 }
 QVariantList BbtkRegionScan::zoneRuns(int floor) const
 {
@@ -633,6 +697,12 @@ void BbtkRegionScan::finish(int code, QProcess::ExitStatus exit)
         const bool valid=error.error == QJsonParseError::NoError && doc.isObject()
             && (m_mode == Mode::AssetPlan ? acceptAssetPlan(obj) : acceptAssetStage(obj));
         if (!valid) reject(QStringLiteral("Invalid or mismatched asset sync result; no activation authorized."));
+        return;
+    }
+    if (m_mode == Mode::ZoneStage || m_mode == Mode::ZoneRestore) {
+        const bool valid=error.error==QJsonParseError::NoError && doc.isObject()
+            && (m_mode==Mode::ZoneStage?acceptZoneStage(obj):acceptZoneRestore(obj));
+        if(!valid)reject(QStringLiteral("Invalid or mismatched PZ transaction; no activation authorized."));
         return;
     }
     if (m_mode == Mode::ZoneReview) {
@@ -1577,6 +1647,67 @@ bool expectedBackup(const QJsonObject &target,const QJsonObject &files,const QSt
     expected.sort(); actual.sort();
     return expected==actual;
 }
+}
+bool BbtkRegionScan::acceptZoneStage(const QJsonObject &obj)
+{
+    static const QRegularExpression idPattern(QStringLiteral("^region-[0-9a-f]{32}$"));
+    const auto ready=obj.value("readyToActivate");
+    const auto id=obj.value("transactionId").toString(),name=obj.value("mapName").toString();
+    const auto root=QFileInfo(obj.value("directory").toString()).canonicalFilePath();
+    const auto backup=obj.value("backupFiles").toObject(),candidate=obj.value("candidateFiles").toObject();
+    const auto counts=m_zoneReport.value("counts").toObject(),decisions=counts.value("decisions").toObject();
+    const int changed=decisions.value(m_zoneOperation=="add"?"SET_PZ_BIT":"CLEAR_PZ_BIT").toInt();
+    if(m_zoneInputs.size()!=4||m_zoneReport.isEmpty()||m_zoneKind!="protection"
+       ||obj.value("schema").toString()!="bbtk-disposable-geometry-v1"
+       ||obj.value("transactionKind").toString()!="PROTECTION_ZONE"
+       ||obj.value("status").toString()!="DISPOSABLE_CANDIDATE"||!ready.isBool()||ready.toBool()
+       ||!idPattern.match(id).hasMatch()||root.isEmpty()||root!=QDir(m_zoneScratch).filePath(id)
+       ||!safeRelative(name)||name.contains('/')||name!=m_targetName
+       ||obj.value("zoneReviewSha256")!=m_zoneReport.value("reviewSha256")
+       ||!hexDigest(obj.value("candidateReviewSha256").toString())
+       ||obj.value("selection")!=m_zoneReport.value("selection")||obj.value("zoneDraft")!=m_zoneReport.value("draft")
+       ||obj.value("target")!=m_zoneReport.value("map")||changed<=0
+       ||obj.value("changedTiles")!=QJsonValue(changed)
+       ||obj.value("unchangedTiles")!=QJsonValue(counts.value("cells").toInt()-changed)
+       ||!hexDigest(obj.value("manifestSha256").toString())
+       ||!expectedBackup(obj.value("target").toObject(),backup,name)
+       ||backup.keys()!=candidate.keys()||backup.value(name)==candidate.value(name))return false;
+    for(auto it=backup.constBegin();it!=backup.constEnd();++it)
+        if(it.key()!=name&&candidate.value(it.key())!=it.value())return false;
+    if(!sameDiskReceipt(QDir(root).filePath("transaction.json"),obj)
+       ||!verifyFiles(QDir(root).filePath("backup"),backup,name)
+       ||!verifyFiles(QDir(root).filePath("candidate"),candidate,name)
+       ||!verifyFiles(QFileInfo(m_zoneInputs[3]).absolutePath(),backup,name))return false;
+    m_zoneReceipt=obj;m_zoneDirectory=root;m_zoneCandidateMap=QDir(root).filePath("candidate/"+name);
+    m_report=m_stdout;
+    m_summary=QStringLiteral("Verified disposable PZ candidate:\n%1\nBackup: %2\nChanged tiles: %3 · unchanged: %4\nNot activated. Native map/export/runtime QA required.")
+        .arg(m_zoneCandidateMap,QDir(root).filePath("backup/"+name)).arg(changed).arg(obj.value("unchangedTiles").toInt());
+    m_status=QStringLiteral("PZ candidate verified — NOT activated.");
+    emit changed();return true;
+}
+bool BbtkRegionScan::acceptZoneRestore(const QJsonObject &obj)
+{
+    static const QRegularExpression idPattern(QStringLiteral("^restored-[0-9a-f]{32}$"));
+    const auto root=QFileInfo(obj.value("directory").toString()).canonicalFilePath();
+    const auto id=QFileInfo(root).fileName(),name=m_zoneReceipt.value("mapName").toString();
+    const auto backup=m_zoneReceipt.value("backupFiles").toObject(),candidate=m_zoneReceipt.value("candidateFiles").toObject();
+    const auto ready=obj.value("readyToActivate");
+    if(m_zoneReceipt.value("transactionKind").toString()!="PROTECTION_ZONE"
+       ||obj.value("schema").toString()!="bbtk-disposable-geometry-v1"||obj.value("status").toString()!="RESTORED_COPY"
+       ||!ready.isBool()||ready.toBool()||root.isEmpty()||!idPattern.match(id).hasMatch()||root!=QDir(m_zoneScratch).filePath(id)
+       ||obj.value("transactionId")!=m_zoneReceipt.value("transactionId")
+       ||obj.value("sourceManifestSha256")!=m_zoneReceipt.value("manifestSha256")
+       ||obj.value("restoredFiles").toObject()!=backup||!hexDigest(obj.value("sha256").toString())
+       ||!sameDiskReceipt(QDir(root).filePath("rollback.json"),obj)
+       ||!sameDiskReceipt(QDir(m_zoneDirectory).filePath("transaction.json"),m_zoneReceipt)
+       ||!verifyFiles(QDir(m_zoneDirectory).filePath("backup"),backup,name)
+       ||!verifyFiles(QDir(m_zoneDirectory).filePath("candidate"),candidate,name)
+       ||!verifyFiles(QDir(root).filePath("restored"),backup,name))return false;
+    m_zoneRestoredMap=QDir(root).filePath("restored/"+name);
+    m_report=m_stdout;
+    m_summary=QStringLiteral("Verified restored PZ backup:\n%1\nCandidate retained:\n%2\nNeither map is activated.").arg(m_zoneRestoredMap,m_zoneCandidateMap);
+    m_status=QStringLiteral("PZ backup restored to a new copy — NOT activated.");
+    emit changed();return true;
 }
 bool BbtkRegionScan::acceptGeometryStage(const QJsonObject &obj)
 {
