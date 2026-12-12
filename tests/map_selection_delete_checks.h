@@ -284,6 +284,60 @@ static bool testSelectionDelete(OtbReader &otb, DatReader &dat, SprReader &spr)
     return true;
 }
 
+// Test ordinary whole-stack Copy/Paste on a disposable same-profile map.
+static bool testCustomFloorCopy(OtbReader &otb, DatReader &dat, SprReader &spr)
+{
+    OtbmReader map;
+    if (!map.newMap(1024,1024,860,2,22)) return false;
+    for (int z=5; z<=8; ++z) {
+        if (!map.placeItem(100,100,z,1000,0,false,true)
+            || !map.placeItem(100,100,z,1001+(z-5)%3,1,false,false)) return false;
+    }
+    if (!map.placeItem(101,100,7,1000,0,false,true)) return false;
+    class RangeView : public MapView {
+    public:
+        using MapView::mousePressEvent;
+        using MapView::mouseReleaseEvent;
+    } view;
+    view.setOtb(&otb);view.setDat(&dat);view.setSpr(&spr);view.setOtbm(&map);
+    view.setSize({320,320});view.setTileSize(32);view.centerOnPosition(100,100,7);
+    view.setSelectionMode(true);
+    const auto pointer=[&](QEvent::Type type,int x,Qt::KeyboardModifiers mods) {
+        const QPointF point((x+.5-view.renderOriginX())*view.tileSize(),
+                            (100.5-view.renderOriginY())*view.tileSize());
+        QMouseEvent event(type,point,point,Qt::LeftButton,
+            type==QEvent::MouseButtonPress?Qt::LeftButton:Qt::NoButton,mods);
+        if(type==QEvent::MouseButtonPress)view.mousePressEvent(&event);
+        else view.mouseReleaseEvent(&event);
+    };
+    if (!require(view.setCustomSelectionFloors(5,7), "Valid custom range rejected")) return false;
+    pointer(QEvent::MouseButtonPress,100,Qt::ShiftModifier);
+    pointer(QEvent::MouseButtonRelease,101,Qt::NoModifier);
+    if (!require(view.selectionCount()==4, "Custom range included an unselected floor")) return false;
+    view.copySelection();
+    view.centerOnPosition(110,100,3);view.startPasting();
+    pointer(QEvent::MouseButtonPress,110,Qt::NoModifier);
+    pointer(QEvent::MouseButtonRelease,110,Qt::NoModifier);
+    const auto empty=[&](int x,int z) {
+        const auto *tile=map.tileAt(x,100,z);
+        return !tile || tile->items.empty();
+    };
+    for (int z=3;z<=5;++z) {
+        const auto *tile=map.tileAt(110,100,z);
+        if (!require(tile && tile->items.size()==2 && tile->items[0].server_id==1000
+                     && tile->items[1].server_id==1001+z-3,
+                     "Paste did not preserve the custom top-Z anchor and item stack")) return false;
+    }
+    if (!require(!empty(111,5) && empty(111,3) && empty(110,6) && !empty(100,8),
+                 "Paste copied outside the selected floor range")) return false;
+    view.undo();
+    if (!require(empty(110,3)&&empty(110,4)&&empty(110,5)&&empty(111,5),
+                 "Custom range paste did not undo as one edit")) return false;
+    view.redo();
+    return require(!empty(110,3)&&!empty(110,4)&&!empty(110,5)&&!empty(111,5)
+                   &&empty(110,6)&&!empty(100,8), "Custom range redo lost geometry");
+}
+
 // Click the visible head of a 2x2 actor above/left of its storage tile.
 static bool testTypedActorSpriteHit(OtbReader &otb, DatReader &dat, SprReader &spr)
 {

@@ -102,6 +102,8 @@ add_executable(DewralMapEditor
     editor/map/mapproceduralbrush.h
     editor/core/bbtkmapsync.cpp
     editor/core/bbtkmapsync.h
+    editor/core/bbtkregionscan.cpp
+    editor/core/bbtkregionscan.h
     editor/core/backend.cpp
     editor/core/backend.h
     editor/core/doodadimage.cpp
@@ -257,6 +259,7 @@ qt_add_qml_module(DewralMapEditor
         editor/core/dmewindow.h
         editor/core/backend.h
         editor/core/bbtkmapsync.h
+        editor/core/bbtkregionscan.h
         editor/core/generationlibrary.h
         editor/core/tilemapgenbridge.h
         editor/core/tilemapgenprofiles.h
@@ -428,6 +431,7 @@ if(BUILD_TESTING)
     add_test(NAME ui_colorize COMMAND ui_colorize_test)
     add_test(NAME dme_startup COMMAND DewralMapEditor --smoke-test)
     add_test(NAME bbtk_map_sync_dialog COMMAND DewralMapEditor --smoke-test --smoke-bbtk-map-sync)
+    add_test(NAME bbtk_region_scan_dialog COMMAND DewralMapEditor --smoke-test --smoke-bbtk-region-scan)
     add_test(NAME search_results_sidebar COMMAND DewralMapEditor --smoke-test --smoke-search-results)
     foreach(_shutdown_mode startup editor native hidden)
         add_test(NAME application_shutdown_${_shutdown_mode}
@@ -436,7 +440,7 @@ if(BUILD_TESTING)
             ENVIRONMENT "QT_QUICK_BACKEND=software;QML_IMPORT_PATH=$<TARGET_FILE_DIR:DewralMapEditor>/qml"
             TIMEOUT 20)
     endforeach()
-    set_tests_properties(dme_startup search_results_sidebar bbtk_map_sync_dialog PROPERTIES
+    set_tests_properties(dme_startup search_results_sidebar bbtk_map_sync_dialog bbtk_region_scan_dialog PROPERTIES
         ENVIRONMENT "QT_QUICK_BACKEND=software;QML_IMPORT_PATH=$<TARGET_FILE_DIR:DewralMapEditor>/qml"
         TIMEOUT 30)
     if(WIN32)
@@ -832,6 +836,11 @@ if(BUILD_TESTING)
     target_link_libraries(bbtk_map_sync_test PRIVATE OTFormats Qt6::Core Qt6::Gui Qt6::Concurrent)
     add_test(NAME bbtk_map_sync COMMAND bbtk_map_sync_test)
     set_tests_properties(bbtk_map_sync PROPERTIES TIMEOUT 30)
+    add_executable(bbtk_region_scan_test EXCLUDE_FROM_ALL tests/bbtk_region_scan_test.cpp editor/core/bbtkregionscan.cpp editor/core/bbtkregionscan.h)
+    target_include_directories(bbtk_region_scan_test PRIVATE editor/core)
+    target_link_libraries(bbtk_region_scan_test PRIVATE Qt6::Core Qt6::Gui Qt6::Qml)
+    add_test(NAME bbtk_region_scan COMMAND bbtk_region_scan_test)
+    set_tests_properties(bbtk_region_scan PROPERTIES TIMEOUT 30)
     add_executable(creature_store_test EXCLUDE_FROM_ALL
         tests/creature_store_test.cpp
         editor/core/creaturefilter.cpp

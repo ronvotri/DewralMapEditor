@@ -49,6 +49,8 @@ public:
 
     int &floorMode() { return m_floorMode; }
     int floorMode() const { return m_floorMode; }
+    int customTop = 7;
+    int customBottom = 7;
     bool &compensated() { return m_compensated; }
     bool compensated() const { return m_compensated; }
     bool &wholeStack() { return m_wholeStack; }

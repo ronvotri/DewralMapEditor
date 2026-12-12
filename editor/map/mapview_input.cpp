@@ -268,12 +268,10 @@ void MapView::applyRubberBand()
     const int x1 = std::max(m_selectionController.anchorX(), m_selectionController.rubberX());
     const int y0 = std::min(m_selectionController.anchorY(), m_selectionController.rubberY());
     const int y1 = std::max(m_selectionController.anchorY(), m_selectionController.rubberY());
-    int zBottom = m_navigationController.floor();
-    if (m_selectionController.floorMode() == 1) zBottom = 15;
-    else if (m_selectionController.floorMode() == 2) zBottom = renderBottomFloor();
+    const auto [zTop, zBottom] = selectionFloorBounds();
 
-    if (m_otbm) for (int z = m_navigationController.floor(); z <= zBottom; ++z) {
-        const int comp = m_selectionController.compensated() ? z - m_navigationController.floor() : 0;
+    if (m_otbm) for (int z = zTop; z <= zBottom; ++z) {
+        const int comp = selectionFloorCompensation(z);
         const qint64 minX = std::max<qint64>(0, qint64(x0) - comp);
         const qint64 maxX = std::min<qint64>(65535, qint64(x1) - comp);
         const qint64 minY = std::max<qint64>(0, qint64(y0) - comp);
@@ -339,9 +337,7 @@ void MapView::applyLassoSelection()
         return;
     }
 
-    int bottomFloor = m_navigationController.floor();
-    if (m_selectionController.floorMode() == 1) bottomFloor = 15;
-    else if (m_selectionController.floorMode() == 2) bottomFloor = renderBottomFloor();
+    const auto [topFloor, bottomFloor] = selectionFloorBounds();
 
     QSet<quint64> screenTiles;
     if (points.size() == 1) {
@@ -356,9 +352,8 @@ void MapView::applyLassoSelection()
                     screenTiles.insert(posKey(x, y));
     }
 
-    for (int z = m_navigationController.floor(); z <= bottomFloor; ++z) {
-        const int compensation = m_selectionController.compensated()
-            ? z - m_navigationController.floor() : 0;
+    for (int z = topFloor; z <= bottomFloor; ++z) {
+        const int compensation = selectionFloorCompensation(z);
         for (quint64 screenKey : screenTiles) {
             const int x = static_cast<int>(screenKey >> 32) - compensation;
             const int y = static_cast<int>(screenKey & 0xffffffffu) - compensation;

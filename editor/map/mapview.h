@@ -123,6 +123,8 @@ class MapView : public QQuickItem
     Q_PROPERTY(int selectionTargetMode READ selectionTargetMode WRITE setSelectionTargetMode NOTIFY selectionOptionsChanged)
     Q_PROPERTY(bool pixelPerfectSelection READ pixelPerfectSelection WRITE setPixelPerfectSelection NOTIFY selectionOptionsChanged)
     Q_PROPERTY(int selectionFloors READ selectionFloors WRITE setSelectionFloors NOTIFY selectionOptionsChanged)
+    Q_PROPERTY(int customSelectionTop READ customSelectionTop NOTIFY selectionOptionsChanged)
+    Q_PROPERTY(int customSelectionBottom READ customSelectionBottom NOTIFY selectionOptionsChanged)
 
     Q_PROPERTY(bool compensatedSelect READ compensatedSelect WRITE setCompensatedSelect NOTIFY selectionOptionsChanged)
 
@@ -422,10 +424,42 @@ public:
     }
     int selectionFloors() const { return m_selectionController.floorMode(); }
     void setSelectionFloors(int m) {
-        m = std::clamp(m, 0, 2);
+        m = std::clamp(m, 0, 3);
         if (m_selectionController.floorMode() == m) return;
+        const bool changingCustomRange = m == 3 || m_selectionController.floorMode() == 3;
         m_selectionController.floorMode() = m;
+        if (changingCustomRange) clearSelection();
         emit selectionOptionsChanged();
+    }
+    int customSelectionTop() const { return m_selectionController.customTop; }
+    int customSelectionBottom() const { return m_selectionController.customBottom; }
+    Q_INVOKABLE bool setCustomSelectionFloors(int top, int bottom) {
+        if (top < 0 || bottom > 15 || top > bottom
+            || m_selectionController.selecting() || m_selectionController.lassoing()
+            || m_selectionController.moving() || m_selectionController.pasting())
+            return false;
+        if (selectionFloors() == 3 && customSelectionTop() == top
+            && customSelectionBottom() == bottom)
+            return true;
+        m_selectionController.customTop = top;
+        m_selectionController.customBottom = bottom;
+        m_selectionController.floorMode() = 3;
+        clearSelection();
+        emit selectionOptionsChanged();
+        return true;
+    }
+    std::pair<int, int> selectionFloorBounds() const {
+        const int current = m_navigationController.floor();
+        switch (selectionFloors()) {
+        case 1: return {current, 15};
+        case 2: return {current, renderBottomFloor()};
+        case 3: return {customSelectionTop(), customSelectionBottom()};
+        default: return {current, current};
+        }
+    }
+    int selectionFloorCompensation(int z) const {
+        return selectionFloors() != 3 && m_selectionController.compensated()
+            ? z - m_navigationController.floor() : 0;
     }
     bool compensatedSelect() const { return m_selectionController.compensated(); }
     void setCompensatedSelect(bool on) {
