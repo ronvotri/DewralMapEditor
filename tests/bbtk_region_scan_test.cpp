@@ -422,18 +422,18 @@ int main(int argc,char **argv)
         "root=pathlib.Path(a[16])/('region-'+uuid.uuid4().hex); b=root/'backup'; c=root/'candidate'; b.mkdir(parents=True); c.mkdir(parents=True); new=old+b' pz-only'; (b/name).write_bytes(old); (c/name).write_bytes(new)\n"
         "m=dict(schema='bbtk-disposable-geometry-v1',transactionKind='PROTECTION_ZONE',status='DISPOSABLE_CANDIDATE',readyToActivate=False,transactionId=root.name,mapName=name,zoneReviewSha256=r['reviewSha256'],candidateReviewSha256='7'*64,selection=sel,zoneDraft=draft,changedTiles=4,unchangedTiles=0,target=source,backupFiles={name:h(old)},candidateFiles={name:h(new)},manifestSha256='8'*64,limits=[])\n"
         "dump(root/'transaction.json',m); print(json.dumps(dict(m,directory=str(root))))\n";
-    auto pc=zc;pc["kind"]="protection";
-    if(!write(zoneScript,pzFixture)||!check(service.startZoneReview(pc)&&waitForJob(service)&&service.canStageZone(),qPrintable(service.status())))return 1;
-    auto editedPz=pc;editedPz["key"]="changed";
-    if(!check(!service.stageZone(pc,pzScratch.path(),false)&&!service.stageZone(editedPz,pzScratch.path(),true)
+    auto pzConfig=zc;pzConfig["kind"]="protection";
+    if(!write(zoneScript,pzFixture)||!check(service.startZoneReview(pzConfig)&&waitForJob(service)&&service.canStageZone(),qPrintable(service.status())))return 1;
+    auto editedPz=pzConfig;editedPz["key"]="changed";
+    if(!check(!service.stageZone(pzConfig,pzScratch.path(),false)&&!service.stageZone(editedPz,pzScratch.path(),true)
         &&service.canStageZone(),"Unconfirmed/stale PZ stage accepted"))return 1;
-    if(!check(!service.stageZone(pc,temp.path(),true)&&!service.canRestoreZone(),"Unsafe scratch accepted"))return 1;
-    if(!check(service.startZoneReview(pc)&&waitForJob(service)&&service.canStageZone(),"PZ review recovery failed"))return 1;
+    if(!check(!service.stageZone(pzConfig,temp.path(),true)&&!service.canRestoreZone(),"Unsafe scratch accepted"))return 1;
+    if(!check(service.startZoneReview(pzConfig)&&waitForJob(service)&&service.canStageZone(),"PZ review recovery failed"))return 1;
     auto invalidPz=pzFixture;invalidPz.replace("changedTiles=4,unchangedTiles=0","changedTiles=3,unchangedTiles=1");
-    if(!write(zoneScript,invalidPz)||!check(service.stageZone(pc,pzScratch.path(),true)&&waitForJob(service)
+    if(!write(zoneScript,invalidPz)||!check(service.stageZone(pzConfig,pzScratch.path(),true)&&waitForJob(service)
         &&!service.canRestoreZone()&&service.zoneCandidateMap().isEmpty(),"Mismatched PZ count accepted"))return 1;
-    if(!write(zoneScript,pzFixture)||!check(service.startZoneReview(pc)&&waitForJob(service)&&service.canStageZone(),"PZ receipt recovery failed"))return 1;
-    if(!check(service.stageZone(pc,pzScratch.path(),true)&&waitForJob(service)&&service.canRestoreZone()
+    if(!write(zoneScript,pzFixture)||!check(service.startZoneReview(pzConfig)&&waitForJob(service)&&service.canStageZone(),"PZ receipt recovery failed"))return 1;
+    if(!check(service.stageZone(pzConfig,pzScratch.path(),true)&&waitForJob(service)&&service.canRestoreZone()
         &&!service.canRestoreGeometry()&&read(service.zoneCandidateMap())=="target marker pz-only",qPrintable(service.status())))return 1;
     const auto pzCandidate=service.zoneCandidateMap();
     if(!check(!service.restoreZone(false),"Unconfirmed PZ restore accepted"))return 1;
