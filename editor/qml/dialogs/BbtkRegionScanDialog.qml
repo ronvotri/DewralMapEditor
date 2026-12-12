@@ -377,7 +377,7 @@ DmeDialog {
                             text: "Z"+index
                             checked: zoneDialog.floors.includes(index)
                             enabled: !dialog.service.busy
-                            onToggled: {zoneDialog.changeFloor(index,checked);checked=Qt.binding(()=>zoneDialog.floors.includes(index));}
+                            onClicked: zoneDialog.changeFloor(index,!zoneDialog.floors.includes(index))
                         }
                     }
                 }
