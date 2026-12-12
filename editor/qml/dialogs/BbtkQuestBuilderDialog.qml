@@ -96,16 +96,16 @@ DmeDialog {
         let row={key:"objective-"+nextStep,type:["hunt","catch","collect","boss"][goalKind.currentIndex]};
         if (wild) {
             const species=selectedSpecies();
-            if (!species) {notice="Select a species.";return;}
+            if (!species) {notice=qsTranslate("Studio", "Select a species.");return;}
             row.species=species.key;row.count=goalCount.value;row.minimumWildLevel=wildLevel.value;
             row.region=regionEnabled.checked ? region() : null;
         } else if (collect) {
             const item=selectedItem();
-            if (!item) {notice="Select an item.";return;}
-            if (objectives.some(o=>o.type==="collect"&&o.itemId===item.id)) {notice="Combine duplicate collect item IDs.";return;}
+            if (!item) {notice=qsTranslate("Studio", "Select an item.");return;}
+            if (objectives.some(o=>o.type==="collect"&&o.itemId===item.id)) {notice=qsTranslate("Studio", "Combine duplicate collect item IDs.");return;}
             row.itemId=item.id;row.count=goalCount.value;
         } else if (boss) {
-            if (!bossTeam.length) {notice="Add at least one boss opponent.";return;}
+            if (!bossTeam.length) {notice=qsTranslate("Studio", "Add at least one boss opponent.");return;}
             row.team=bossTeam.slice();row.arena=region();row.entry=[ex.value,ey.value,ez.value];row.durationSeconds=seconds.value;
         } else return;
         objectives=objectives.concat([row]);nextStep++;notice="";
@@ -120,14 +120,14 @@ DmeDialog {
     function appendReward() {
         const item=selectedItem();
         if (!item || rewardItems.length>=32) return;
-        if (rewardItems.some(row=>row.itemId===item.id)) {notice="Combine duplicate reward item IDs.";return;}
+        if (rewardItems.some(row=>row.itemId===item.id)) {notice=qsTranslate("Studio", "Combine duplicate reward item IDs.");return;}
         rewardItems=rewardItems.concat([{itemId:item.id,count:rewardCount.value}]);notice="";
     }
     function newDraft() {
         slug.text="";questTitle.text="";referenceId="";minimumLevel.value=1;
         startNpc=null;returnNpc=null;objectives=[];rewardItems=[];bossTeam=[];nextStep=1;
         offerText.text="";progressText.text="";completeText.text="";xp.value=0;coins.value=0;
-        notice="New draft form. No file deleted.";
+        notice=qsTranslate("Studio", "New draft form. No file deleted.");
     }
     contentItem: Flickable {
         clip: true
@@ -300,12 +300,12 @@ DmeDialog {
                 DmeButton {
                     text: qsTranslate("Studio", "Copy reviewed draft JSON")
                     enabled: root.reviewed && !root.service.busy
-                    onClicked: root.notice=root.service.copyBuilderDraft(root.draftJson) ? "Inert draft copied. Save it locally; not a playable quest." : "Draft changed; validate again."
+                    onClicked: root.notice=root.service.copyBuilderDraft(root.draftJson) ? qsTranslate("Studio", "Inert draft copied. Save it locally; not a playable quest.") : qsTranslate("Studio", "Draft changed; validate again.")
                 }
                 DmeButton {
                     text: qsTranslate("Studio", "Copy review JSON")
                     enabled: root.reviewed && !root.service.busy
-                    onClicked: root.notice=root.service.copyReport() ? "Review copied." : "No review copied."
+                    onClicked: root.notice=root.service.copyReport() ? qsTranslate("Studio", "Review copied.") : qsTranslate("Studio", "No review copied.")
                 }
                 DmeButton {
                     text: qsTranslate("Studio", "Export test-only quest package…")
@@ -336,7 +336,7 @@ DmeDialog {
                     }
                     DmeButton {
                         text: qsTranslate("Studio", "Copy test package JSON"); enabled: root.exported
-                        onClicked: root.notice=root.service.copyBuilderCandidate(root.draftJson)?"Test-only package copied.":"Package changed; review again."
+                        onClicked: root.notice=root.service.copyBuilderCandidate(root.draftJson)?qsTranslate("Studio", "Test-only package copied."):qsTranslate("Studio", "Package changed; review again.")
                     }
                 }
             }
@@ -350,8 +350,8 @@ DmeDialog {
         title: qsTranslate("Studio", "Choose a separate quest package scratch folder")
         onAccepted: {
             const saved=root.service.saveBuilderCandidate(root.draftJson,selectedFolder.toString());
-            root.notice=saved.length?"Saved test-only package: "+saved:
-                "Package not saved. Choose a separate existing folder, with no existing package of this hash; review again if form changed.";
+            root.notice=saved.length?qsTranslate("Studio", "Saved test-only package: ")+saved:
+                qsTranslate("Studio", "Package not saved. Choose a separate existing folder, with no existing package of this hash; review again if form changed.");
         }
     }
     DmeDialog {
@@ -373,7 +373,7 @@ DmeDialog {
                     onClicked: {
                         exportConfirm.close();root.notice="";
                         if (!root.service.startBuilderExport(root.configuration,root.draftJson,true))
-                            root.notice="Export not started. Review the current form and saved map again.";
+                            root.notice=qsTranslate("Studio", "Export not started. Review the current form and saved map again.");
                     }
                 }
                 DmeButton { text: qsTranslate("Studio", "Cancel"); onClicked: exportConfirm.close() }

@@ -50,19 +50,19 @@ DmeDialog {
     function commit() {
         const name = collectionName.text.trim();
         if (!name) {
-            errorText = "Enter a collection name.";
+            errorText = qsTranslate("Studio", "Enter a collection name.");
             return;
         }
         if (!pendingServerIds.length) {
-            errorText = "Keep at least one item in the collection.";
+            errorText = qsTranslate("Studio", "Keep at least one item in the collection.");
             return;
         }
         if (tilesetStore.namesFor("collection").indexOf(name) >= 0) {
-            errorText = "A collection with this name already exists.";
+            errorText = qsTranslate("Studio", "A collection with this name already exists.");
             return;
         }
         if (!tilesetStore.newTileset("collection", name, pendingServerIds)) {
-            errorText = tilesetStore.errorString || "Could not save the collection.";
+            errorText = tilesetStore.errorString || qsTranslate("Studio", "Could not save the collection.");
             return;
         }
         collectionCreated(name, pendingServerIds[0]);

@@ -41,25 +41,25 @@ DmeDialog {
     function storeSource() {
         const name = sourceName.text.trim();
         if (!name || !sourceMap.text.trim() || !sourceProfile.text.trim()) {
-            notice = "Enter a name, source map and source profile.";
+            notice = qsTranslate("Studio", "Enter a name, source map and source profile.");
             return;
         }
         if (sources.some((s,i) => i !== selected && s.name.toLowerCase() === name.toLowerCase())) {
-            notice = "Source name already exists.";
+            notice = qsTranslate("Studio", "Source name already exists.");
             return;
         }
         let rows = sources.slice();
         const row = {name:name, map:sourceMap.text.trim(), profile:sourceProfile.text.trim(),
             questRoot:questSourceRoot.text.trim()};
         if (selected < 0) {
-            if (rows.length >= 100) { notice = "Source registry limit: 100."; return; }
+            if (rows.length >= 100) { notice = qsTranslate("Studio", "Source registry limit: 100."); return; }
             rows.push(row);
         } else rows[selected] = row;
         const index = selected < 0 ? rows.length-1 : selected;
         sources = rows;
         selectSource(index);
         remember();
-        notice = "Saved local source reference. File compatibility is not verified yet.";
+        notice = qsTranslate("Studio", "Saved local source reference. File compatibility is not verified yet.");
     }
     onOpened: {
         let config = {}, sync = {};
@@ -307,7 +307,7 @@ DmeDialog {
             Text {
                 width: parent.width; wrapMode: Text.WordWrap; color: FluentColors.c("text")
                 text: previewDialog.current && previewDialog.picked.length===4
-                    ? "Selected X/Y: "+previewDialog.picked.join(", ") : "Drag on the loaded preview."
+                    ? qsTranslate("Studio", "Selected X/Y: ")+previewDialog.picked.join(", ") : qsTranslate("Studio", "Drag on the loaded preview.")
             }
             Flow {
                 width: parent.width; spacing: 6
@@ -408,7 +408,7 @@ DmeDialog {
                 if(x===next[0]&&y===next[1])break;
                 const e=2*err;if(e>=dy){err+=dy;x+=sx}if(e<=dx){err+=dx;y+=sy}
             }
-            if(selected.size>65536){notice="Brush exceeds the cell budget.";return false}
+            if(selected.size>65536){notice=qsTranslate("Studio", "Brush exceeds the cell budget.");return false}
             const points=Array.from(selected).map(k=>k.split(",").map(Number)).sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]),runs=[];
             let ax=65535,ay=65535,bx=0,by=0,zs=[];
             for(const [z,y,x] of points){
@@ -416,7 +416,7 @@ DmeDialog {
                 const r=runs[runs.length-1];if(r&&r[0]===z&&r[1]===y&&r[3]+1===x)r[3]=x;else runs.push([z,y,x,x]);
             }
             if(runs.length>512||runs.map(r=>r.join(",")).join(";").length>12000||(bx-ax+1)*(by-ay+1)*zs.length>65536){
-                notice="Brush limit: 512 runs / 65536 bounding cells. Stroke refused.";return false;
+                notice=qsTranslate("Studio", "Brush limit: 512 runs / 65536 bounding cells. Stroke refused.");return false;
             }
             setBrush(runs);return true;
         }
@@ -566,7 +566,7 @@ DmeDialog {
                     }
                     DmeButton {
                         text: qsTranslate("Studio", "Copy inert zone report");enabled: zoneDialog.current
-                        onClicked: zoneDialog.notice=dialog.service.copyZoneReview(zoneDialog.configuration)?"Report copied. No activation.":"Review changed."
+                        onClicked: zoneDialog.notice=dialog.service.copyZoneReview(zoneDialog.configuration)?qsTranslate("Studio", "Report copied. No activation."):qsTranslate("Studio", "Review changed.")
                     }
                 }
                 Canvas {
@@ -649,7 +649,7 @@ DmeDialog {
                     onClicked: {
                         zoneApplyConfirm.checked=false;zoneRestoreConfirm.checked=false;zoneDialog.notice="";
                         if(!dialog.service.stageZone(zoneDialog.configuration,zoneScratch.text,true))
-                            zoneDialog.notice="Not staged. Review current PZ selection and choose a separate scratch folder.";
+                            zoneDialog.notice=qsTranslate("Studio", "Not staged. Review current PZ selection and choose a separate scratch folder.");
                     }
                 }
                 Text {
@@ -668,7 +668,7 @@ DmeDialog {
                     enabled: dialog.service.canRestoreZone&&zoneRestoreConfirm.checked
                     onClicked: {
                         zoneRestoreConfirm.checked=false;zoneDialog.notice="";
-                        if(!dialog.service.restoreZone(true))zoneDialog.notice="Restore not started. Verify last transaction and scratch root.";
+                        if(!dialog.service.restoreZone(true))zoneDialog.notice=qsTranslate("Studio", "Restore not started. Verify last transaction and scratch root.");
                     }
                 }
                 Text {
@@ -705,7 +705,7 @@ DmeDialog {
                     onClicked: {
                         zoneDialog.inspectingLibrary=true;zoneDialog.librarySha="";
                         if(!dialog.service.startZoneLibraryJob(zoneDialog.configuration,"inspect",zoneLibraryFile.text,"","",false)){
-                            zoneDialog.inspectingLibrary=false;zoneDialog.notice="Choose a valid saved library and map."
+                            zoneDialog.inspectingLibrary=false;zoneDialog.notice=qsTranslate("Studio", "Choose a valid saved library and map.")
                         }
                     }
                 }
@@ -722,7 +722,7 @@ DmeDialog {
                         onClicked: {
                             zoneLibraryConfirm.checked=false;
                             if(!dialog.service.startZoneLibraryJob(zoneDialog.configuration,"add",zoneLibraryFile.text,zoneDialog.librarySha,"",true))
-                                zoneDialog.notice="Review the overlay again; check the selected library and key."
+                                zoneDialog.notice=qsTranslate("Studio", "Review the overlay again; check the selected library and key.")
                         }
                     }
                     DmeTextField { id: zoneRemoveKey;width: 160;placeholderText: qsTranslate("Studio", "Key to remove");enabled: !dialog.service.busy }
@@ -733,7 +733,7 @@ DmeDialog {
                         onClicked: {
                             zoneLibraryConfirm.checked=false;
                             if(!dialog.service.startZoneLibraryJob(zoneDialog.configuration,"remove",zoneLibraryFile.text,zoneDialog.librarySha,zoneRemoveKey.text.trim(),true))
-                                zoneDialog.notice="Removal refused; inspect the library and choose its exact key."
+                                zoneDialog.notice=qsTranslate("Studio", "Removal refused; inspect the library and choose its exact key.")
                         }
                     }
                     DmeButton {
@@ -742,7 +742,7 @@ DmeDialog {
                         onClicked: {
                             zoneLibraryConfirm.checked=false;
                             if(!dialog.service.startZoneLibraryJob(zoneDialog.configuration,"export",zoneLibraryFile.text,zoneDialog.librarySha,"",true))
-                                zoneDialog.notice="Export refused; inspect the library again and verify the matching world export."
+                                zoneDialog.notice=qsTranslate("Studio", "Export refused; inspect the library again and verify the matching world export.")
                         }
                     }
                     DmeButton {
@@ -751,7 +751,7 @@ DmeDialog {
                         onClicked: {
                             zoneLibraryConfirm.checked=false;
                             if(!dialog.service.startZoneLibraryJob(zoneDialog.configuration,"export-arena",zoneLibraryFile.text,zoneDialog.librarySha,"",true))
-                                zoneDialog.notice="Arena export refused; inspect library and matching world. NPC practice only."
+                                zoneDialog.notice=qsTranslate("Studio", "Arena export refused; inspect library and matching world. NPC practice only.")
                         }
                     }
                 }
@@ -789,9 +789,9 @@ DmeDialog {
                     onClicked: {
                         const isLibrary=dialog.service.zoneArtifactIsLibrary,sha=dialog.service.zoneArtifactSha;
                         const file=dialog.service.saveZoneArtifact(zoneLibraryScratch.text);
-                        if(!file){zoneDialog.notice="Not saved: choose a separate scratch folder; existing files are never overwritten.";return}
+                        if(!file){zoneDialog.notice=qsTranslate("Studio", "Not saved: choose a separate scratch folder; existing files are never overwritten.");return}
                         if(isLibrary){zoneLibraryFile.text=file;zoneDialog.librarySha=sha}
-                        zoneDialog.notice="Saved (NOT activated): "+file;
+                        zoneDialog.notice=qsTranslate("Studio", "Saved (NOT activated): ")+file;
                     }
                 }
                 DmeButton { text: qsTranslate("Studio", "Close Zone Editor");onClicked: zoneDialog.close() }
@@ -884,22 +884,22 @@ DmeDialog {
                     color: FluentColors.c("text")
                     text: dialog.service.hasQuestReport && questViewer.selectedId.length
                         ? qsTranslate("StudioMessage", dialog.service.questDetail(questViewer.selectedId))
-                        : "Select a quest reference."
+                        : qsTranslate("Studio", "Select a quest reference.")
                 }
             }
             Flow {
                 width: parent.width; spacing: 6
                 DmeButton {
                     text: qsTranslate("Studio", "Copy source XYZ"); enabled: questViewer.selectedId.length>0 && dialog.service.hasQuestReport
-                    onClicked: dialog.notice=dialog.service.copyQuestPosition(questViewer.selectedId,false) ? "Source X,Y,Z copied." : "No position copied."
+                    onClicked: dialog.notice=dialog.service.copyQuestPosition(questViewer.selectedId,false) ? qsTranslate("Studio", "Source X,Y,Z copied.") : qsTranslate("Studio", "No position copied.")
                 }
                 DmeButton {
                     text: qsTranslate("Studio", "Copy candidate XYZ"); enabled: questViewer.selectedId.length>0 && dialog.service.hasQuestReport
-                    onClicked: dialog.notice=dialog.service.copyQuestPosition(questViewer.selectedId,true) ? "Candidate X,Y,Z copied (not activated)." : "No position copied."
+                    onClicked: dialog.notice=dialog.service.copyQuestPosition(questViewer.selectedId,true) ? qsTranslate("Studio", "Candidate X,Y,Z copied (not activated).") : qsTranslate("Studio", "No position copied.")
                 }
                 DmeButton {
                     text: qsTranslate("Studio", "Copy full JSON"); enabled: dialog.service.hasQuestReport
-                    onClicked: dialog.notice=dialog.service.copyReport() ? "Reference JSON copied." : "No report copied."
+                    onClicked: dialog.notice=dialog.service.copyReport() ? qsTranslate("Studio", "Reference JSON copied.") : qsTranslate("Studio", "No report copied.")
                 }
                 DmeButton {
                     text: qsTranslate("Studio", "Draft a quest from reference")
@@ -946,7 +946,7 @@ DmeDialog {
             Text { text: qsTranslate("Studio", "Saved source OT"); color: FluentColors.c("text") }
             DmeComboBox {
                 id: sourceList; width: parent.width; enabled: !dialog.service.busy
-                model: ["New source..."].concat(dialog.sources.map(s=>s.name))
+                model: [qsTranslate("Studio", "New source...")].concat(dialog.sources.map(s=>s.name))
                 onActivated: index => dialog.selectSource(index-1)
             }
             DmeTextField { id: sourceName; width: parent.width; placeholderText: qsTranslate("Studio", "Source name"); enabled: !dialog.service.busy }
@@ -970,7 +970,7 @@ DmeDialog {
                     onClicked: {
                         dialog.sources = dialog.sources.filter((s,i)=>i!==dialog.selected);
                         dialog.selectSource(-1); dialog.remember();
-                        dialog.notice="Reference removed. No source file deleted.";
+                        dialog.notice=qsTranslate("Studio", "Reference removed. No source file deleted.");
                     }
                 }
             }
@@ -1058,7 +1058,7 @@ DmeDialog {
                 DmeButton { text: qsTranslate("Studio", "Cancel job"); enabled: dialog.service.busy; onClicked: dialog.service.cancel() }
                 DmeButton {
                     text: dialog.service.hasPlan ? qsTranslate("Studio", "Copy paste plan JSON") : dialog.service.hasAssetPlan ? qsTranslate("Studio", "Copy asset plan JSON") : dialog.service.hasQuestReport ? qsTranslate("Studio", "Copy quest reference JSON") : qsTranslate("Studio", "Copy full JSON report"); enabled: dialog.service.hasReport && !dialog.service.busy
-                    onClicked: dialog.notice = dialog.service.copyReport() ? "Report copied." : "No report copied."
+                    onClicked: dialog.notice = dialog.service.copyReport() ? qsTranslate("Studio", "Report copied.") : qsTranslate("Studio", "No report copied.")
                 }
             }
             Rectangle {
@@ -1292,7 +1292,7 @@ DmeDialog {
                 onClicked: {
                     const candidate=dialog.service.candidateProfile;
                     targetProfile.text=candidate;
-                    dialog.notice="Candidate selected for planning only. Run Smart Paste Preview again; do not activate the catalogue.";
+                    dialog.notice=qsTranslate("Studio", "Candidate selected for planning only. Run Smart Paste Preview again; do not activate the catalogue.");
                 }
             }
             Text {

@@ -168,11 +168,11 @@ DmeDialog {
                                      collisionMode.currentIndex);
                     dialog.resultError = result.success !== true;
                     if (dialog.resultError) {
-                        dialog.resultText = result.error || "Unable to import map";
+                        dialog.resultText = result.error || qsTranslate("Studio", "Unable to import map");
                     } else {
-                        dialog.resultText = "Imported " + result.importedTiles
-                                          + " tile(s), merged " + result.mergedTiles
-                                          + ", discarded " + result.discardedTiles + ".";
+                        dialog.resultText = qsTranslate("Studio", "Imported ") + result.importedTiles
+                                          + qsTranslate("Studio", " tile(s), merged ") + result.mergedTiles
+                                          + qsTranslate("Studio", ", discarded ") + result.discardedTiles + ".";
                     }
                 }
             }

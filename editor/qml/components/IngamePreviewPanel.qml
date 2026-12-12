@@ -109,18 +109,18 @@ Item {
         if (screenshotBusy || !explorer.positioned) return;
         const path = Backend.previewScreenshotPath();
         if (!path) {
-            screenshotMessage = "Could not create the screenshots folder";
+            screenshotMessage = qsTranslate("Studio", "Could not create the screenshots folder");
             screenshotNotice.restart(); return;
         }
         screenshotBusy = true;
         const started = scaledPreview.grabToImage(function(result) {
-            screenshotMessage = result.saveToFile(path) ? "Screenshot saved: " + path : "Could not save screenshot";
+            screenshotMessage = result.saveToFile(path) ? qsTranslate("Studio", "Screenshot saved: ") + path : qsTranslate("Studio", "Could not save screenshot");
             screenshotBusy = false;
             screenshotNotice.restart();
         }, screenshotSize);
         if (!started) {
             screenshotBusy = false;
-            screenshotMessage = "Could not capture preview";
+            screenshotMessage = qsTranslate("Studio", "Could not capture preview");
             screenshotNotice.restart();
         }
         forceActiveFocus();

@@ -481,7 +481,7 @@ DmeDialog {
                             return;
                         }
                         dialog.targetDocument=Backend.otbmReader; dialog.targetClient=dialog.clientKey;
-                        dialog.resultInvalidated=false; dialog.awaitingResult=true; dialog.status="Generating…";
+                        dialog.resultInvalidated=false; dialog.awaitingResult=true; dialog.status=qsTranslate("Studio", "Generating…");
                         Backend.luaScripts.runProfile(dialog.profile,dialog.mapCtrl.luaGeneratorItemInfo(dialog.profile));
                     }
                 }

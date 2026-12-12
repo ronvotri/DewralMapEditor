@@ -149,7 +149,7 @@ DmeDialog {
                     dialog.invalidate();
                     dialog.targetDocument = Backend.otbmReader;
                     dialog.statusError = false;
-                    dialog.statusText = "Generating…";
+                    dialog.statusText = qsTranslate("Studio", "Generating…");
                     output.text = "";
                     Backend.luaScripts.run(dialog.scriptPath(), mode.currentIndex === 0 ? "otmapgen" : "script", seed.value);
                 }
@@ -163,12 +163,12 @@ DmeDialog {
                 onClicked: {
                     if (dialog.targetDocument !== Backend.otbmReader) {
                         dialog.statusError = true;
-                        dialog.statusText = "The active map changed. Generate again for this map.";
+                        dialog.statusText = qsTranslate("Studio", "The active map changed. Generate again for this map.");
                         dialog.invalidate(); return;
                     }
                     const result = dialog.mapCtrl.applyLuaPatch(dialog.pendingPatch, destinationX.value, destinationY.value, destinationZ.value);
                     dialog.statusError = result.success !== true;
-                    dialog.statusText = dialog.statusError ? result.error : "Applied " + result.tileCount + " tiles. Use Undo to revert.";
+                    dialog.statusText = dialog.statusError ? result.error : qsTranslate("Studio", "Applied ") + result.tileCount + qsTranslate("Studio", " tiles. Use Undo to revert.");
                     if (!dialog.statusError) dialog.invalidate();
                 }
             }

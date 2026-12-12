@@ -125,7 +125,7 @@ DmeDialog {
             DmeComboBox {
                 id: policyField; objectName: "bbtkImportPolicy"
                 width: parent.width; enabled: !dialog.service.busy
-                model: ["Lossless save — unchanged content", "Pokémon positions — same Spawn / floor", "Add bare ground — preserve all existing tiles", "Add bare ground + move Pokémon (combined)", "Copy/remove source Pokémon + Spawn and bare ground", "Map Studio 2.0 — Pokémon / level / NPC từ Source", "Map Studio 3 — Địa hình / phòng / cầu thang / UID"]
+                model: [qsTranslate("Studio", "Lossless save — unchanged content"), qsTranslate("Studio", "Pokémon positions — same Spawn / floor"), qsTranslate("Studio", "Add bare ground — preserve all existing tiles"), qsTranslate("Studio", "Add bare ground + move Pokémon (combined)"), qsTranslate("Studio", "Copy/remove source Pokémon + Spawn and bare ground"), qsTranslate("Studio", "Map Studio 2.0 — Pokémon / level / NPC từ Source"), "Map Studio 3 — Địa hình / phòng / cầu thang / UID"]
                 currentIndex: 0
             }
             Flow {

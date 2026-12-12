@@ -63,7 +63,7 @@ DmeDialog {
         if (originalName.length === 0) return;
         if (asLevelVariant && (npcCheck.checked || levelMinimum.value > levelMaximum.value)) {
             statusError = true;
-            statusText = "Choose a valid monster level range.";
+            statusText = qsTranslate("Studio", "Choose a valid monster level range.");
             return;
         }
         const sourceName = originalName;
@@ -75,14 +75,14 @@ DmeDialog {
         selectedRow = -1;
         creatureList.currentIndex = -1;
         statusError = false;
-        statusText = "New palette draft. Review its name and Save; server XML and gameplay definitions are unchanged.";
+        statusText = qsTranslate("Studio", "New palette draft. Review its name and Save; server XML and gameplay definitions are unchanged.");
         nameField.focusEditor();
     }
 
     function saveCurrent() {
         if (nameField.text.trim().length === 0) {
             statusError = true;
-            statusText = "Enter a creature name.";
+            statusText = qsTranslate("Studio", "Enter a creature name.");
             return;
         }
         const saved = Backend.creatureStore.saveCreature(
@@ -91,8 +91,8 @@ DmeDialog {
                     headField.value, bodyField.value,
                     legsField.value, feetField.value);
         statusError = !saved;
-        statusText = saved ? "Creature saved."
-                           : (Backend.creatureStore.errorString || "Could not save the creature.");
+        statusText = saved ? qsTranslate("Studio", "Creature saved.")
+                           : (Backend.creatureStore.errorString || qsTranslate("Studio", "Could not save the creature."));
         if (saved) {
             originalName = nameField.text.trim();
             category = npcCheck.checked ? "npc" : "monster";
@@ -125,9 +125,9 @@ DmeDialog {
             const result = Backend.creatureStore.importOtFiles(selectedFiles);
             dialog.statusError = result.success !== true;
             dialog.statusText = result.success
-                    ? "Imported " + result.imported + " creature(s) from "
-                      + result.selected + " selected file(s)"
-                      + (result.failed > 0 ? "; " + result.failed + " file(s) failed." : ".")
+                    ? qsTranslate("Studio", "Imported ") + result.imported + qsTranslate("Studio", " creature(s) from ")
+                      + result.selected + qsTranslate("Studio", " selected file(s)")
+                      + (result.failed > 0 ? "; " + result.failed + qsTranslate("Studio", " file(s) failed.") : ".")
                     : (result.error || "Import failed.");
             if (result.success && creatureList.count > 0)
                 dialog.selectRow(0);
@@ -141,9 +141,9 @@ DmeDialog {
             const result = Backend.creatureStore.importOtDirectory(selectedFolder);
             dialog.statusError = result.success !== true;
             dialog.statusText = result.success
-                    ? "Imported " + result.imported + " creature(s) from "
-                      + result.scanned + " XML file(s)"
-                      + (result.failed > 0 ? "; " + result.failed + " file(s) failed." : ".")
+                    ? qsTranslate("Studio", "Imported ") + result.imported + qsTranslate("Studio", " creature(s) from ")
+                      + result.scanned + qsTranslate("Studio", " XML file(s)")
+                      + (result.failed > 0 ? "; " + result.failed + qsTranslate("Studio", " file(s) failed.") : ".")
                     : (result.error || "Server directory import failed.");
             if (result.success && creatureList.count > 0)
                 dialog.selectRow(0);
@@ -293,8 +293,8 @@ DmeDialog {
                             const removed = Backend.creatureStore.removeCreature(
                                               dialog.originalName);
                             dialog.statusError = !removed;
-                            dialog.statusText = removed ? "Palette definition removed; gameplay source files were not changed."
-                                                        : (Backend.creatureStore.errorString || "Could not remove the creature.");
+                            dialog.statusText = removed ? qsTranslate("Studio", "Palette definition removed; gameplay source files were not changed.")
+                                                        : (Backend.creatureStore.errorString || qsTranslate("Studio", "Could not remove the creature."));
                             if (!removed) return;
                             dialog.clearEditor();
                             if (creatureList.count > 0)

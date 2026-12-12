@@ -105,7 +105,7 @@ DmeDialog {
                 onClicked: {
                     dialog.pendingPlan = null;
                     dialog.statusError = false;
-                    dialog.statusText = "Generating a map plan...";
+                    dialog.statusText = qsTranslate("Studio", "Generating a map plan...");
                     Backend.aiMapAssistant.generate(prompt.text, dialog.generationContext);
                 }
             }
@@ -120,7 +120,7 @@ DmeDialog {
                     dialog.statusError = result.success !== true;
                     dialog.statusText = dialog.statusError
                             ? result.error
-                            : "Applied " + result.count + " tile operation(s).";
+                            : qsTranslate("Studio", "Applied ") + result.count + qsTranslate("Studio", " tile operation(s).");
                     if (result.success === true)
                         dialog.pendingPlan = null;
                 }

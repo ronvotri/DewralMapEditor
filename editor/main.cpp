@@ -73,8 +73,15 @@ public:
             for (auto &line : lines) line = messageLine(line);
             return lines.join(QLatin1Char('\n'));
         }
-        if (qstrcmp(context, "Studio") != 0) return {};
-        return labels.value(QString::fromUtf8(source)).toString();
+        // Native tr() calls pass the template before Qt fills in its arguments.
+        static const char *const uiContexts[] = {
+            "Studio", "Backend", "BrushPngExport", "DoodadImage", "GroundBrushExport",
+            "HotkeySettings", "TileMapGenBridge", "TileMapGenProcess", "WallBrushExport"
+        };
+        for (const auto *name : uiContexts)
+            if (qstrcmp(context, name) == 0)
+                return labels.value(QString::fromUtf8(source)).toString();
+        return {};
     }
 };
 }
