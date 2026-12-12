@@ -572,7 +572,7 @@ DmeDialog {
                 Text { text: "Zone Library — reviewed candidates";color: FluentColors.c("text");font.bold: true }
                 Text {
                     width: parent.width;wrapMode: Text.WordWrap;color: FluentColors.c("text")
-                    text: "Load and inspect a prior JSON library, or leave blank to start a new one. Each add/remove returns a new file. Arena remains a reference; only No Landing can be exported for an isolated game test."
+                    text: "Load and inspect a prior JSON library, or leave blank to start a new one. Each add/remove returns a new file. Export No Landing alone, or explicitly opt into Arena NPC practice in the isolated game test. No PvP or publication."
                 }
                 Row {
                     width: parent.width;spacing: 6
@@ -631,6 +631,15 @@ DmeDialog {
                             zoneLibraryConfirm.checked=false;
                             if(!dialog.service.startZoneLibraryJob(zoneDialog.configuration,"export",zoneLibraryFile.text,zoneDialog.librarySha,"",true))
                                 zoneDialog.notice="Export refused; inspect the library again and verify the matching world export."
+                        }
+                    }
+                    DmeButton {
+                        text: "Export Zone + Arena test"
+                        enabled: !dialog.service.busy&&zoneLibraryConfirm.checked&&zoneDialog.librarySha.length===64
+                        onClicked: {
+                            zoneLibraryConfirm.checked=false;
+                            if(!dialog.service.startZoneLibraryJob(zoneDialog.configuration,"export-arena",zoneLibraryFile.text,zoneDialog.librarySha,"",true))
+                                zoneDialog.notice="Arena export refused; inspect library and matching world. NPC practice only."
                         }
                     }
                 }

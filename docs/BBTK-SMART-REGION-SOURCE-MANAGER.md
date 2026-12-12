@@ -57,3 +57,7 @@ Requires BBTK `712eabd7` or compatible later. Only an exact current Protection Z
 ## Zone Library bridge — candidate only
 
 Zone Editor now opens a prior map-bound JSON library, validates it via the trusted BBTK Python CLI, adds a fresh reviewed Arena/No Landing rectangle, removes an explicit key, and exports a No Landing test package. Native bridge compares exact expected source/rows and validates the candidate payload SHA; Arena remains inert. Save to a new hash-named file in an isolated scratch folder, never replace an existing library/map. An inspected or saved library SHA is required for subsequent mutations. The current form still requires a new review after a library job. Requires the BBTK branch containing zone-library.py and zone-candidate.py; native CI and owner map/device QA remain required. Zone Test runs via the separate game checkout/localhost builder; editor does not launch or publish a game automatically.
+
+### Opt-in Arena practice export
+
+Zone Library now has separate “Export No Landing test” and “Export Zone + Arena test” actions, both explicitly confirmed. The second passes --include-arena, accepts only the v2 runtime and exact reviewed Arena geometry, and supports Arena-only libraries. The save remains a new immutable candidate JSON file; the game builder independently verifies certified exported terrain and no PZ/void conflicts. Only local NPC practice is enabled in the game test; not public PvP. The old No Landing export remains available and unchanged. Native and exported-world QA are separate gates.

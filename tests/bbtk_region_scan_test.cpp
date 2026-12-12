@@ -474,6 +474,27 @@ int main(int argc,char **argv)
         &&service.hasZoneArtifact()&&!service.zoneArtifactIsLibrary()&&service.zoneArtifactSha().size()==64,qPrintable(service.status())))return 1;
     const auto newPackage=service.saveZoneArtifact(pzScratch.path());
     if(!check(!newPackage.isEmpty()&&read(newPackage).contains("bbtk-zone-candidate-envelope-v1"),"Zone package save failed"))return 1;
+    // Explicit Arena opt-in, including an Arena-only library. Reject a v1
+    // response when the caller requested v2, and reject mismatched geometry.
+    const auto arenaLibInput=pzScratch.filePath("arena-only.json");
+    QByteArray arenaLibJson=zoneLibJson;
+    arenaLibJson.replace("\"kind\":\"no-landing\"","\"kind\":\"arena\"");
+    arenaLibJson.replace("BLOCK_FLY_LANDING_ONLY","CUSTOM_ARENA_REFERENCE_ONLY");
+    const QByteArray arenaExportFixture=
+        "import sys,json,pathlib,hashlib\n"
+        "a=sys.argv[1:]; assert '--include-arena' in a and '--confirm-test-only' in a\n"
+        "lib=json.loads(pathlib.Path(a[a.index('--library')+1]).read_text(encoding='utf-8')); assert lib['librarySha256']==a[a.index('--expected-library-sha')+1]\n"
+        "schema='bbtk-zone-candidate-envelope-v1'; p=dict(schema=schema,status='TEST_ONLY',readyToActivate=False,worldSha256='e'*64,librarySha256=lib['librarySha256'],source=lib['source'],runtime=dict(schema='bbtk-zone-runtime-v2',activation='REVIEWED_CANDIDATE',zones=[],arenas=[{k:r[k] for k in ('key','rect','floors')} for r in lib['zones']]),excludedArenaKeys=[],pending=['TEST_BUILD_ADMISSION','ARENA_PRACTICE_QA'])\n"
+        "raw=json.dumps(p); print(json.dumps(dict(schema=schema,payloadJson=raw,payloadSha256=hashlib.sha256(raw.encode()).hexdigest())))\n";
+    if(!write(arenaLibInput,arenaLibJson)||!write(zoneExportScript,arenaExportFixture))return 1;
+    if(!check(!service.startZoneLibraryJob(zc,"export-arena",arenaLibInput,libSha,"",false)
+        &&service.startZoneLibraryJob(zc,"export-arena",arenaLibInput,libSha,"",true)&&waitForJob(service)
+        &&service.hasZoneArtifact()&&!service.zoneArtifactIsLibrary(),qPrintable(service.status())))return 1;
+    const auto arenaPackage=service.saveZoneArtifact(pzScratch.path());
+    if(!check(!arenaPackage.isEmpty()&&read(arenaPackage).contains("bbtk-zone-runtime-v2"),"Arena export save failed"))return 1;
+    auto wrongArena=arenaExportFixture;wrongArena.replace("bbtk-zone-runtime-v2","bbtk-no-landing-runtime-v1");
+    if(!write(zoneExportScript,wrongArena)||!check(service.startZoneLibraryJob(zc,"export-arena",arenaLibInput,libSha,"",true)
+        &&waitForJob(service)&&!service.hasZoneArtifact(),"Legacy payload accepted for explicit Arena export"))return 1;
     auto wrongLibraryFixture=zoneLibFixture;wrongLibraryFixture.replace("lib['zones']=[]","lib['zones']=lib['zones']");
     if(!write(zoneLibScript,wrongLibraryFixture)||!check(service.startZoneLibraryJob(zc,"remove",zoneLibInput,libSha,"room",true)
         &&waitForJob(service)&&!service.hasZoneArtifact(),"Mismatched library mutation accepted"))return 1;

@@ -386,13 +386,14 @@ bool zoneLibraryShape(const QJsonObject &obj)
 bool BbtkRegionScan::startZoneLibraryJob(const QVariantMap &c,const QString &action,
     const QString &library,const QString &expectedSha,const QString &removeKey,bool confirmed)
 {
-    if(busy()||!QStringList{"inspect","add","remove","export"}.contains(action)
+    if(busy()||!QStringList{"inspect","add","remove","export","export-arena"}.contains(action)
        ||(action!="inspect"&&!confirmed))return false;
     const auto repoText=localPath(c.value("repository"));
     const auto repo=QDir::isAbsolutePath(repoText)?QDir(repoText).canonicalPath():QString{};
     const auto map=inputFile(c.value("targetMap"),"otbm");
     const auto python=localPath(c.value("python"));
-    const auto script=repo.isEmpty()?QString{}:inputFile(QDir(repo).filePath(action=="export"?"tools/zone-candidate.py":"tools/zone-library.py"),"py");
+    const bool exporting=action=="export"||action=="export-arena";
+    const auto script=repo.isEmpty()?QString{}:inputFile(QDir(repo).filePath(exporting?"tools/zone-candidate.py":"tools/zone-library.py"),"py");
     if(repo.isEmpty()||map.isEmpty()||script.isEmpty()||!QDir(repo).relativeFilePath(script).startsWith("tools/"))return false;
     const auto libraryPath=library.trimmed().isEmpty()?QString{}:inputFile(library,"json");
     if(!library.trimmed().isEmpty()&&libraryPath.isEmpty())return false;
@@ -411,9 +412,10 @@ bool BbtkRegionScan::startZoneLibraryJob(const QVariantMap &c,const QString &act
     QStringList args{"-B",script};
     if(action=="inspect"){
         args<<"--inspect"<<"--map"<<map<<"--library"<<libraryPath;
-    }else if(action=="export"){
+    }else if(exporting){
         args<<"--map"<<map<<"--library"<<libraryPath<<"--repository"<<repo
             <<"--expected-library-sha"<<expectedSha<<"--confirm-test-only";
+        if(action=="export-arena")args<<"--include-arena";
     }else if(action=="remove"){
         static const QRegularExpression slug(QStringLiteral("^[a-z0-9][a-z0-9-]{0,47}$"));
         if(!slug.match(removeKey).hasMatch()||!expected.remove(QStringLiteral("bbtk.zone.")+removeKey))return false;
@@ -444,7 +446,7 @@ bool BbtkRegionScan::startZoneLibraryJob(const QVariantMap &c,const QString &act
     for(auto it=expected.constBegin();it!=expected.constEnd();++it)rows.append(it.value());
     resetZone();resetBuilder();resetAssetResult();resetGeometryResult();
     m_package.clear();m_packageSha.clear();m_packageSummary.clear();m_questRows=QJsonArray{};m_questSearch.clear();m_planInput.reset();
-    m_mode=action=="export"?Mode::ZoneExport:Mode::ZoneLibrary;
+    m_mode=exporting?Mode::ZoneExport:Mode::ZoneLibrary;
     m_zoneArtifactPrevious=prior;m_zoneArtifactSource=source;m_zoneArtifactExpectedRows=rows;
     m_zoneArtifactAction=action;m_zoneArtifactInputs={repo,map};
     return launch(repo,python,args,QStringLiteral("Checking saved-map Zone Library / test-only export…"));
@@ -467,23 +469,31 @@ bool BbtkRegionScan::acceptZoneArtifact(const QJsonObject &obj)
         const auto doc=QJsonDocument::fromJson(raw,&error);
         const auto p=doc.object(),runtime=p.value("runtime").toObject();
         const auto ready=p.value("readyToActivate");
-        QJsonArray zones,excluded;
+        const bool includeArena=m_zoneArtifactAction=="export-arena";
+        QJsonArray zones,arenas,excluded;
         for(const auto &v:m_zoneArtifactExpectedRows){
             const auto row=v.toObject();
-            if(row.value("kind").toString()=="arena")excluded.append(row.value("key"));
-            else zones.append(QJsonObject{{"key",row.value("key")},{"rect",row.value("rect")},{"floors",row.value("floors")}});
+            const QJsonObject geometry{{"key",row.value("key")},{"rect",row.value("rect")},{"floors",row.value("floors")}};
+            if(row.value("kind").toString()=="arena"){
+                if(includeArena)arenas.append(geometry);
+                else excluded.append(row.value("key"));
+            }else zones.append(geometry);
         }
+        const bool runtimeMatches=includeArena?
+            runtime.size()==4&&runtime.value("schema").toString()=="bbtk-zone-runtime-v2"
+                &&runtime.value("arenas")==arenas&&(!zones.isEmpty()||!arenas.isEmpty()):
+            runtime.size()==3&&runtime.value("schema").toString()=="bbtk-no-landing-runtime-v1"&&!zones.isEmpty();
         if(error.error!=QJsonParseError::NoError||!doc.isObject()||p.size()!=9
            ||p.value("schema").toString()!="bbtk-zone-candidate-envelope-v1"||p.value("status").toString()!="TEST_ONLY"
            ||!ready.isBool()||ready.toBool()||!zoneArtifactHash(p.value("worldSha256").toString())
            ||p.value("librarySha256")!=m_zoneArtifactPrevious.value("librarySha256")||p.value("source")!=m_zoneArtifactSource
-           ||runtime.size()!=3||runtime.value("schema").toString()!="bbtk-no-landing-runtime-v1"
-           ||runtime.value("activation").toString()!="REVIEWED_CANDIDATE"||zones.isEmpty()||runtime.value("zones")!=zones
+           ||!runtimeMatches
+           ||runtime.value("activation").toString()!="REVIEWED_CANDIDATE"||runtime.value("zones")!=zones
            ||p.value("excludedArenaKeys")!=excluded||!p.value("pending").toArray().contains(QJsonValue(QStringLiteral("TEST_BUILD_ADMISSION"))))return false;
     }
     m_zoneArtifact=m_stdout.trimmed();m_zoneArtifactSha=sha;m_report=m_zoneArtifact;
     m_summary=QStringLiteral("%1 — NOT activated.\nSHA-256: %2\nSave a new immutable JSON file in a separate scratch folder.")
-        .arg(m_mode==Mode::ZoneLibrary?QStringLiteral("Verified library candidate"):QStringLiteral("Verified No Landing test package"),sha);
+        .arg(m_mode==Mode::ZoneLibrary?QStringLiteral("Verified library candidate"):(m_zoneArtifactAction=="export-arena"?QStringLiteral("Verified Zone + Arena practice test package"):QStringLiteral("Verified No Landing test package")),sha);
     m_status=QStringLiteral("Zone artifact ready; no map or game save changed.");
     emit changed();return true;
 }
