@@ -160,6 +160,55 @@ int main(int argc,char **argv)
     invalidDest=dc; invalidDest["targetMap"]=map;
     if (!check(!service.startPlan(invalidDest) && service.hasPackage(),"Original source selected as target")) return 1;
     if (!write(script,planFixture) || !check(service.startPlan(dc) && waitForJob(service) && service.hasPlan(),"Plan recovery failed")) return 1;
+    // Quest viewer consumes only a package-matched, inert report. Real
+    // source XML/Lua hashing and global-ID scans are tested in BBTK CI.
+    auto questPackage=packageFixture;
+    questPackage.replace("pendingMetadata={}","pendingMetadata=dict(quests=[dict(position=[100,200,5],slot=[1],serverId=100,aid=20,uid=55000)])");
+    if (!write(script,questPackage) || !check(service.startPackage(pc) && waitForJob(service) && service.hasPackage(),"Quest package fixture failed")) return 1;
+    const auto sourceRoot=temp.filePath("OT source & root");
+    const auto targetRoot=temp.filePath("OT target & root");
+    QDir().mkpath(sourceRoot); QDir().mkpath(targetRoot);
+    const QByteArray questFixture=
+        "import sys,json,pathlib\n"
+        "a=sys.argv[1:]; assert a[4]=='--quest-reference' and a[6]=='--target-map' and a[8]=='--target-profile'\n"
+        "assert a[10:14]==['--anchor','300','400','3'] and a[14]=='--source-root' and pathlib.Path(a[15]).name=='OT source & root' and a[16]=='--target-root' and pathlib.Path(a[17]).name=='OT target & root'\n"
+        "p=json.loads(pathlib.Path(a[5]).read_text()); assert p['sha256']=='a'*64\n"
+        "empty=dict(count=0,samples=[],truncated=False); hit=dict(count=1,samples=[dict(position=[900,900,7],slot=[1],serverId=100)],truncated=False)\n"
+        "actions=dict(count=1,samples=[dict(matchedBy=['UID'],handler=dict(status='SCRIPT_HASHED_REFERENCE_ONLY',path='data/actions/scripts/quest/demo.lua',sha256='c'*64,storageHints=[50005]))],truncated=False)\n"
+        "journal=dict(count=1,samples=[dict(group='Danger Room',mission='Trial',storageId=50005,association='LEXICAL_SCRIPT_HINT',states=[dict(id='1',description='<b>Inert text</b>')])],truncated=False)\n"
+        "r=dict(referenceId='qref-'+'1'*24,sourcePosition=[100,200,5],candidatePosition=[300,400,3],slot=[1],sourceServerId=100,sourceAid=20,sourceUid=55000,sourceOccurrences=dict(UID=hit,AID=hit),targetCollisions=dict(UID=hit,AID=empty),sourceActions=actions,targetActions=empty,questJournal=journal,conditions=None,rewards=None,activation='NONE',status='REFERENCE_ONLY',blockers=['MANUAL_GAMEPLAY_REVIEW_REQUIRED','TARGET_UID_OCCUPIED'])\n"
+        "print(json.dumps(dict(schema=1,phase='quest-reference-library',readyToImport=False,packageSha256=p['sha256'],pastePlanSha256='b'*64,source=p['payload']['provenance'],target=dict(map=dict(name=pathlib.Path(a[7]).name)),anchor=[300,400,3],sourceRegistry=dict(actionsAvailable=True,questsAvailable=True),targetRegistry=dict(actionsAvailable=True),references=[r],counts=dict(references=1),referenceSha256='d'*64)))\n";
+    auto qc=dc; qc["sourceRoot"]=QUrl::fromLocalFile(sourceRoot).toString(); qc["targetRoot"]=targetRoot;
+    if (!write(script,questFixture) || !check(service.startQuestReference(qc) && waitForJob(service)
+        && service.hasQuestReport() && service.questReferenceCount()==1 && service.hasPackage()
+        && !service.hasPlan() && !service.canStageGeometry(),qPrintable(service.status()))) return 1;
+    const auto referenceId=QStringLiteral("qref-111111111111111111111111");
+    if (!check(service.findQuestReferences("uid:55000","all").size()==1
+        && service.findQuestReferences("aid:20","conflicts").size()==1
+        && service.findQuestReferences("sid:100","uid").size()==1
+        && service.findQuestReferences("Danger Room","all").size()==1
+        && service.findQuestReferences("uid:20","all").isEmpty()
+        && service.questDetail(referenceId).contains("X300 Y400 Z3")
+        && service.questDetail(referenceId).contains("<b>Inert text</b>")
+        && service.questDetail(referenceId).contains("Conditions/rewards: not verified"),"Quest search/detail failed")) return 1;
+    service.clearPlan();
+    if (!check(!service.hasQuestReport() && service.questReferenceCount()==0 && service.hasPackage()
+        && service.questDetail(referenceId).isEmpty(),"Quest result not cleared")) return 1;
+    auto invalidQuest=questFixture; invalidQuest.replace("candidatePosition=[300,400,3]","candidatePosition=[301,400,3]");
+    if (!write(script,invalidQuest) || !check(service.startQuestReference(qc) && waitForJob(service)
+        && !service.hasQuestReport() && service.hasPackage(),"Stale quest position accepted")) return 1;
+    invalidQuest=questFixture; invalidQuest.replace("activation='NONE'","activation='ACTIVE'");
+    if (!write(script,invalidQuest) || !check(service.startQuestReference(qc) && waitForJob(service)
+        && !service.hasQuestReport() && service.hasPackage(),"Active quest report accepted")) return 1;
+    invalidQuest=questFixture; invalidQuest.replace("sourceUid=55000","sourceUid=55001");
+    if (!write(script,invalidQuest) || !check(service.startQuestReference(qc) && waitForJob(service)
+        && !service.hasQuestReport() && service.hasPackage(),"Mismatched UID accepted")) return 1;
+    auto badRoot=qc; badRoot["sourceRoot"]=temp.filePath("not present");
+    if (!write(script,questFixture) || !check(!service.startQuestReference(badRoot) && service.hasPackage(),"Missing root accepted")) return 1;
+    if (!check(service.startQuestReference(qc) && waitForJob(service) && service.hasQuestReport(),"Quest report recovery failed")) return 1;
+    // Restore earlier generic package fixture before unrelated tests.
+    if (!write(script,packageFixture) || !check(service.startPackage(pc) && waitForJob(service) && service.hasPackage()
+        && !service.hasQuestReport(),"Quest state leaked into new package")) return 1;
     const auto assetScript=QDir(repo).filePath("tools/smart-region-assets.py");
     const auto scratch=temp.filePath("asset scratch");
     QDir().mkpath(scratch);

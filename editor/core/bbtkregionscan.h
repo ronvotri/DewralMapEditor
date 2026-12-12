@@ -23,6 +23,8 @@ class BbtkRegionScan : public QObject {
     Q_PROPERTY(bool hasReport READ hasReport NOTIFY changed)
     Q_PROPERTY(bool hasPackage READ hasPackage NOTIFY changed)
     Q_PROPERTY(bool hasPlan READ hasPlan NOTIFY changed)
+    Q_PROPERTY(bool hasQuestReport READ hasQuestReport NOTIFY changed)
+    Q_PROPERTY(int questReferenceCount READ questReferenceCount NOTIFY changed)
     Q_PROPERTY(bool hasAssetPlan READ hasAssetPlan NOTIFY changed)
     Q_PROPERTY(bool canStageAssets READ canStageAssets NOTIFY changed)
     Q_PROPERTY(QString candidateProfile READ candidateProfile NOTIFY changed)
@@ -45,6 +47,8 @@ public:
     bool hasReport() const { return !m_report.isEmpty(); }
     bool hasPackage() const { return !m_package.isEmpty(); }
     bool hasPlan() const { return hasReport() && m_mode == Mode::Plan; }
+    bool hasQuestReport() const { return hasReport() && m_mode == Mode::QuestReference; }
+    int questReferenceCount() const { return hasQuestReport() ? int(m_questRows.size()) : 0; }
     bool hasAssetPlan() const { return hasReport() && m_mode == Mode::AssetPlan; }
     bool canStageAssets() const { return !busy() && hasAssetPlan() && m_assetPlan.value("newItems").toInt()>0; }
     QString candidateProfile() const { return m_candidateProfile; }
@@ -62,6 +66,10 @@ public:
     Q_INVOKABLE bool startPreview(const QVariantMap &configuration);
     Q_INVOKABLE bool startPackage(const QVariantMap &configuration);
     Q_INVOKABLE bool startPlan(const QVariantMap &configuration);
+    Q_INVOKABLE bool startQuestReference(const QVariantMap &configuration);
+    Q_INVOKABLE QVariantList findQuestReferences(const QString &query, const QString &kind) const;
+    Q_INVOKABLE QString questDetail(const QString &id) const;
+    Q_INVOKABLE bool copyQuestPosition(const QString &id, bool destination) const;
     Q_INVOKABLE bool startAssetPlan(const QVariantMap &configuration);
     Q_INVOKABLE bool stageAssets(const QVariantMap &configuration);
     Q_INVOKABLE bool stageGeometry(const QVariantMap &configuration);
@@ -75,7 +83,9 @@ public:
 signals:
     void changed();
 private:
-    enum class Mode { Scan, Preview, Package, Plan, AssetPlan, AssetStage, GeometryStage, GeometryRestore };
+    enum class Mode { Scan, Preview, Package, Plan, AssetPlan, AssetStage, GeometryStage, GeometryRestore, QuestReference };
+    bool acceptQuestReference(const QJsonObject &obj);
+    QJsonObject questRow(const QString &id) const;
     void resetGeometryResult();
     bool acceptGeometryStage(const QJsonObject &obj);
     bool acceptGeometryRestore(const QJsonObject &obj);
@@ -98,6 +108,8 @@ private:
     QString m_packageSummary, m_packageSha, m_targetName;
     QJsonArray m_planAnchor, m_planRect, m_planFloors;
     QJsonObject m_assetPlan;
+    QJsonArray m_questRows;
+    QStringList m_questSearch;
     QStringList m_assetInputs;
     QString m_assetScratch, m_candidateProfile;
     QJsonObject m_geometryPlan, m_geometryReceipt;

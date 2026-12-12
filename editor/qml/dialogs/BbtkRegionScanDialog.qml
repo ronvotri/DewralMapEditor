@@ -27,6 +27,7 @@ DmeDialog {
         sourceName.text = entry.name || "";
         sourceMap.text = entry.map || "";
         sourceProfile.text = entry.profile || "";
+        questSourceRoot.text = entry.questRoot || "";
         sourceList.currentIndex = index + 1;
         notice = "";
         service.clearReport();
@@ -34,7 +35,8 @@ DmeDialog {
     }
     function remember() {
         settings.bbtkRegionSourcesJson = JSON.stringify({schema:1, sources:sources,
-            repository:repoField.text, python:pythonField.text, targetProfile:targetProfile.text});
+            repository:repoField.text, python:pythonField.text, targetProfile:targetProfile.text,
+            questTargetRoot:questTargetRoot.text});
     }
     function storeSource() {
         const name = sourceName.text.trim();
@@ -47,7 +49,8 @@ DmeDialog {
             return;
         }
         let rows = sources.slice();
-        const row = {name:name, map:sourceMap.text.trim(), profile:sourceProfile.text.trim()};
+        const row = {name:name, map:sourceMap.text.trim(), profile:sourceProfile.text.trim(),
+            questRoot:questSourceRoot.text.trim()};
         if (selected < 0) {
             if (rows.length >= 100) { notice = "Source registry limit: 100."; return; }
             rows.push(row);
@@ -68,6 +71,7 @@ DmeDialog {
         repoField.text = config.repository || sync.repository || "";
         pythonField.text = config.python || sync.python || "python";
         targetProfile.text = config.targetProfile || "";
+        questTargetRoot.text = typeof config.questTargetRoot === "string" ? config.questTargetRoot : "";
         selectSource(sources.length > 0 ? 0 : -1);
     }
     onClosed: { if (service.busy) service.cancel(); remember() }
@@ -82,6 +86,14 @@ DmeDialog {
     FolderDialog {
         id: geometryScratchPicker
         onAccepted: geometryScratchField.text=selectedFolder.toString()
+    }
+    FolderDialog {
+        id: questRootPicker
+        property bool targetRoot: false
+        onAccepted: {
+            if (targetRoot) questTargetRoot.text=selectedFolder.toString();
+            else questSourceRoot.text=selectedFolder.toString();
+        }
     }
     function geometryConfiguration() {
         return {repository:repoField.text,python:pythonField.text,map:sourceMap.text,
@@ -267,6 +279,105 @@ DmeDialog {
             }
         }
     }
+    DmeDialog {
+        id: questViewer
+        title: "Quest Reference Manager"
+        movable: false
+        width: Math.min(860, Math.max(1, dialog.viewportWidth-20))
+        height: Math.min(710, Math.max(1, dialog.viewportHeight-20))
+        property string selectedId: ""
+        readonly property var entries: dialog.service.hasQuestReport
+            ? dialog.service.findQuestReferences(questSearch.text,["all","uid","aid","conflicts"][questFilter.currentIndex] || "all") : []
+        onOpened: {
+            selectedId="";
+            questSearch.text="";
+            questFilter.currentIndex=0;
+        }
+        onEntriesChanged: {
+            if (!entries.some(row=>row.id===selectedId))
+                selectedId=entries.length>0 ? entries[0].id : "";
+        }
+        contentItem: Column {
+            spacing: 6
+            Text {
+                width: parent.width; wrapMode: Text.WordWrap; color: FluentColors.c("text"); textFormat: Text.PlainText
+                text: "REFERENCE ONLY — no scripts executed or quests activated. AID/UID belong to source; destination coordinates are proposals."
+            }
+            DmeTextField {
+                id: questSearch; width: parent.width
+                placeholderText: "Search name, UID:55000, AID:20, SID:100, position or script..."
+            }
+            DmeComboBox {
+                id: questFilter; width: parent.width
+                model: ["All references","Has UID","Has AID","ID conflicts / reuse"]
+            }
+            Text {
+                width: parent.width; color: FluentColors.c("text")
+                text: questViewer.entries.length+" / "+dialog.service.questReferenceCount+" references"
+            }
+            ListView {
+                id: questList
+                width: parent.width; height: Math.max(50,Math.min(220,questViewer.availableHeight*0.31))
+                clip: true; spacing: 2
+                model: questViewer.entries
+                ScrollBar.vertical: ScrollBar {}
+                delegate: Rectangle {
+                    id: questRowDelegate
+                    required property var modelData
+                    width: questList.width; height: 64
+                    color: questViewer.selectedId===modelData.id ? "#35495a" : "transparent"
+                    border.color: questViewer.selectedId===modelData.id ? "#7190a9" : "#50565e"
+                    radius: 4
+                    Column {
+                        anchors.fill: parent; anchors.margins: 5
+                        spacing: 1
+                        Text {
+                            width: parent.width; elide: Text.ElideRight; textFormat: Text.PlainText
+                            color: FluentColors.c("text"); font.bold: true
+                            text: (questRowDelegate.modelData.conflict ? "⚠ " : "")+questRowDelegate.modelData.name
+                        }
+                        Text { width: parent.width; elide: Text.ElideRight; color: FluentColors.c("text"); textFormat: Text.PlainText; text: questRowDelegate.modelData.ids }
+                        Text { width: parent.width; elide: Text.ElideRight; color: FluentColors.c("text"); textFormat: Text.PlainText; text: questRowDelegate.modelData.location }
+                    }
+                    MouseArea { anchors.fill: parent; onClicked: questViewer.selectedId=questRowDelegate.modelData.id }
+                }
+            }
+            ScrollView {
+                id: questDetailScroll
+                width: parent.width
+                height: Math.max(60,questViewer.availableHeight-questList.height-questViewer.availableHeight*0.20-115)
+                clip: true
+                TextArea {
+                    readOnly: true; selectByMouse: true; wrapMode: TextEdit.Wrap
+                    textFormat: TextEdit.PlainText
+                    color: FluentColors.c("text")
+                    text: dialog.service.hasQuestReport && questViewer.selectedId.length
+                        ? dialog.service.questDetail(questViewer.selectedId)
+                        : "Select a quest reference."
+                }
+            }
+            Flow {
+                width: parent.width; spacing: 6
+                DmeButton {
+                    text: "Copy source XYZ"; enabled: questViewer.selectedId.length>0 && dialog.service.hasQuestReport
+                    onClicked: dialog.notice=dialog.service.copyQuestPosition(questViewer.selectedId,false) ? "Source X,Y,Z copied." : "No position copied."
+                }
+                DmeButton {
+                    text: "Copy candidate XYZ"; enabled: questViewer.selectedId.length>0 && dialog.service.hasQuestReport
+                    onClicked: dialog.notice=dialog.service.copyQuestPosition(questViewer.selectedId,true) ? "Candidate X,Y,Z copied (not activated)." : "No position copied."
+                }
+                DmeButton {
+                    text: "Copy full JSON"; enabled: dialog.service.hasQuestReport
+                    onClicked: dialog.notice=dialog.service.copyReport() ? "Reference JSON copied." : "No report copied."
+                }
+                DmeButton { text: "Close"; onClicked: questViewer.close() }
+            }
+            Text {
+                width: parent.width; color: FluentColors.c("text"); wrapMode: Text.WordWrap; textFormat: Text.PlainText
+                text: dialog.notice
+            }
+        }
+    }
     contentItem: Flickable {
         clip: true
         contentWidth: width
@@ -405,7 +516,7 @@ DmeDialog {
                 }
                 DmeButton { text: "Cancel job"; enabled: dialog.service.busy; onClicked: dialog.service.cancel() }
                 DmeButton {
-                    text: dialog.service.hasPlan ? "Copy paste plan JSON" : dialog.service.hasAssetPlan ? "Copy asset plan JSON" : "Copy full JSON report"; enabled: dialog.service.hasReport && !dialog.service.busy
+                    text: dialog.service.hasPlan ? "Copy paste plan JSON" : dialog.service.hasAssetPlan ? "Copy asset plan JSON" : dialog.service.hasQuestReport ? "Copy quest reference JSON" : "Copy full JSON report"; enabled: dialog.service.hasReport && !dialog.service.busy
                     onClicked: dialog.notice = dialog.service.copyReport() ? "Report copied." : "No report copied."
                 }
             }
@@ -466,6 +577,53 @@ DmeDialog {
                         targetProfile:targetProfile.text,targetMap:targetMap.text,
                         rect:[x1.value,y1.value,x2.value,y2.value],top:topField.value,bottom:bottomField.value,
                         anchor:[destX.value,destY.value,destZ.value]});
+                }
+            }
+            Rectangle { width: parent.width; height: 1; color: "#50565e" }
+            Text {
+                width: parent.width; wrapMode: Text.WordWrap; color: FluentColors.c("text")
+                font.bold: true
+                text: "Quest Reference Manager"
+            }
+            Text {
+                width: parent.width; wrapMode: Text.WordWrap; color: FluentColors.c("text")
+                text: "Optional local OT roots: only actions.xml, quests.xml and matched Lua hashes are read. Without roots, inspect map IDs and coordinates only. Source roots can be saved with the OT reference above."
+            }
+            Row {
+                width: parent.width; spacing: 6
+                DmeTextField {
+                    id: questSourceRoot; width: parent.width-76; enabled: !dialog.service.busy
+                    placeholderText: "Optional source OT root"
+                    onTextChanged: dialog.service.clearPlan()
+                }
+                DmeButton { text: "Browse"; width: 70; enabled: !dialog.service.busy; onClicked: {questRootPicker.targetRoot=false;questRootPicker.open()} }
+            }
+            Row {
+                width: parent.width; spacing: 6
+                DmeTextField {
+                    id: questTargetRoot; width: parent.width-76; enabled: !dialog.service.busy
+                    placeholderText: "Optional target OT root"
+                    onTextChanged: dialog.service.clearPlan()
+                }
+                DmeButton { text: "Browse"; width: 70; enabled: !dialog.service.busy; onClicked: {questRootPicker.targetRoot=true;questRootPicker.open()} }
+            }
+            Flow {
+                width: parent.width; spacing: 6
+                DmeButton {
+                    text: "Scan quest references"
+                    enabled: !dialog.service.busy && dialog.service.hasPackage && targetMap.text.length>0 && targetProfile.text.length>0
+                    onClicked: {
+                        const config=dialog.geometryConfiguration();
+                        config.sourceRoot=questSourceRoot.text;
+                        config.targetRoot=questTargetRoot.text;
+                        dialog.notice="";
+                        dialog.service.startQuestReference(config);
+                    }
+                }
+                DmeButton {
+                    text: "Open reference viewer ("+dialog.service.questReferenceCount+")"
+                    enabled: !dialog.service.busy && dialog.service.hasQuestReport
+                    onClicked: {dialog.notice="";questViewer.open()}
                 }
             }
             Rectangle { width: parent.width; height: 1; color: "#50565e" }

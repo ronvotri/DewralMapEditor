@@ -80,9 +80,12 @@ bool BbtkRegionScan::reject(const QString &message)
     if (m_mode == Mode::AssetStage || m_mode == Mode::GeometryStage || m_mode == Mode::GeometryRestore)
         m_status += QStringLiteral(" Check the selected scratch directory for any completed candidate or interrupted staging folder. Never activate an unverified result.");
     resetAssetResult();
+    m_questRows = QJsonArray{};
+    m_questSearch.clear();
     if (m_mode != Mode::GeometryRestore) resetGeometryResult();
     if (m_mode != Mode::Plan && m_mode != Mode::AssetPlan && m_mode != Mode::AssetStage
-        && m_mode != Mode::GeometryStage && m_mode != Mode::GeometryRestore) {
+        && m_mode != Mode::GeometryStage && m_mode != Mode::GeometryRestore
+        && m_mode != Mode::QuestReference) {
         m_package.clear();
         m_packageSummary.clear();
         m_packageSha.clear();
@@ -116,6 +119,8 @@ void BbtkRegionScan::clearReport()
     if (busy()) return;
     resetAssetResult();
     resetGeometryResult();
+    m_questRows=QJsonArray{};
+    m_questSearch.clear();
     m_package.clear();
     m_packageSummary.clear();
     m_packageSha.clear();
@@ -128,9 +133,12 @@ void BbtkRegionScan::clearReport()
 void BbtkRegionScan::clearPlan()
 {
     if (busy() || (m_mode != Mode::Plan && m_mode != Mode::AssetPlan && m_mode != Mode::AssetStage
-        && m_mode != Mode::GeometryStage && m_mode != Mode::GeometryRestore)) return;
+        && m_mode != Mode::GeometryStage && m_mode != Mode::GeometryRestore
+        && m_mode != Mode::QuestReference)) return;
     resetAssetResult();
     resetGeometryResult();
+    m_questRows=QJsonArray{};
+    m_questSearch.clear();
     m_report.clear();
     m_summary = m_packageSummary;
     m_status = hasPackage() ? QStringLiteral("Smart Copy package retained — destination plan cleared.") : QString{};
@@ -165,6 +173,10 @@ bool BbtkRegionScan::startPackage(const QVariantMap &c)
 bool BbtkRegionScan::startPlan(const QVariantMap &c)
 {
     return startJob(c, Mode::Plan);
+}
+bool BbtkRegionScan::startQuestReference(const QVariantMap &c)
+{
+    return startJob(c,Mode::QuestReference);
 }
 bool BbtkRegionScan::startAssetPlan(const QVariantMap &c)
 {
@@ -213,12 +225,15 @@ bool BbtkRegionScan::startJob(const QVariantMap &c, Mode mode)
     if (busy()) return false;
     const bool asset = mode == Mode::AssetPlan || mode == Mode::AssetStage;
     const bool geometry = mode == Mode::GeometryStage;
+    const bool quest = mode == Mode::QuestReference;
+    m_questRows=QJsonArray{};
+    m_questSearch.clear();
     if (mode != Mode::AssetStage) resetAssetResult();
     if (!geometry) resetGeometryResult();
     m_mode = mode;
     m_planInput.reset();
     m_report.clear();
-    if (mode != Mode::Plan && !asset && !geometry) {
+    if (mode != Mode::Plan && !asset && !geometry && !quest) {
         m_package.clear();
         m_packageSummary.clear();
         m_packageSha.clear();
@@ -238,7 +253,7 @@ bool BbtkRegionScan::startJob(const QVariantMap &c, Mode mode)
     const QString map = inputFile(c.value("map"), "otbm");
     const QString source = inputFile(c.value("sourceProfile"), "json");
     const QString target = inputFile(c.value("targetProfile"), "json");
-    if (map.isEmpty() || source.isEmpty() || ((mode == Mode::Scan || mode == Mode::Plan || asset || geometry) && target.isEmpty()))
+    if (map.isEmpty() || source.isEmpty() || ((mode == Mode::Scan || mode == Mode::Plan || asset || geometry || quest) && target.isEmpty()))
         return reject(QStringLiteral("Choose an existing source OTBM and required explicit JSON profile(s)."));
     const auto rect = c.value("rect").toList();
     if (rect.size() != 4) return reject(QStringLiteral("Enter four rectangle coordinates."));
@@ -260,7 +275,7 @@ bool BbtkRegionScan::startJob(const QVariantMap &c, Mode mode)
     for (const int n : r) m_rect.append(n);
     m_floors = QJsonArray{};
     for (int z = top; z <= bottom; ++z) m_floors.append(z);
-    if (mode == Mode::Plan || asset || geometry) {
+    if (mode == Mode::Plan || asset || geometry || quest) {
         const auto payload = QJsonDocument::fromJson(m_package).object().value("payload").toObject();
         const auto selection = payload.value("selection").toObject();
         const auto origin = payload.value("provenance").toObject().value("map").toObject();
@@ -322,10 +337,20 @@ bool BbtkRegionScan::startJob(const QVariantMap &c, Mode mode)
                     return reject(QStringLiteral("Choose an existing isolated map scratch directory."));
                 m_geometryAllowRemap=c.value("allowEquivalentRemap").toBool();
             } else m_geometryInputs=inputs;
-            args << (geometry ? "--stage-geometry" : "--plan-paste") << m_planInput->fileName()
+            args << (geometry ? "--stage-geometry" : quest ? "--quest-reference" : "--plan-paste") << m_planInput->fileName()
                  << "--target-map" << targetMap << "--target-profile" << target
                  << "--anchor" << QString::number(m_planAnchor[0].toInt())
                  << QString::number(m_planAnchor[1].toInt()) << QString::number(m_planAnchor[2].toInt());
+            if (quest) {
+                for (const auto key:{"sourceRoot","targetRoot"}) {
+                    const auto text=localPath(c.value(key));
+                    if (text.isEmpty()) continue;
+                    const auto root=QDir::isAbsolutePath(text) ? QDir(text).canonicalPath() : QString{};
+                    if (root.isEmpty())
+                        return reject(QStringLiteral("Choose an existing optional OT reference root."));
+                    args << (QString::fromLatin1(key)=="sourceRoot" ? "--source-root" : "--target-root") << root;
+                }
+            }
             if (geometry) {
                 args << "--scratch-root" << m_geometryScratch
                      << "--expected-plan-sha" << m_geometryPlan.value("planSha256").toString()
@@ -346,6 +371,7 @@ bool BbtkRegionScan::startJob(const QVariantMap &c, Mode mode)
     const auto status = preview ? QStringLiteral("Rendering isolated source preview…")
         : mode == Mode::Package ? QStringLiteral("Creating inert Smart Copy package…")
         : mode == Mode::Plan ? QStringLiteral("Checking saved destination and source package…")
+        : quest ? QStringLiteral("Reading quest references and checking source/target IDs…")
         : mode == Mode::AssetPlan ? QStringLiteral("Planning missing static catalogue assets…")
         : mode == Mode::AssetStage ? QStringLiteral("Creating isolated catalogue backup and candidate…")
         : geometry ? QStringLiteral("Creating isolated map backup and geometry candidate…")
@@ -409,6 +435,11 @@ void BbtkRegionScan::finish(int code, QProcess::ExitStatus exit)
         const bool valid=error.error == QJsonParseError::NoError && doc.isObject()
             && (m_mode == Mode::AssetPlan ? acceptAssetPlan(obj) : acceptAssetStage(obj));
         if (!valid) reject(QStringLiteral("Invalid or mismatched asset sync result; no activation authorized."));
+        return;
+    }
+    if (m_mode == Mode::QuestReference) {
+        if (error.error != QJsonParseError::NoError || !doc.isObject() || !acceptQuestReference(obj))
+            reject(QStringLiteral("Invalid or mismatched quest reference report; no activation authorized."));
         return;
     }
     if (m_mode == Mode::Plan) {
@@ -586,6 +617,236 @@ bool BbtkRegionScan::acceptPlan(const QJsonObject &obj)
         : QStringLiteral("Destination plan complete — BLOCKED, no map written.");
     emit changed();
     return true;
+}
+namespace {
+QString questPosition(const QJsonArray &pos)
+{
+    if (pos.size()!=3) return {};
+    return QStringLiteral("X%1 Y%2 Z%3").arg(pos[0].toInt()).arg(pos[1].toInt()).arg(pos[2].toInt());
+}
+bool questNumber(const QJsonValue &v,int max,int &out)
+{
+    if (!v.isDouble()) return false;
+    const double n=v.toDouble();
+    if (!std::isfinite(n) || n<0 || n>max || std::floor(n)!=n) return false;
+    out=int(n);
+    return true;
+}
+bool questPosValid(const QJsonArray &p)
+{
+    int n;
+    return p.size()==3 && questNumber(p[0],65535,n) && questNumber(p[1],65535,n) && questNumber(p[2],15,n);
+}
+bool questDetailsValid(const QJsonValue &v)
+{
+    if (!v.isObject()) return false;
+    const auto object=v.toObject();
+    int count;
+    const auto samples=object.value("samples");
+    return questNumber(object.value("count"),2147483647,count) && samples.isArray()
+        && samples.toArray().size()<=32 && samples.toArray().size()<=count
+        && object.value("truncated").isBool()
+        && object.value("truncated").toBool()==(count>samples.toArray().size());
+}
+QStringList stringValues(const QJsonArray &values)
+{
+    QStringList result;
+    for (const auto v:values) result<<v.toString();
+    return result;
+}
+}
+bool BbtkRegionScan::acceptQuestReference(const QJsonObject &obj)
+{
+    const auto payload=QJsonDocument::fromJson(m_package).object().value("payload").toObject();
+    const auto pending=payload.value("pendingMetadata").toObject().value("quests");
+    const auto ready=obj.value("readyToImport");
+    const auto rows=obj.value("references").toArray();
+    const auto counts=obj.value("counts").toObject();
+    static const QRegularExpression hex(QStringLiteral("^[0-9a-f]{64}$"));
+    static const QRegularExpression identity(QStringLiteral("^qref-[0-9a-f]{24}$"));
+    if (obj.value("schema").toInt()!=1 || obj.value("phase").toString()!="quest-reference-library"
+        || !ready.isBool() || ready.toBool() || obj.value("packageSha256").toString()!=m_packageSha
+        || obj.value("source")!=payload.value("provenance")
+        || obj.value("target").toObject().value("map").toObject().value("name").toString()!=m_targetName
+        || obj.value("anchor").toArray()!=m_planAnchor
+        || !pending.isArray() || !obj.value("references").isArray() || rows.size()>4096
+        || rows.size()!=pending.toArray().size() || counts.value("references").toInt(-1)!=rows.size()
+        || !obj.value("sourceRegistry").isObject() || !obj.value("targetRegistry").isObject()
+        || !hex.match(obj.value("referenceSha256").toString()).hasMatch()
+        || !hex.match(obj.value("pastePlanSha256").toString()).hasMatch()
+        || m_stdout.trimmed().size()>12*1024*1024)
+        return false;
+    QSet<QString> ids;
+    QStringList searchable;
+    const auto origin=payload.value("selection").toObject().value("anchor").toArray();
+    const auto evidence=pending.toArray();
+    if (!questPosValid(origin) || !questPosValid(m_planAnchor)) return false;
+    int flagged=0;
+    for (qsizetype i=0;i<rows.size();++i) {
+        const auto row=rows[i].toObject();
+        const auto src=evidence[i].toObject();
+        const auto id=row.value("referenceId").toString();
+        const auto pos=row.value("sourcePosition").toArray(), dest=row.value("candidatePosition").toArray();
+        const auto slot=row.value("slot").toArray();
+        int aid,uid,sid;
+        if (!identity.match(id).hasMatch() || ids.contains(id)
+            || !questPosValid(pos) || !questPosValid(dest) || slot.isEmpty()
+            || row.value("sourcePosition")!=src.value("position") || row.value("slot")!=src.value("slot")
+            || row.value("sourceUid")!=src.value("uid") || row.value("sourceAid")!=src.value("aid")
+            || row.value("sourceServerId")!=src.value("serverId")
+            || !questNumber(row.value("sourceUid"),65535,uid) || !questNumber(row.value("sourceAid"),65535,aid)
+            || !questNumber(row.value("sourceServerId"),65535,sid) || sid==0 || (!aid && !uid)
+            || row.value("activation").toString()!="NONE" || row.value("status").toString()!="REFERENCE_ONLY"
+            || !row.value("conditions").isNull() || !row.value("rewards").isNull()
+            || !row.value("blockers").isArray() || row.value("blockers").toArray().isEmpty()
+            || !questDetailsValid(row.value("sourceActions")) || !questDetailsValid(row.value("targetActions"))
+            || !questDetailsValid(row.value("questJournal")))
+            return false;
+        for (int k=0;k<3;++k)
+            if (dest[k].toInt()!=pos[k].toInt()+m_planAnchor[k].toInt()-origin[k].toInt()) return false;
+        for (const auto v:slot) {
+            int n;
+            if (!questNumber(v,2147483647,n)) return false;
+        }
+        for (const auto k:{"UID","AID"})
+            if (!questDetailsValid(row.value("sourceOccurrences").toObject().value(k))
+                || !questDetailsValid(row.value("targetCollisions").toObject().value(k))) return false;
+        for (const auto blocker:row.value("blockers").toArray())
+            if (!blocker.isString()) return false;
+        if (!row.value("blockers").toArray().contains(QJsonValue(QStringLiteral("MANUAL_GAMEPLAY_REVIEW_REQUIRED"))))
+            return false;
+        ids.insert(id);
+        const auto collisions=row.value("targetCollisions").toObject();
+        if (collisions.value("UID").toObject().value("count").toInt()>0
+            || collisions.value("AID").toObject().value("count").toInt()>0
+            || row.value("sourceOccurrences").toObject().value("UID").toObject().value("count").toInt()>1
+            || row.value("targetActions").toObject().value("count").toInt()>0) ++flagged;
+        // Compact searchable index only; detailed source evidence stays in
+        // the bounded JSON report. All strings are displayed as plain text.
+        QStringList words{id,QString::number(uid),QString::number(aid),QString::number(sid),
+                          questPosition(pos),questPosition(dest),stringValues(row.value("blockers").toArray()).join(' ')};
+        for (const auto mission:row.value("questJournal").toObject().value("samples").toArray()) {
+            const auto m=mission.toObject();
+            words<<m.value("group").toString()<<m.value("mission").toString();
+        }
+        for (const auto action:row.value("sourceActions").toObject().value("samples").toArray())
+            words<<action.toObject().value("handler").toObject().value("path").toString();
+        searchable<<words.join(' ').toCaseFolded();
+    }
+    m_questRows=rows;
+    m_questSearch=searchable;
+    m_report=m_stdout;
+    const auto sourceRegistry=obj.value("sourceRegistry").toObject();
+    const auto targetRegistry=obj.value("targetRegistry").toObject();
+    m_summary=QStringLiteral("Quest references: %1 · ID conflicts/reuse: %2\n"
+        "Source actions: %3 · Quest journal: %4 · Target actions: %5\n"
+        "Reference-only. No quest activated, no script imported. Open Quest Reference Manager or copy the full JSON report.")
+        .arg(rows.size()).arg(flagged)
+        .arg(sourceRegistry.value("actionsAvailable").toBool()?"available":"missing/not provided")
+        .arg(sourceRegistry.value("questsAvailable").toBool()?"available":"missing/not provided")
+        .arg(targetRegistry.value("actionsAvailable").toBool()?"available":"missing/not provided");
+    m_status=QStringLiteral("Quest reference report complete — read-only.");
+    emit changed();
+    return true;
+}
+QVariantList BbtkRegionScan::findQuestReferences(const QString &query,const QString &kind) const
+{
+    QVariantList result;
+    if (busy() || !hasQuestReport()) return result;
+    const auto search=query.trimmed().toCaseFolded();
+    const auto selector=kind.toCaseFolded();
+    static const QRegularExpression exact(QStringLiteral("^(uid|aid|sid):\\s*([0-9]{1,5})$"));
+    const auto match=exact.match(search);
+    for (qsizetype i=0;i<m_questRows.size();++i) {
+        const auto row=m_questRows[i].toObject();
+        const int uid=row.value("sourceUid").toInt(), aid=row.value("sourceAid").toInt(), sid=row.value("sourceServerId").toInt();
+        const auto target=row.value("targetCollisions").toObject();
+        const int uidHits=target.value("UID").toObject().value("count").toInt();
+        const int aidHits=target.value("AID").toObject().value("count").toInt();
+        const bool conflict=uidHits>0 || aidHits>0
+            || row.value("sourceOccurrences").toObject().value("UID").toObject().value("count").toInt()>1
+            || row.value("targetActions").toObject().value("count").toInt()>0;
+        if ((selector=="uid" && uid==0) || (selector=="aid" && aid==0) || (selector=="conflicts" && !conflict)) continue;
+        if (match.hasMatch()) {
+            const int wanted=match.captured(2).toInt();
+            const auto k=match.captured(1);
+            if (wanted==0 || (k=="uid"?uid:k=="aid"?aid:sid)!=wanted) continue;
+        } else if (!search.isEmpty() && !m_questSearch.at(i).contains(search)) continue;
+        QString name;
+        const auto missions=row.value("questJournal").toObject().value("samples").toArray();
+        if (!missions.isEmpty()) {
+            const auto mission=missions[0].toObject();
+            name=mission.value("group").toString();
+            if (!mission.value("mission").toString().isEmpty()) name+=QStringLiteral(" / ")+mission.value("mission").toString();
+        }
+        if (name.trimmed().isEmpty()) name=QStringLiteral("Unidentified quest object");
+        // A compact list model, not full JSON for every delegate.
+        result.append(QVariantMap{{"id",row.value("referenceId").toString()},{"name",name},
+            {"ids",QStringLiteral("UID %1 · AID %2 · SID %3").arg(uid).arg(aid).arg(sid)},
+            {"location",questPosition(row.value("sourcePosition").toArray())+QStringLiteral(" → ")+questPosition(row.value("candidatePosition").toArray())},
+            {"conflict",conflict}});
+    }
+    return result;
+}
+QJsonObject BbtkRegionScan::questRow(const QString &id) const
+{
+    if (busy() || !hasQuestReport()) return {};
+    for (const auto row:m_questRows)
+        if (row.toObject().value("referenceId").toString()==id) return row.toObject();
+    return {};
+}
+QString BbtkRegionScan::questDetail(const QString &id) const
+{
+    const auto row=questRow(id);
+    if (row.isEmpty()) return {};
+    QStringList lines{QStringLiteral("REFERENCE ONLY — NOT AN ACTIVE QUEST"),
+        QStringLiteral("Source: %1 · Candidate: %2").arg(questPosition(row.value("sourcePosition").toArray()),
+                                                          questPosition(row.value("candidatePosition").toArray())),
+        QStringLiteral("UID %1 · AID %2 · Server item %3").arg(row.value("sourceUid").toInt()).arg(row.value("sourceAid").toInt()).arg(row.value("sourceServerId").toInt()),
+        QStringLiteral("Object slot: ")+QString::fromUtf8(QJsonDocument(row.value("slot").toArray()).toJson(QJsonDocument::Compact)),
+        QStringLiteral("Conditions/rewards: not verified"),
+        QStringLiteral("\nReview flags:")};
+    lines<<stringValues(row.value("blockers").toArray());
+    for (const auto key:{"UID","AID"}) {
+        const auto src=row.value("sourceOccurrences").toObject().value(key).toObject();
+        const auto dst=row.value("targetCollisions").toObject().value(key).toObject();
+        lines<<QStringLiteral("\n%1 occurrences: source %2 · target %3").arg(QString::fromLatin1(key)).arg(src.value("count").toInt()).arg(dst.value("count").toInt());
+        for (const auto location:dst.value("samples").toArray()) lines<<QStringLiteral("  Target: ")+questPosition(location.toObject().value("position").toArray());
+        if (dst.value("truncated").toBool()) lines<<QStringLiteral("  More matches omitted from samples.");
+    }
+    const auto actions=row.value("sourceActions").toObject();
+    lines<<QStringLiteral("\nSource actions: %1").arg(actions.value("count").toInt());
+    for (const auto value:actions.value("samples").toArray()) {
+        const auto act=value.toObject(), handler=act.value("handler").toObject();
+        lines<<stringValues(act.value("matchedBy").toArray()).join('/')+QStringLiteral(": ")+handler.value("status").toString();
+        if (!handler.value("path").toString().isEmpty()) lines<<handler.value("path").toString();
+        if (!handler.value("sha256").toString().isEmpty()) lines<<QStringLiteral("SHA-256: ")+handler.value("sha256").toString();
+        if (!handler.value("storageHints").toArray().isEmpty())
+            lines<<QStringLiteral("Literal storage hints: ")+QString::fromUtf8(QJsonDocument(handler.value("storageHints").toArray()).toJson(QJsonDocument::Compact));
+    }
+    if (actions.value("truncated").toBool()) lines<<QStringLiteral("More source registrations omitted from samples.");
+    lines<<QStringLiteral("Target action registrations matching UID/AID: %1").arg(row.value("targetActions").toObject().value("count").toInt());
+    const auto journal=row.value("questJournal").toObject();
+    lines<<QStringLiteral("\nJournal evidence: %1 (association is not verified gameplay)").arg(journal.value("count").toInt());
+    for (const auto value:journal.value("samples").toArray()) {
+        const auto m=value.toObject();
+        lines<<QStringLiteral("%1 / %2 · storage %3 · %4").arg(m.value("group").toString(),m.value("mission").toString()).arg(m.value("storageId").toInt()).arg(m.value("association").toString());
+        for (const auto stage:m.value("states").toArray())
+            lines<<stage.toObject().value("id").toString()+QStringLiteral(": ")+stage.toObject().value("description").toString();
+    }
+    if (journal.value("truncated").toBool()) lines<<QStringLiteral("More journal matches omitted from samples.");
+    lines<<QStringLiteral("\nFull retained evidence: copy the JSON report. Never assign a source ID without review.");
+    // Bound the visible text independently of the full report. Keep the
+    // original evidence available via the JSON clipboard action.
+    const auto detail=lines.join('\n');
+    return detail.size()>65536 ? detail.left(65536)+QStringLiteral("\n[Display truncated; copy JSON for full evidence.]") : detail;
+}
+bool BbtkRegionScan::copyQuestPosition(const QString &id,bool destination) const
+{
+    const auto row=questRow(id);
+    const auto p=row.value(destination?"candidatePosition":"sourcePosition").toArray();
+    if (!questPosValid(p)) return false;
+    return copyResult(QStringLiteral("%1,%2,%3").arg(p[0].toInt()).arg(p[1].toInt()).arg(p[2].toInt()).toUtf8());
 }
 bool BbtkRegionScan::acceptAssetPlan(const QJsonObject &obj)
 {
