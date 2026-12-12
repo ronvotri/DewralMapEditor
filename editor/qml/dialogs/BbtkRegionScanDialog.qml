@@ -121,7 +121,8 @@ DmeDialog {
     }
     DmeDialog {
         id: previewDialog
-        title: "Source map — read-only preview"
+        title: zoneTarget ? "Saved target map — select zone" : "Source map — read-only preview"
+        property bool zoneTarget: false
         movable: false
         width: Math.min(820, Math.max(1, dialog.viewportWidth-20))
         height: Math.min(790, Math.max(1, dialog.viewportHeight-20))
@@ -145,7 +146,7 @@ DmeDialog {
             viewY = Math.max(0,Math.min(65536-side,viewY));
             picked = [];
             dialog.service.startPreview({repository:repoField.text, python:pythonField.text,
-                map:sourceMap.text, sourceProfile:sourceProfile.text,
+                map:zoneTarget?targetMap.text:sourceMap.text, sourceProfile:zoneTarget?targetProfile.text:sourceProfile.text,
                 rect:[viewX,viewY,viewX+side-1,viewY+side-1],top:viewZ,bottom:viewZ});
         }
         function pan(dx,dy) {
@@ -264,6 +265,13 @@ DmeDialog {
                     text: "Use selected rectangle"
                     enabled: previewDialog.current && previewDialog.picked.length===4
                     onClicked: {
+                        if(previewDialog.zoneTarget){
+                            zoneDialog.rect=previewDialog.picked.slice();
+                            if(!zoneDialog.floors.includes(previewDialog.viewZ))zoneDialog.floors=[previewDialog.viewZ];
+                            zoneDialog.viewFloor=previewDialog.viewZ;
+                            previewDialog.close();
+                            return;
+                        }
                         x1.value=previewDialog.picked[0]; y1.value=previewDialog.picked[1];
                         x2.value=previewDialog.picked[2]; y2.value=previewDialog.picked[3];
                         // Keep a pre-selected multi-floor range if it already includes the viewed Z.
@@ -276,6 +284,201 @@ DmeDialog {
                 }
                 DmeButton { text: "Cancel job"; enabled: dialog.service.busy; onClicked: dialog.service.cancel() }
                 DmeButton { text: "Close preview"; onClicked: previewDialog.close() }
+            }
+        }
+    }
+    DmeDialog {
+        id: zoneDialog
+        title: "Zone Editor — saved target, draft only"
+        movable: false
+        width: Math.min(850,Math.max(1,dialog.viewportWidth-24))
+        height: Math.min(800,Math.max(1,dialog.viewportHeight-24))
+        property var rect: [0,0,15,15]
+        property var floors: [7]
+        property int viewFloor: 7
+        property string notice: ""
+        readonly property string kind: ["","protection","arena","no-landing"][zoneKind.currentIndex] || ""
+        readonly property var configuration: ({
+            repository:repoField.text,python:pythonField.text,targetMap:targetMap.text,
+            rect:rect.slice(),floors:floors.slice(),kind:kind,
+            operation:kind?(kind==="protection"&&zoneOperation.currentIndex===1?"remove":"add"):"",
+            key:kind?zoneKey.text.trim():""})
+        readonly property bool current: dialog.service.hasZoneReport && !dialog.service.busy
+            && dialog.service.currentZoneReport(configuration)
+        readonly property var rows: current ? dialog.service.zoneRuns(viewFloor) : []
+        readonly property var totals: current ? dialog.service.zoneCounts : ({})
+        readonly property real cellCount: Math.max(0,rect[2]-rect[0]+1)*Math.max(0,rect[3]-rect[1]+1)*floors.length
+        function changeCoordinate(i,n){
+            const next=rect.slice();next[i]=n;rect=next;
+        }
+        function changeFloor(z,checked){
+            let next=floors.filter(n=>n!==z);
+            if(checked)next.push(z);
+            next.sort((a,b)=>a-b);floors=next;
+            if(next.length&&!next.includes(viewFloor))viewFloor=next[0];
+        }
+        function colorFor(r){
+            if(r.decision==="BLOCKED")return "#e65d68";
+            if(r.decision==="SET_PZ_BIT")return "#34ae73";
+            if(r.decision==="CLEAR_PZ_BIT")return "#54a7d6";
+            if(r.decision==="OVERLAY_CANDIDATE"||r.decision==="OVERLAY_VOID")return kind==="arena"?"#dc934d":"#9970d6";
+            if(r.state==="PROTECTION")return "#247b53";
+            if(r.state==="MISSING")return "#22262b";
+            if(r.state==="PLAIN")return "#606974";
+            return "#b7435b";
+        }
+        onClosed: { if(dialog.service.busy)dialog.service.cancel(); }
+        contentItem: ScrollView {
+            id: zoneScroll
+            clip: true
+            contentWidth: availableWidth
+            Column {
+                width: zoneScroll.availableWidth
+                spacing: 8
+                Text {
+                    width: parent.width; wrapMode: Text.WordWrap; color: FluentColors.c("text"); textFormat: Text.PlainText
+                    text: "Saved target: "+targetMap.text+"\nChoose a rectangle on the actual saved map or enter coordinates. Review only. Opening another analysis replaces the current report; unsaved edits are not included."
+                }
+                DmeButton {
+                    text: "Browse saved target map / drag rectangle"
+                    enabled: !dialog.service.busy && targetProfile.text.trim().length>0
+                    onClicked: {
+                        previewDialog.zoneTarget=true;
+                        previewDialog.viewX=zoneDialog.rect[0];previewDialog.viewY=zoneDialog.rect[1];
+                        previewDialog.viewZ=zoneDialog.viewFloor;previewDialog.open();
+                    }
+                }
+                Text { text: "Rectangle (inclusive X1, Y1, X2, Y2)"; color: FluentColors.c("text"); font.bold: true }
+                Flow {
+                    width: parent.width; spacing: 6
+                    Repeater {
+                        model: ["X1","Y1","X2","Y2"]
+                        delegate: Row {
+                            id: coord
+                            required property string modelData
+                            required property int index
+                            spacing: 3
+                            Text { text: coord.modelData; color: FluentColors.c("text"); anchors.verticalCenter: parent.verticalCenter }
+                            DmeSpinBox {
+                                width: 96;from: 0;to: 65535;value: zoneDialog.rect[coord.index]
+                                enabled: !dialog.service.busy
+                                onValueModified: { const i=coord.index;zoneDialog.changeCoordinate(i,value);value=Qt.binding(()=>zoneDialog.rect[i]); }
+                            }
+                        }
+                    }
+                }
+                Text { text: "Exact floors (non-contiguous selection allowed)"; color: FluentColors.c("text"); font.bold: true }
+                Flow {
+                    width: parent.width; spacing: 5
+                    Repeater {
+                        model: 16
+                        delegate: DmeCheckBox {
+                            required property int index
+                            text: "Z"+index
+                            checked: zoneDialog.floors.includes(index)
+                            enabled: !dialog.service.busy
+                            onToggled: {zoneDialog.changeFloor(index,checked);checked=Qt.binding(()=>zoneDialog.floors.includes(index));}
+                        }
+                    }
+                }
+                Text {
+                    width: parent.width;wrapMode: Text.WordWrap;color: FluentColors.c("text")
+                    text: "Selected: "+zoneDialog.cellCount+" / 65536 cells · floors "+zoneDialog.floors.join(", ")
+                }
+                Flow {
+                    width: parent.width;spacing: 6
+                    DmeComboBox { id: zoneKind;width: 180;model: ["Inspect native flags","Protection Zone","Arena","No Landing"];enabled: !dialog.service.busy }
+                    DmeComboBox { id: zoneOperation;width: 112;model: ["Add","Remove"];visible: zoneDialog.kind==="protection";enabled: !dialog.service.busy }
+                    DmeTextField { id: zoneKey;width: 180;placeholderText: "stable-zone-key";visible: zoneDialog.kind!=="";enabled: !dialog.service.busy }
+                    DmeButton {
+                        text: zoneDialog.kind?"Review zone draft":"Inspect zones"
+                        enabled: !dialog.service.busy && zoneDialog.cellCount>0 && zoneDialog.cellCount<=65536
+                            && zoneDialog.rect[0]<=zoneDialog.rect[2] && zoneDialog.rect[1]<=zoneDialog.rect[3]
+                            && (!zoneDialog.kind || /^[a-z0-9][a-z0-9-]{0,47}$/.test(zoneKey.text.trim()))
+                        onClicked: {
+                            zoneDialog.notice="";
+                            dialog.service.startZoneReview(zoneDialog.configuration);
+                        }
+                    }
+                    DmeButton { text: "Cancel scan";enabled: dialog.service.busy;onClicked: dialog.service.cancel() }
+                }
+                Text {
+                    width: parent.width;wrapMode: Text.WordWrap;color: FluentColors.c("text")
+                    text: zoneDialog.kind==="no-landing"?"Draft: block ending Fly in this zone, not walking or flying over.":
+                        zoneDialog.kind==="arena"?"Draft only: no PvP enabled. Native PZ is a conflict, not erased.":
+                        "Native legacy PZ bit only. Unknown flags, houses and missing tiles are not silently changed."
+                }
+                Text {
+                    width: parent.width;wrapMode: Text.WordWrap;color: FluentColors.c("text");textFormat: Text.PlainText
+                    text: dialog.service.status+"\n"+(zoneDialog.current?dialog.service.summary:"Review the current selection after changing inputs.")
+                }
+                Flow {
+                    visible: zoneDialog.current;width: parent.width;spacing: 6
+                    Text { text: "Evidence floor:";color: FluentColors.c("text");anchors.verticalCenter: parent.verticalCenter }
+                    DmeComboBox {
+                        width: 95;model: zoneDialog.floors.map(z=>"Z"+z)
+                        currentIndex: Math.max(0,zoneDialog.floors.indexOf(zoneDialog.viewFloor))
+                        onActivated: i => {zoneDialog.viewFloor=zoneDialog.floors[i];currentIndex=Qt.binding(()=>Math.max(0,zoneDialog.floors.indexOf(zoneDialog.viewFloor)));}
+                    }
+                    DmeButton {
+                        text: "Copy inert zone report";enabled: zoneDialog.current
+                        onClicked: zoneDialog.notice=dialog.service.copyZoneReview(zoneDialog.configuration)?"Report copied. No activation.":"Review changed."
+                    }
+                }
+                Canvas {
+                    id: zoneCanvas
+                    width: parent.width;height: zoneDialog.current?Math.max(140,Math.min(420,parent.width)):0
+                    visible: zoneDialog.current
+                    property var runs: zoneDialog.rows
+                    property var bounds: zoneDialog.rect
+                    property string mode: zoneDialog.kind
+                    onRunsChanged: requestPaint()
+                    onBoundsChanged: requestPaint()
+                    onModeChanged: requestPaint()
+                    onWidthChanged: requestPaint()
+                    onHeightChanged: requestPaint()
+                    onPaint: {
+                        const ctx=getContext("2d");
+                        ctx.clearRect(0,0,width,height);
+                        if(!zoneDialog.current||!runs.length)return;
+                        const w=bounds[2]-bounds[0]+1,h=bounds[3]-bounds[1]+1;
+                        const scale=Math.min(width/w,height/h),left=(width-w*scale)/2,top=(height-h*scale)/2;
+                        ctx.fillStyle="#22262b";ctx.fillRect(left,top,w*scale,h*scale);
+                        for(const r of runs){
+                            ctx.fillStyle=zoneDialog.colorFor(r);
+                            ctx.fillRect(left+(r.x1-bounds[0])*scale,top+(r.y-bounds[1])*scale,(r.x2-r.x1+1)*scale,scale);
+                        }
+                        if(scale>=8){
+                            ctx.strokeStyle="#30404c";ctx.lineWidth=0.5;ctx.beginPath();
+                            for(let x=0;x<=w;++x){ctx.moveTo(left+x*scale,top);ctx.lineTo(left+x*scale,top+h*scale);}
+                            for(let y=0;y<=h;++y){ctx.moveTo(left,top+y*scale);ctx.lineTo(left+w*scale,top+y*scale);}
+                            ctx.stroke();
+                        }
+                    }
+                    MouseArea {
+                        anchors.fill: parent;hoverEnabled: true
+                        onPositionChanged: mouse => {
+                            const b=zoneCanvas.bounds,w=b[2]-b[0]+1,h=b[3]-b[1]+1;
+                            const scale=Math.min(width/w,height/h),left=(width-w*scale)/2,top=(height-h*scale)/2;
+                            const x=b[0]+Math.floor((mouse.x-left)/scale),y=b[1]+Math.floor((mouse.y-top)/scale);
+                            const row=zoneCanvas.runs.find(r=>r.y===y&&x>=r.x1&&x<=r.x2);
+                            zoneDialog.notice=row?"X"+x+" Y"+y+" Z"+row.z+" · "+row.state+" · "+row.decision+
+                                (row.blocker?" · "+row.blocker:"")+" · flags "+(row.flags===null?"unknown":row.flags):"";
+                        }
+                        onExited: zoneDialog.notice=""
+                    }
+                }
+                Text {
+                    visible: zoneDialog.current;width: parent.width;wrapMode: Text.WordWrap;color: FluentColors.c("text")
+                    text: "Schematic evidence (not map art) · Green: PZ · Orange: Arena · Purple: no landing · Blue: PZ removal · Red: blocked/unknown · Gray: ordinary · Dark: void"
+                }
+                Text {
+                    visible: zoneDialog.current;width: parent.width;wrapMode: Text.WordWrap;color: FluentColors.c("text");textFormat: Text.PlainText
+                    text: Object.keys(zoneDialog.totals.states||{}).map(k=>k+": "+zoneDialog.totals.states[k]).join(" · ")
+                        +"\n"+Object.keys(zoneDialog.totals.decisions||{}).map(k=>k+": "+zoneDialog.totals.decisions[k]).join(" · ")
+                }
+                Text { width: parent.width;wrapMode: Text.WordWrap;color: FluentColors.c("text");textFormat: Text.PlainText;text: zoneDialog.notice }
+                DmeButton { text: "Close Zone Editor";onClicked: zoneDialog.close() }
             }
         }
     }
@@ -500,6 +703,7 @@ DmeDialog {
                 DmeButton {
                     text: "View source map..."; enabled: !dialog.service.busy && sourceMap.text.length>0 && sourceProfile.text.length>0
                     onClicked: {
+                        previewDialog.zoneTarget = false;
                         previewDialog.viewX = x1.value;
                         previewDialog.viewY = y1.value;
                         previewDialog.viewZ = topField.value;
@@ -651,6 +855,15 @@ DmeDialog {
                 text: "Open Quest Builder — draft authoring"
                 enabled: !dialog.service.busy && targetMap.text.trim().length>0
                 onClicked: dialog.openQuestBuilder("")
+            }
+            DmeButton {
+                text: "Open Zone Editor — read-only"
+                enabled: !dialog.service.busy && targetMap.text.trim().length>0
+                onClicked: {
+                    zoneDialog.rect=[destX.value,destY.value,Math.min(65535,destX.value+15),Math.min(65535,destY.value+15)];
+                    zoneDialog.floors=[destZ.value];zoneDialog.viewFloor=destZ.value;zoneDialog.notice="";
+                    zoneDialog.open();
+                }
             }
             Rectangle { width: parent.width; height: 1; color: "#50565e" }
             Text {

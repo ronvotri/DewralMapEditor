@@ -24,6 +24,8 @@ class BbtkRegionScan : public QObject {
     Q_PROPERTY(bool hasPackage READ hasPackage NOTIFY changed)
     Q_PROPERTY(bool hasPlan READ hasPlan NOTIFY changed)
     Q_PROPERTY(bool hasQuestReport READ hasQuestReport NOTIFY changed)
+    Q_PROPERTY(bool hasZoneReport READ hasZoneReport NOTIFY changed)
+    Q_PROPERTY(QVariantMap zoneCounts READ zoneCounts NOTIFY changed)
     Q_PROPERTY(bool hasBuilderChoices READ hasBuilderChoices NOTIFY changed)
     Q_PROPERTY(bool hasBuilderReview READ hasBuilderReview NOTIFY changed)
     Q_PROPERTY(bool hasBuilderCandidate READ hasBuilderCandidate NOTIFY changed)
@@ -54,6 +56,8 @@ public:
     bool hasPackage() const { return !m_package.isEmpty(); }
     bool hasPlan() const { return hasReport() && m_mode == Mode::Plan; }
     bool hasQuestReport() const { return hasReport() && m_mode == Mode::QuestReference; }
+    bool hasZoneReport() const { return !busy() && hasReport() && m_mode == Mode::ZoneReview && !m_zoneReport.isEmpty(); }
+    QVariantMap zoneCounts() const { return hasZoneReport() ? m_zoneReport.value("counts").toObject().toVariantMap() : QVariantMap{}; }
     bool hasBuilderChoices() const { return !m_builderChoices.isEmpty(); }
     bool hasBuilderReview() const { return hasReport() && m_mode == Mode::BuilderReview && !m_builderReviewed.isEmpty(); }
     bool hasBuilderCandidate() const { return m_mode == Mode::BuilderExport && !m_builderCandidate.isEmpty() && !busy(); }
@@ -79,6 +83,10 @@ public:
     Q_INVOKABLE bool startPackage(const QVariantMap &configuration);
     Q_INVOKABLE bool startPlan(const QVariantMap &configuration);
     Q_INVOKABLE bool startQuestReference(const QVariantMap &configuration);
+    Q_INVOKABLE bool startZoneReview(const QVariantMap &configuration);
+    Q_INVOKABLE bool currentZoneReport(const QVariantMap &configuration) const;
+    Q_INVOKABLE QVariantList zoneRuns(int floor) const;
+    Q_INVOKABLE bool copyZoneReview(const QVariantMap &configuration) const;
     Q_INVOKABLE bool startBuilderChoices(const QVariantMap &configuration);
     Q_INVOKABLE bool startBuilderReview(const QVariantMap &configuration, const QString &draftJson);
     Q_INVOKABLE bool currentBuilderDraft(const QString &draftJson) const;
@@ -103,7 +111,9 @@ public:
 signals:
     void changed();
 private:
-    enum class Mode { Scan, Preview, Package, Plan, AssetPlan, AssetStage, GeometryStage, GeometryRestore, QuestReference, BuilderChoices, BuilderReview, BuilderExport };
+    enum class Mode { Scan, Preview, Package, Plan, AssetPlan, AssetStage, GeometryStage, GeometryRestore, QuestReference, BuilderChoices, BuilderReview, BuilderExport, ZoneReview };
+    void resetZone();
+    bool acceptZoneReview(const QJsonObject &obj);
     void resetBuilder();
     bool startBuilderJob(const QVariantMap &configuration, const QString &draftJson, bool review);
     bool acceptBuilderChoices(const QJsonObject &obj);
@@ -135,6 +145,8 @@ private:
     QString m_packageSummary, m_packageSha, m_targetName;
     QJsonArray m_planAnchor, m_planRect, m_planFloors;
     QJsonObject m_assetPlan;
+    QJsonObject m_zoneReport, m_zoneRequest;
+    QString m_zoneKind, m_zoneOperation, m_zoneKey;
     QJsonObject m_builderChoices, m_builderSubmitted, m_builderReviewed;
     QStringList m_builderInputs;
     QString m_builderDetail;

@@ -364,8 +364,38 @@ int main(int argc,char **argv)
     if (!check(!exported.isEmpty() && QFileInfo(exported).fileName()=="quest-candidate-"+service.builderCandidateSha()+".json"
         && read(exported).contains("bbtk-quest-candidate-envelope-v1")
         && service.saveBuilderCandidate(draft,exportFolder.path()).isEmpty(),"Package file save/overwrite guard failed")) return 1;
+    // Actual process boundary; zone contract mirrors BBTK phase 9A.
+    const auto zoneScript=QDir(repo).filePath("tools/zone-editor.py");
+    const QByteArray zoneFixture=
+        "import sys,json,pathlib\n"
+        "a=sys.argv[1:]; assert a==['--map',a[1],'--rect','100','200','101','200','--floors','5','7','--review','arena','--operation','add','--key','room']\n"
+        "assert pathlib.Path(a[1]).name=='destination & map.otbm'\n"
+        "runs=[dict(z=5,y=200,x1=100,x2=100,state='PLAIN',flags=0,nativePzBit=False,decision='OVERLAY_CANDIDATE',blocker=None),dict(z=5,y=200,x1=101,x2=101,state='PROTECTION',flags=1,nativePzBit=True,decision='BLOCKED',blocker='ARENA_CONFLICTS_WITH_NATIVE_PZ'),dict(z=7,y=200,x1=100,x2=101,state='MISSING',flags=None,nativePzBit=None,decision='BLOCKED',blocker='MISSING')]\n"
+        "r=dict(schema=1,phase='zone-draft-review',readyToActivate=False,map=dict(map=dict(name=pathlib.Path(a[1]).name,sha256='a'*64),sidecars={}),legacyHeader=dict(version=2,width=1024,height=1024,major=2,minor=22),selection=dict(rect=[100,200,101,200],floors=[5,7]),draft=dict(schema='bbtk-zone-draft-v1',activation='NONE',key='bbtk.zone.room',kind='arena',operation='add',policy='CUSTOM_ARENA_REFERENCE_ONLY'),counts=dict(cells=4,presentTiles=2,states=dict(PLAIN=1,PROTECTION=1,MISSING=2),decisions=dict(OVERLAY_CANDIDATE=1,BLOCKED=3)),floorCounts=[dict(z=5,counts=dict(PLAIN=1,PROTECTION=1)),dict(z=7,counts=dict(MISSING=2))],runs=runs,blockingTiles=dict(ARENA_CONFLICTS_WITH_NATIVE_PZ=1,MISSING=2),blockerEvidence=dict(count=3,samples=[dict(position=[101,200,5],code='ARENA_CONFLICTS_WITH_NATIVE_PZ',flags=1),dict(position=[100,200,7],code='MISSING',flags=None),dict(position=[101,200,7],code='MISSING',flags=None)],truncated=False),pending=['ZONE_WRITER_NOT_IMPLEMENTED'],limits=[],reviewSha256='b'*64)\n"
+        "print(json.dumps(r))\n";
+    const QVariantMap zc{{"repository",repo},{"python","python"},{"targetMap",dest},{"rect",QVariantList{100,200,101,200}},
+        {"floors",QVariantList{5,7}},{"kind","arena"},{"operation","add"},{"key","room"}};
+    if(!write(zoneScript,zoneFixture))return 1;
+    auto zbad=zc;zbad["floors"]=QVariantList{7,5};
+    if(!check(!service.startZoneReview(zbad)&&!service.hasZoneReport(),"Unsorted floors accepted"))return 1;
+    zbad=zc;zbad["operation"]="remove";
+    if(!check(!service.startZoneReview(zbad)&&!service.hasZoneReport(),"Unimplemented overlay removal accepted"))return 1;
+    zbad=zc;zbad["rect"]=QVariantList{0,0,300,300};
+    if(!check(!service.startZoneReview(zbad)&&!service.hasZoneReport(),"Zone cell budget ignored"))return 1;
+    if(!check(service.startZoneReview(zc)&&waitForJob(service)&&service.hasZoneReport()
+       &&service.currentZoneReport(zc)&&service.zoneRuns(5).size()==2&&service.zoneRuns(6).isEmpty()
+       &&service.zoneRuns(7).size()==1&&service.zoneCounts().value("cells").toInt()==4,qPrintable(service.status())))return 1;
+    zbad=zc;zbad["key"]="edited-room";
+    if(!check(!service.currentZoneReport(zbad)&&!service.copyZoneReview(zbad),"Edited form accepted stale review"))return 1;
+    auto wrong=zoneFixture;wrong.replace("readyToActivate=False","readyToActivate=True");
+    if(!write(zoneScript,wrong)||!check(service.startZoneReview(zc)&&waitForJob(service)&&!service.hasZoneReport(),"Active zone report accepted"))return 1;
+    wrong=zoneFixture;wrong.replace("x1=100,x2=101,state='MISSING'","x1=101,x2=101,state='MISSING'");
+    if(!write(zoneScript,wrong)||!check(service.startZoneReview(zc)&&waitForJob(service)&&!service.hasZoneReport(),"Incomplete zone coverage accepted"))return 1;
+    wrong=zoneFixture;wrong.replace("decision='BLOCKED',blocker='ARENA_CONFLICTS_WITH_NATIVE_PZ'","decision='OVERLAY_CANDIDATE',blocker=None");
+    if(!write(zoneScript,wrong)||!check(service.startZoneReview(zc)&&waitForJob(service)&&!service.hasZoneReport(),"Arena erased native PZ conflict"))return 1;
+    if(!write(zoneScript,zoneFixture)||!check(service.startZoneReview(zc)&&waitForJob(service)&&service.hasZoneReport(),"Zone recovery failed"))return 1;
     service.clearReport();
-    return check(!service.hasBuilderCandidate() && service.builderCandidateSha().isEmpty()
+    return check(!service.hasZoneReport() && service.zoneRuns(5).isEmpty() && !service.hasBuilderCandidate() && service.builderCandidateSha().isEmpty()
                  && !service.hasBuilderChoices() && !service.hasBuilderReview()
                  && !service.hasPackage() && !service.hasReport() && !service.hasPlan() && !service.canRestoreGeometry()
                  && service.candidateMap().isEmpty() && service.restoredMap().isEmpty()

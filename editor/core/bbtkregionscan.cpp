@@ -13,6 +13,7 @@
 #include <QProcessEnvironment>
 #include <QRegularExpression>
 #include <QSet>
+#include <QMap>
 #include <QCryptographicHash>
 #include <QUrl>
 #include <algorithm>
@@ -77,6 +78,7 @@ BbtkRegionScan::~BbtkRegionScan()
 bool BbtkRegionScan::reject(const QString &message)
 {
     m_status = message;
+    resetZone();
     if (m_mode == Mode::AssetStage || m_mode == Mode::GeometryStage || m_mode == Mode::GeometryRestore)
         m_status += QStringLiteral(" Check the selected scratch directory for any completed candidate or interrupted staging folder. Never activate an unverified result.");
     resetAssetResult();
@@ -137,6 +139,7 @@ void BbtkRegionScan::resetBuilder()
 void BbtkRegionScan::clearReport()
 {
     if (busy()) return;
+    resetZone();
     resetAssetResult();
     resetGeometryResult();
     resetBuilder();
@@ -155,7 +158,8 @@ void BbtkRegionScan::clearPlan()
 {
     if (busy() || (m_mode != Mode::Plan && m_mode != Mode::AssetPlan && m_mode != Mode::AssetStage
         && m_mode != Mode::GeometryStage && m_mode != Mode::GeometryRestore
-        && m_mode != Mode::QuestReference && m_mode != Mode::BuilderChoices && m_mode != Mode::BuilderReview && m_mode != Mode::BuilderExport)) return;
+        && m_mode != Mode::QuestReference && m_mode != Mode::BuilderChoices && m_mode != Mode::BuilderReview && m_mode != Mode::BuilderExport && m_mode != Mode::ZoneReview)) return;
+    resetZone();
     resetAssetResult();
     resetGeometryResult();
     resetBuilder();
@@ -199,6 +203,78 @@ bool BbtkRegionScan::startPlan(const QVariantMap &c)
 bool BbtkRegionScan::startQuestReference(const QVariantMap &c)
 {
     return startJob(c,Mode::QuestReference);
+}
+void BbtkRegionScan::resetZone()
+{
+    m_zoneReport=QJsonObject{};
+    m_zoneRequest=QJsonObject{};
+    m_zoneKind.clear();m_zoneOperation.clear();m_zoneKey.clear();
+}
+bool BbtkRegionScan::startZoneReview(const QVariantMap &c)
+{
+    if (busy()) return false;
+    m_mode=Mode::ZoneReview;
+    resetZone();resetAssetResult();resetGeometryResult();resetBuilder();
+    m_questRows=QJsonArray{};m_questSearch.clear();
+    m_package.clear();m_packageSummary.clear();m_packageSha.clear();
+    m_report.clear();m_summary.clear();m_planInput.reset();
+    const auto repoText=localPath(c.value("repository"));
+    const auto repo=QDir::isAbsolutePath(repoText)?QDir(repoText).canonicalPath():QString{};
+    const auto script=repo.isEmpty()?QString{}:inputFile(QDir(repo).filePath("tools/zone-editor.py"),"py");
+    const auto map=inputFile(c.value("targetMap"),"otbm");
+    if (repo.isEmpty() || script.isEmpty() || !QDir(repo).relativeFilePath(script).startsWith("tools/") || map.isEmpty())
+        return reject(QStringLiteral("Choose the trusted BBTK checkout with Zone Editor and an existing saved target OTBM."));
+    const auto rect=c.value("rect").toList(),floors=c.value("floors").toList();
+    int r[4];
+    if (rect.size()!=4 || floors.isEmpty() || floors.size()>16)
+        return reject(QStringLiteral("Select a rectangle and explicit floors."));
+    for(int i=0;i<4;++i)
+        if(!number(rect[i],65535,r[i])) return reject(QStringLiteral("Invalid zone coordinate."));
+    if(r[0]>r[2] || r[1]>r[3] || qint64(r[2]-r[0]+1)*(r[3]-r[1]+1)*floors.size()>65536)
+        return reject(QStringLiteral("Invalid zone rectangle or more than 65536 cells."));
+    m_rect=QJsonArray{};m_floors=QJsonArray{};
+    for(int n:r)m_rect.append(n);
+    QStringList args{"-B",script,"--map",map,"--rect"};
+    for(int n:r)args<<QString::number(n);
+    args<<"--floors";
+    int previous=-1;
+    for(const auto &v:floors){
+        int z;
+        if(!number(v,15,z)||z<=previous)return reject(QStringLiteral("Floors must be sorted, unique and in 0–15."));
+        m_floors.append(z);args<<QString::number(z);previous=z;
+    }
+    m_zoneKind=c.value("kind").toString();m_zoneOperation=c.value("operation").toString();m_zoneKey=c.value("key").toString();
+    static const QRegularExpression slug(QStringLiteral("^[a-z0-9][a-z0-9-]{0,47}$"));
+    if(m_zoneKind.isEmpty()){
+        if(!m_zoneOperation.isEmpty()||!m_zoneKey.isEmpty())return reject(QStringLiteral("Inspect does not take draft fields."));
+        args<<"--scan";
+    }else{
+        if(!QStringList{"protection","arena","no-landing"}.contains(m_zoneKind)
+            || (m_zoneOperation!="add" && !(m_zoneKind=="protection"&&m_zoneOperation=="remove"))
+            || !slug.match(m_zoneKey).hasMatch())return reject(QStringLiteral("Choose a supported zone operation and stable lowercase key."));
+        args<<"--review"<<m_zoneKind<<"--operation"<<m_zoneOperation<<"--key"<<m_zoneKey;
+    }
+    m_targetName=QFileInfo(map).fileName();
+    m_zoneRequest=QJsonObject::fromVariantMap(c);
+    return launch(repo,localPath(c.value("python")),args,QStringLiteral("Reading saved-map zone evidence (no writes)…"));
+}
+bool BbtkRegionScan::currentZoneReport(const QVariantMap &c) const
+{
+    return hasZoneReport() && QJsonObject::fromVariantMap(c)==m_zoneRequest;
+}
+QVariantList BbtkRegionScan::zoneRuns(int floor) const
+{
+    QVariantList out;
+    if(!hasZoneReport() || floor<0 || floor>15)return out;
+    for(const auto &value:m_zoneReport.value("runs").toArray()){
+        const auto row=value.toObject();
+        if(row.value("z").toInt(-1)==floor)out.append(row.toVariantMap());
+    }
+    return out;
+}
+bool BbtkRegionScan::copyZoneReview(const QVariantMap &c) const
+{
+    return currentZoneReport(c) && copyResult(m_report);
 }
 bool BbtkRegionScan::startBuilderChoices(const QVariantMap &c)
 {
@@ -244,6 +320,7 @@ bool BbtkRegionScan::startBuilderExport(const QVariantMap &c,const QString &draf
 bool BbtkRegionScan::startBuilderJob(const QVariantMap &c,const QString &draftJson,bool review)
 {
     if (busy()) return false;
+    resetZone();
     m_mode=review ? Mode::BuilderReview : Mode::BuilderChoices;
     m_report.clear(); m_summary.clear(); m_planInput.reset();
     m_questRows=QJsonArray{}; m_questSearch.clear();
@@ -342,6 +419,7 @@ bool BbtkRegionScan::restoreGeometry(bool confirmed)
 bool BbtkRegionScan::startJob(const QVariantMap &c, Mode mode)
 {
     if (busy()) return false;
+    resetZone();
     const bool asset = mode == Mode::AssetPlan || mode == Mode::AssetStage;
     const bool geometry = mode == Mode::GeometryStage;
     const bool quest = mode == Mode::QuestReference;
@@ -555,6 +633,11 @@ void BbtkRegionScan::finish(int code, QProcess::ExitStatus exit)
         const bool valid=error.error == QJsonParseError::NoError && doc.isObject()
             && (m_mode == Mode::AssetPlan ? acceptAssetPlan(obj) : acceptAssetStage(obj));
         if (!valid) reject(QStringLiteral("Invalid or mismatched asset sync result; no activation authorized."));
+        return;
+    }
+    if (m_mode == Mode::ZoneReview) {
+        if (error.error!=QJsonParseError::NoError || !doc.isObject() || !acceptZoneReview(obj))
+            reject(QStringLiteral("Invalid, active or mismatched zone report; no changes authorized."));
         return;
     }
     if (m_mode == Mode::BuilderExport) {
@@ -785,6 +868,115 @@ QStringList stringValues(const QJsonArray &values)
     for (const auto v:values) result<<v.toString();
     return result;
 }
+}
+bool BbtkRegionScan::acceptZoneReview(const QJsonObject &obj)
+{
+    static const QRegularExpression hash(QStringLiteral("^[0-9a-f]{64}$"));
+    const auto ready=obj.value("readyToActivate"),draft=obj.value("draft");
+    const auto map=obj.value("map").toObject(),selection=obj.value("selection").toObject();
+    const auto head=obj.value("legacyHeader").toObject(),counts=obj.value("counts").toObject();
+    const auto runs=obj.value("runs").toArray(),perFloor=obj.value("floorCounts").toArray();
+    if(m_stdout.trimmed().size()>4*1024*1024 || obj.value("schema").toInt()!=1
+       || obj.value("phase").toString()!=(m_zoneKind.isEmpty()?"zone-inspection":"zone-draft-review")
+       || !ready.isBool() || ready.toBool()
+       || selection.value("rect")!=m_rect || selection.value("floors")!=m_floors
+       || map.value("map").toObject().value("name").toString()!=m_targetName
+       || !hash.match(map.value("map").toObject().value("sha256").toString()).hasMatch()
+       || !map.value("sidecars").isObject() || !hash.match(obj.value("reviewSha256").toString()).hasMatch()
+       || !obj.value("runs").isArray() || !obj.value("floorCounts").isArray()
+       || perFloor.size()!=m_floors.size() || !obj.value("pending").isArray()
+       || !obj.value("pending").toArray().contains(QJsonValue(QStringLiteral("ZONE_WRITER_NOT_IMPLEMENTED"))))
+        return false;
+    int width,height,version,n;
+    if(!questNumber(head.value("width"),65535,width)||!questNumber(head.value("height"),65535,height)
+       ||!questNumber(head.value("version"),3,version)||width<=m_rect[2].toInt()||height<=m_rect[3].toInt())return false;
+    const auto sidecars=map.value("sidecars").toObject();
+    for(auto it=sidecars.constBegin();it!=sidecars.constEnd();++it){
+        const auto row=it.value().toObject();
+        if((it.key()!="spawn"&&it.key()!="house")||row.value("name").toString().isEmpty()
+           ||!hash.match(row.value("sha256").toString()).hasMatch())return false;
+    }
+    if(m_zoneKind.isEmpty()){
+        if(!draft.isNull())return false;
+    }else{
+        const auto row=draft.toObject();
+        const auto policy=m_zoneKind=="protection"?"LEGACY_PZ_BIT_ONLY":m_zoneKind=="arena"?"CUSTOM_ARENA_REFERENCE_ONLY":"BLOCK_FLY_LANDING_ONLY";
+        if(row.size()!=6||row.value("schema").toString()!="bbtk-zone-draft-v1"||row.value("activation").toString()!="NONE"
+           ||row.value("key").toString()!=QStringLiteral("bbtk.zone.")+m_zoneKey||row.value("kind").toString()!=m_zoneKind
+           ||row.value("operation").toString()!=m_zoneOperation||row.value("policy").toString()!=policy)return false;
+    }
+    const int x0=m_rect[0].toInt(),y0=m_rect[1].toInt(),xEnd=m_rect[2].toInt(),yEnd=m_rect[3].toInt();
+    const int total=int((xEnd-x0+1)*(yEnd-y0+1)*m_floors.size());
+    if(runs.isEmpty()||runs.size()>total)return false;
+    using Counts=QMap<QString,int>;
+    const auto toJson=[](const Counts &values){
+        QJsonObject result;
+        for(auto it=values.constBegin();it!=values.constEnd();++it)result.insert(it.key(),it.value());
+        return result;
+    };
+    Counts states,decisions,blockers,floorStates;
+    qsizetype fi=0;
+    int x=x0,y=y0,present=0,blocked=0;
+    const QStringList known{"PLAIN","PROTECTION","UNSUPPORTED_TILE_FLAGS_OR_ATTRIBUTES","HOUSE_TILE_REVIEW","OPAQUE_TILE","OPAQUE_ITEM","EMPTY_TILE","MISSING"};
+    for(const auto &value:runs){
+        const auto row=value.toObject();
+        int z,ry,rx1,rx2;
+        if(fi>=m_floors.size() || row.size()!=9 || !questNumber(row.value("z"),15,z)
+           ||!questNumber(row.value("y"),65535,ry)||!questNumber(row.value("x1"),65535,rx1)
+           ||!questNumber(row.value("x2"),65535,rx2)||z!=m_floors[fi].toInt()||ry!=y||rx1!=x||rx2<rx1||rx2>xEnd)return false;
+        const auto state=row.value("state").toString();
+        const auto flags=row.value("flags"),pz=row.value("nativePzBit");
+        if(!known.contains(state))return false;
+        bool isPz=false;
+        if(state=="MISSING"||state=="OPAQUE_TILE"){
+            if(!flags.isNull()||!pz.isNull())return false;
+        }else{
+            const double flag=flags.toDouble(-1);
+            if(!flags.isDouble()||!std::isfinite(flag)||flag<0||flag>4294967295.0||std::floor(flag)!=flag||!pz.isBool())return false;
+            const auto bits=quint32(flag);isPz=(bits&1u)!=0;
+            if(pz.toBool()!=isPz||(state=="PLAIN"&&bits!=0)||(state=="PROTECTION"&&bits!=1)
+               ||((bits&~1u)!=0 && state!="UNSUPPORTED_TILE_FLAGS_OR_ATTRIBUTES"))return false;
+        }
+        QString want,block;
+        if(m_zoneKind.isEmpty())want="INSPECT_ONLY";
+        else if(m_zoneKind=="no-landing"&&state=="MISSING")want="OVERLAY_VOID";
+        else if(state!="PLAIN"&&state!="PROTECTION"){want="BLOCKED";block=state;}
+        else if(m_zoneKind=="protection"){
+            const bool add=m_zoneOperation=="add";
+            want=isPz==add?"UNCHANGED":add?"SET_PZ_BIT":"CLEAR_PZ_BIT";
+        }else if(m_zoneKind=="arena"&&isPz){want="BLOCKED";block="ARENA_CONFLICTS_WITH_NATIVE_PZ";}
+        else want="OVERLAY_CANDIDATE";
+        if(row.value("decision").toString()!=want
+           ||(block.isEmpty()?!row.value("blocker").isNull():row.value("blocker").toString()!=block))return false;
+        const int length=rx2-rx1+1;
+        states[state]+=length;floorStates[state]+=length;decisions[want]+=length;
+        if(state!="MISSING")present+=length;
+        if(!block.isEmpty()){blockers[block]+=length;blocked+=length;}
+        x=rx2+1;
+        if(x>xEnd){
+            x=x0;++y;
+            if(y>yEnd){
+                const auto floor=perFloor[fi].toObject();
+                if(floor.value("z").toInt(-1)!=z || floor.value("counts")!=toJson(floorStates))return false;
+                floorStates.clear();++fi;y=y0;
+            }
+        }
+    }
+    if(fi!=m_floors.size()||x!=x0||y!=y0
+       ||!questNumber(counts.value("cells"),65536,n)||n!=total
+       ||!questNumber(counts.value("presentTiles"),65536,n)||n!=present
+       ||counts.value("states")!=toJson(states)||counts.value("decisions")!=toJson(decisions)
+       ||obj.value("blockingTiles")!=toJson(blockers))return false;
+    const auto evidence=obj.value("blockerEvidence").toObject();
+    const auto samples=evidence.value("samples").toArray();
+    if(!questNumber(evidence.value("count"),65536,n)||n!=blocked||!evidence.value("samples").isArray()
+       ||samples.size()!=std::min(blocked,256)||!evidence.value("truncated").isBool()
+       ||evidence.value("truncated").toBool()!=(blocked>samples.size()))return false;
+    m_zoneReport=obj;m_report=m_stdout;
+    m_summary=QStringLiteral("Zone review: %1 cells · %2 present · %3 blocked\n%4\nRead-only; no zone activated.")
+        .arg(total).arg(present).arg(blocked).arg(obj.value("reviewSha256").toString());
+    m_status=QStringLiteral("Zone evidence ready — draft only, no map or gameplay changes.");
+    emit changed();return true;
 }
 bool BbtkRegionScan::acceptBuilderChoices(const QJsonObject &obj)
 {
