@@ -476,7 +476,7 @@ DmeDialog {
                 spacing: 8
                 Text {
                     width: parent.width; wrapMode: Text.WordWrap; color: FluentColors.c("text"); textFormat: Text.PlainText
-                    text: qsTranslate("Studio", "Saved target: ")+targetMap.text+"\nReview a rectangle. Protection edits create a scratch map copy. Arena / No Landing use a separate candidate library. Unsaved map edits are not included."
+                    text: qsTranslate("Studio", "Saved target: ")+targetMap.text+qsTranslate("Studio", "\nReview a rectangle. Protection edits create a scratch map copy. Arena / No Landing use a separate candidate library. Unsaved map edits are not included.")
                 }
                 DmeButton {
                     text: qsTranslate("Studio", "Browse saved target map / drag rectangle")

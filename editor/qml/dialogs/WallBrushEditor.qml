@@ -156,7 +156,7 @@ Item {
     }
     function save() {
         if (unplaced.length > 0) {
-            status = "Place or remove the pieces in the tray before saving.";
+            status = qsTranslate("Studio", "Place or remove the pieces in the tray before saving.");
             return false;
         }
         const result = Backend.brushStore.saveAdvancedBrush("walls", brushName, originalName, draft);
@@ -165,16 +165,16 @@ Item {
         brushName = originalName;
         dirty = false;
         refreshNames();
-        status = "Saved.";
+        status = qsTranslate("Studio", "Saved.");
         return true;
     }
     function learnSelection() {
-        if (!mapCtrl) { status = "Select wall pieces on the map first."; return; }
+        if (!mapCtrl) { status = qsTranslate("Studio", "Select wall pieces on the map first."); return; }
         const snapshot = mapCtrl.brushSelectionSnapshot(false);
         if (snapshot.error) { status = snapshot.error; return; }
         let ids = [];
         for (const tile of snapshot.tiles || []) ids = ids.concat(tile.items || []);
-        if (ids.length === 0) { status = "Select wall pieces on the map first."; return; }
+        if (ids.length === 0) { status = qsTranslate("Studio", "Select wall pieces on the map first."); return; }
         addPickerIds(ids);
     }
 
@@ -242,7 +242,7 @@ Item {
         onAccepted: {
             Backend.brushStore.deleteWallBrush(root.originalName);
             if (Backend.brushStore.wallBrushNames().indexOf(root.originalName) >= 0)
-                root.status = "Could not remove the wall brush.";
+                root.status = qsTranslate("Studio", "Could not remove the wall brush.");
             else
                 root.reset();
         }
@@ -366,7 +366,7 @@ Item {
                     id: shapeGrid
                     width: parent.width
                     columns: Math.max(1, Math.floor((width + spacing) / 132))
-                    spacing: 6
+                    spacing: 4
                     Repeater {
                         model: root.shapes
                         delegate: Rectangle {

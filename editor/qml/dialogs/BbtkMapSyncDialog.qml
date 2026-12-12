@@ -119,7 +119,7 @@ DmeDialog {
             }
             Text {
                 width: parent.width; wrapMode: Text.Wrap; color: FluentColors.c("text")
-                text: qsTranslate("Studio", "Editable World: ") + (Backend.otbmReader.filePath || "Open a map copy first")
+                text: qsTranslate("Studio", "Editable World: ") + (Backend.otbmReader.filePath || qsTranslate("Studio", "Open a map copy first"))
             }
             Text { text: qsTranslate("Studio", "Build Test import policy"); color: FluentColors.c("text") }
             DmeComboBox {

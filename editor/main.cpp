@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <QRegularExpression>
 #include <QTranslator>
 #include <QFile>
@@ -64,6 +65,10 @@ public:
             messages.append(Pattern{QRegularExpression(QRegularExpression::anchoredPattern(
                 literals.join(QStringLiteral("(.*?)")))), parts});
         }
+        // A short label with a trailing value can also match a more detailed summary.
+        std::stable_sort(messages.begin(), messages.end(), [](const Pattern &a, const Pattern &b) {
+            return a.source.pattern().size() > b.source.pattern().size();
+        });
     }
     bool isEmpty() const override { return labels.isEmpty(); }
     QString translate(const char *context, const char *source, const char *, int) const override {

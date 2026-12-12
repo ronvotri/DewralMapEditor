@@ -111,7 +111,7 @@ DmeDialog {
         for (const entry of entries) {
             const item=metadata[String(entry.id)] || {};
             if (!item.valid || item.ground!==groundRole || ((role==="floor" || role==="secondary") && item.blocked)) {
-                error=true; status="Item #"+entry.id+" does not fit this category. Floors must be walkable ground items."; return false;
+                error=true; status=qsTranslate("Studio", "Item #")+entry.id+qsTranslate("Studio", " does not fit this category. Floors must be walkable ground items."); return false;
             }
         }
         return true;
@@ -134,7 +134,7 @@ DmeDialog {
     function loadGroundBrush(role, name) {
         const brush=Backend.brushStore.groundBrushEdit(name);
         const entries=weightedEntries(brush.items || []);
-        if (!entries.length) { error=true; status="This ground brush has no active ground items."; return; }
+        if (!entries.length) { error=true; status=qsTranslate("Studio", "This ground brush has no active ground items."); return; }
         if (!validEntries(role,entries)) return;
         // BrushStore uses N/E/S/W/CNW/CNE/CSW/CSE/DNW/DNE/DSE/DSW.
         const alignment=[3,4,1,2,8,7,6,5,12,11,9,10];
@@ -164,7 +164,7 @@ DmeDialog {
         }]);
         if (sets.length) copy.bordersEnabled=true;
         profile=copy; error=false;
-        status="Loaded "+name+": "+entries.length+" ground variants and "+sets.length+" border sets into "+groundRoleLabels[groundRoles.indexOf(role)]+".";
+        status=qsTranslate("Studio", "Loaded ")+name+": "+entries.length+qsTranslate("Studio", " ground variants and ")+sets.length+qsTranslate("Studio", " border sets into ")+groundRoleLabels[groundRoles.indexOf(role)]+".";
     }
     function loadWallBrush(name) {
         const brush=Backend.brushStore.advancedBrushEdit("walls",name);
@@ -176,11 +176,11 @@ DmeDialog {
             materials["wall"+(i+1)]=entries;
         }
         invalidate(); profile=Object.assign({},profile,{materials:materials,wallsEnabled:true});
-        error=false; status="Loaded wall brush "+name+". Check all four wall slots before generating.";
+        error=false; status=qsTranslate("Studio", "Loaded wall brush ")+name+qsTranslate("Studio", ". Check all four wall slots before generating.");
     }
     function addItem(role,id) {
         id=id || selectedId;
-        if (id<=0) { error=true; status="Select an item on the left first."; return; }
+        if (id<=0) { error=true; status=qsTranslate("Studio", "Select an item on the left first."); return; }
         if (!validEntries(role,[{id:id,weight:1}])) return;
         const entries=slotEntries(role).slice();
         if (entries.some(entry=>entry.id===id)) return;
@@ -188,20 +188,20 @@ DmeDialog {
         if (groundRoles.indexOf(role)>=0 && !groundBorders.some(set => set.groundIds.indexOf(id)>=0)) {
             edit("groundBorders",groundBorders.concat([{name:"Ground #"+id,groundIds:[id],align:"outer",to:"*",toGroundIds:[],zorder:0,materials:{}}]));
         }
-        error=false; status="Added #"+id+" to "+role+". Weight controls variant frequency.";
+        error=false; status=qsTranslate("Studio", "Added #")+id+qsTranslate("Studio", " to ")+role+qsTranslate("Studio", ". Weight controls variant frequency.");
     }
     function report(result) { error=result.success!==true; status=error ? result.error : "Profile saved."; }
-    function adopt(value) { invalidate(); category.currentIndex=0; activeRole="background"; brushPicker.reset(); profile=value; error=false; status="Profile loaded. Check materials before generating."; }
+    function adopt(value) { invalidate(); category.currentIndex=0; activeRole="background"; brushPicker.reset(); profile=value; error=false; status=qsTranslate("Studio", "Profile loaded. Check materials before generating."); }
     onOpened: targetDocument=Backend.otbmReader
     onClosed: { advancedDialog.close(); invalidate(); if (awaitingResult) Backend.luaScripts.cancel(); }
     onClientKeyChanged: {
         if (!mapCtrl) return;
         invalidate(); selectedId=0;
-        if (awaitingResult) status="Client changed. Generate again with matching materials.";
+        if (awaitingResult) status=qsTranslate("Studio", "Client changed. Generate again with matching materials.");
     }
     Connections {
         target: Backend
-        function onOtbmReaderChanged() { dialog.invalidate(); dialog.status="Map changed. Generate again for this map."; }
+        function onOtbmReaderChanged() { dialog.invalidate(); dialog.status=qsTranslate("Studio", "Map changed. Generate again for this map."); }
     }
     Connections {
         target: Backend.otbReader
@@ -215,14 +215,14 @@ DmeDialog {
             dialog.awaitingResult=false;
             dialog.executionLog=(result.log || "")+(result.error ? "\n"+result.error : "");
             if (!dialog.opened || dialog.resultInvalidated || dialog.targetDocument!==Backend.otbmReader || dialog.targetClient!==dialog.clientKey) {
-                dialog.status="Generation discarded because its map, client or settings changed."; return;
+                dialog.status=qsTranslate("Studio", "Generation discarded because its map, client or settings changed."); return;
             }
             if (result.success!==true) { dialog.report(result); return; }
             const preview=dialog.mapCtrl.setLuaPreview(result,dialog.profile.x,dialog.profile.y,dialog.profile.z);
             dialog.report(preview);
             if (preview.success) {
                 dialog.mapCtrl.floor=dialog.profile.z;
-                dialog.status="Preview: "+result.tileCount+" tiles, "+result.itemCount+" items. Apply to keep it, Cancel to discard.";
+                dialog.status=qsTranslate("Studio", "Preview: ")+result.tileCount+qsTranslate("Studio", " tiles, ")+result.itemCount+qsTranslate("Studio", " items. Apply to keep it, Cancel to discard.");
                 dialog.mapCtrl.centerOnTile(dialog.profile.x+Math.floor(dialog.profile.width/2),dialog.profile.y+Math.floor(dialog.profile.height/2));
             }
         }
@@ -239,7 +239,7 @@ DmeDialog {
         nameFilters:["Generator profiles (*.json)"]; defaultSuffix:"json"
         onAccepted: {
             const result=Backend.generatorProfiles.exportProfile(dialog.profile,selectedFile); dialog.report(result);
-            if (result.success) dialog.status="Generator profile exported.";
+            if (result.success) dialog.status=qsTranslate("Studio", "Generator profile exported.");
         }
     }
     PaletteFilter { id: picker; sourceModel: Backend.otbReader; sprReader:Backend.sprReader; searchText: search.text; mode:"all" }
@@ -471,13 +471,13 @@ DmeDialog {
                         if (dialog.awaitingResult) { dialog.invalidate(); return; }
                         dialog.invalidate(); dialog.error=false;
                         if (dialog.profile.clientKey && dialog.profile.clientKey!==dialog.clientKey) {
-                            dialog.error=true; dialog.status="This profile belongs to another client. Duplicate it for this client and check the materials."; return;
+                            dialog.error=true; dialog.status=qsTranslate("Studio", "This profile belongs to another client. Duplicate it for this client and check the materials."); return;
                         }
                         const missing=["background","floor"].filter(role => !dialog.slotEntries(role).length);
                         if (missing.length) {
                             dialog.error=true;
                             category.currentIndex=0; dialog.activeRole=missing[0];
-                            dialog.status="Add ground materials to "+missing.map(role => dialog.groundRoleLabels[dialog.groundRoles.indexOf(role)]).join(" and ")+". Choose a brush above or add ground items to the highlighted slot.";
+                            dialog.status=qsTranslate("Studio", "Add ground materials to ")+missing.map(role => dialog.groundRoleLabels[dialog.groundRoles.indexOf(role)]).join(qsTranslate("Studio", " and "))+qsTranslate("Studio", ". Choose a brush above or add ground items to the highlighted slot.");
                             return;
                         }
                         dialog.targetDocument=Backend.otbmReader; dialog.targetClient=dialog.clientKey;
@@ -487,9 +487,9 @@ DmeDialog {
                 }
                 DmeButton { objectName:"applyCustomMap"; text:qsTranslate("Studio", "Apply"); width:80; variant:"primary"; enabled:dialog.mapCtrl.luaPreviewActive && !Backend.luaScripts.busy; onClicked: {
                     if (dialog.targetDocument!==Backend.otbmReader || dialog.targetClient!==dialog.clientKey) { dialog.invalidate(); return; }
-                    const result=dialog.mapCtrl.applyLuaPreview(); dialog.report(result); if (result.success) dialog.status="Applied. Undo reverts the entire generated map.";
+                    const result=dialog.mapCtrl.applyLuaPreview(); dialog.report(result); if (result.success) dialog.status=qsTranslate("Studio", "Applied. Undo reverts the entire generated map.");
                 } }
-                DmeButton { text:qsTranslate("Studio", "Cancel preview"); width:130; onClicked: { dialog.invalidate(); dialog.status="Preview discarded."; } }
+                DmeButton { text:qsTranslate("Studio", "Cancel preview"); width:130; onClicked: { dialog.invalidate(); dialog.status=qsTranslate("Studio", "Preview discarded."); } }
                 DmeButton { text:qsTranslate("Studio", "Execution log"); width:105; onClicked:logDialog.open() }
                 DmeButton { text:qsTranslate("Studio", "Close"); width:80; onClicked:dialog.close() }
             }

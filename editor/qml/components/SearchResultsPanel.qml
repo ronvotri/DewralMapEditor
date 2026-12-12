@@ -40,7 +40,7 @@ FocusScope {
     }
     function selectMarkedEntities() {
         if (!mapCtrl.selectEntityLocations(Object.values(markedEntities),searchType)) {
-            status="Some marked objects changed. Refresh and review the selection.";
+            status=qsTranslate("Studio", "Some marked objects changed. Refresh and review the selection.");
             return false;
         }
         status=Object.keys(markedEntities).length + " objects selected on map; right-click the map for Batch edit.";
@@ -91,7 +91,7 @@ FocusScope {
         pendingSearch = false;
         loading = entitySearch ? mapCtrl.startEntitySearch(searchType, filter.text)
                                : mapCtrl.startItemSearch(searchType, selectionOnly);
-        if (!loading) status = "Search unavailable. Open a map and try again.";
+        if (!loading) status = qsTranslate("Studio", "Search unavailable. Open a map and try again.");
     }
     function applyResponse(response) {
         if (!loading) return;
@@ -102,7 +102,7 @@ FocusScope {
             Qt.callLater(startPendingSearch);
             return;
         }
-        if (response.cancelled === true) { status = "Search cancelled."; return; }
+        if (response.cancelled === true) { status = qsTranslate("Studio", "Search cancelled."); return; }
         rowModel.clear();
         markedEntities = ({});
         results = response.results || [];
@@ -128,7 +128,7 @@ FocusScope {
         cancel();
         loading = false;
         clearResults();
-        status = "Map or client changed. Refresh to search again.";
+        status = qsTranslate("Studio", "Map or client changed. Refresh to search again.");
     }
     function itemForKey(key) {
         const path = key.split("/");
@@ -245,7 +245,7 @@ FocusScope {
         const item = selectedRow.item;
         if (item.entityType) {
             if (!mapCtrl.focusEntityAt(item.x, item.y, item.z, item.entityType))
-                status = "This object changed. Refresh to search again.";
+                status = qsTranslate("Studio", "This object changed. Refresh to search again.");
         } else mapCtrl.centerOnPosition(item.x, item.y, item.z);
     }
     function copyQuest(item, metadata) {

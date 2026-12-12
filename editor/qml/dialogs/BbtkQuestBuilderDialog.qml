@@ -175,7 +175,7 @@ DmeDialog {
                 DmeButton { text: qsTranslate("Studio", "Set return NPC"); enabled: root.ready && npcPicker.currentIndex>=0; onClicked: root.returnNpc=root.chosenNpc() }
                 DmeButton { text: qsTranslate("Studio", "Return to start NPC"); enabled: !root.service.busy && root.startNpc!==null; onClicked: root.returnNpc=root.startNpc }
             }
-            Text { width: parent.width; wrapMode: Text.WordWrap; textFormat: Text.PlainText; color: FluentColors.c("text"); text: qsTranslate("Studio", "Start: ")+root.npcText(root.startNpc)+"\nReturn: "+root.npcText(root.returnNpc) }
+            Text { width: parent.width; wrapMode: Text.WordWrap; textFormat: Text.PlainText; color: FluentColors.c("text"); text: qsTranslate("Studio", "Start: ")+root.npcText(root.startNpc)+qsTranslate("Studio", "\nReturn: ")+root.npcText(root.returnNpc) }
             DmeTextField { id: offerText; width: parent.width; enabled: !root.service.busy; placeholderText: qsTranslate("Studio", "Offer dialogue") }
             DmeTextField { id: progressText; width: parent.width; enabled: !root.service.busy; placeholderText: qsTranslate("Studio", "In-progress dialogue") }
             DmeTextField { id: completeText; width: parent.width; enabled: !root.service.busy; placeholderText: qsTranslate("Studio", "Completion dialogue") }
