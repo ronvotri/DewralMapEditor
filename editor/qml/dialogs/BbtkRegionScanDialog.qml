@@ -279,6 +279,18 @@ DmeDialog {
             }
         }
     }
+    BbtkQuestBuilderDialog {
+        id: builder
+        service: dialog.service
+        viewportWidth: dialog.viewportWidth
+        viewportHeight: dialog.viewportHeight
+    }
+    function openQuestBuilder(referenceId) {
+        builder.configuration = {repository:repoField.text,python:pythonField.text,targetMap:targetMap.text};
+        builder.pasteAnchor = [destX.value,destY.value,destZ.value];
+        if (referenceId.length) builder.referenceId = referenceId;
+        builder.open();
+    }
     DmeDialog {
         id: questViewer
         title: "Quest Reference Manager"
@@ -369,6 +381,15 @@ DmeDialog {
                 DmeButton {
                     text: "Copy full JSON"; enabled: dialog.service.hasQuestReport
                     onClicked: dialog.notice=dialog.service.copyReport() ? "Reference JSON copied." : "No report copied."
+                }
+                DmeButton {
+                    text: "Draft a quest from reference"
+                    enabled: questViewer.selectedId.length>0 && dialog.service.hasQuestReport
+                    onClicked: {
+                        const reference=questViewer.selectedId;
+                        questViewer.close();
+                        dialog.openQuestBuilder(reference);
+                    }
                 }
                 DmeButton { text: "Close"; onClicked: questViewer.close() }
             }
@@ -625,6 +646,11 @@ DmeDialog {
                     enabled: !dialog.service.busy && dialog.service.hasQuestReport
                     onClicked: {dialog.notice="";questViewer.open()}
                 }
+            }
+            DmeButton {
+                text: "Open Quest Builder — draft authoring"
+                enabled: !dialog.service.busy && targetMap.text.trim().length>0
+                onClicked: dialog.openQuestBuilder("")
             }
             Rectangle { width: parent.width; height: 1; color: "#50565e" }
             Text {

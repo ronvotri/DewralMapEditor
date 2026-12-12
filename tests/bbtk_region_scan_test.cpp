@@ -296,8 +296,43 @@ int main(int argc,char **argv)
     if (!check(service.restoreGeometry(true) && waitForJob(service) && !service.restoredMap().isEmpty()
         && read(service.restoredMap())=="target marker" && read(candidateMap)=="target marker appended",
         qPrintable(service.status()))) return 1;
+    // Standalone draft authoring: choices are tied to the saved map and
+    // catalogue; the current form must match the returned inert review.
+    const auto builderScript=QDir(repo).filePath("tools/quest-builder.py");
+    const QByteArray builderFixture=
+        "import sys,pathlib,json\n"
+        "a=sys.argv[1:]; assert a[0] in ['--choices','--validate']\n"
+        "mp=pathlib.Path(a[-1]); assert a[-2]=='--map' and mp.name=='destination & map.otbm'\n"
+        "prov=dict(map=dict(name=mp.name,sha256='a'*64),sidecars={})\n"
+        "npc=dict(npcName='Mark',position=[300,400,3]); cat=dict(species={'pikachu':'Pikachu'},items={'1294':dict(name='Stone',kind='material')})\n"
+        "if a[0]=='--choices': print(json.dumps(dict(schema=1,phase='quest-builder-choices',readyToActivate=False,map=prov,catalogueSha256='b'*64,catalogue=cat,npc=[npc],omittedNpcPlacements=0))); sys.exit(0)\n"
+        "doc=json.loads(pathlib.Path(a[1]).read_text()); q=doc['quests'][0]; assert doc['activation']=='NONE'\n"
+        "review=dict(key=q['key'],title=q['title'],start=dict(q['start'],exactPlacements=1,blockers=[]),turnIn=dict(q['turnIn'],exactPlacements=1,blockers=[]),objectives=[dict(key=o['key'],type=o['type'],evidence={},blockers=['RUNTIME_REVIEW']) for o in q['objectives']],status='DRAFT_ONLY',blockers=['QUEST_RUNTIME_NOT_IMPLEMENTED'])\n"
+        "print(json.dumps(dict(schema=1,phase='quest-builder-draft-review',readyToActivate=False,draftSha256='c'*64,map=prov,catalogueSha256='b'*64,draft=doc,reviews=[review],counts=dict(quests=1,objectives=1,missingNpcAnchors=0),reviewSha256='d'*64)))\n";
+    const QString draft=QStringLiteral(R"json({"schema":"bbtk-quest-drafts-v1","activation":"NONE","quests":[{"key":"bbtk.custom.demo","title":"Demo","start":{"npcName":"Mark","position":[300,400,3]},"turnIn":{"npcName":"Mark","position":[300,400,3]},"objectives":[{"key":"objective-1","type":"hunt"}]}]})json");
+    QVariantMap bc{{"repository",repo},{"python","python"},{"targetMap",dest}};
+    if (!write(builderScript,builderFixture) || !check(service.startBuilderChoices(bc) && waitForJob(service)
+        && service.hasBuilderChoices() && service.builderChoices().value("npc").toList().size()==1
+        && !service.hasBuilderReview() && !service.canRestoreGeometry(),qPrintable(service.status()))) return 1;
+    if (!check(service.startBuilderReview(bc,draft) && waitForJob(service) && service.hasBuilderReview()
+        && service.currentBuilderDraft(draft) && service.builderReviewText().contains("DRAFT ONLY"),qPrintable(service.status()))) return 1;
+    QString edited=draft; edited.replace("\"title\":\"Demo\"","\"title\":\"Edited\"");
+    if (!check(!service.currentBuilderDraft(edited),"Edited draft retained valid review")) return 1;
+    auto wrongBuilder=bc; wrongBuilder["targetMap"]=map;
+    if (!check(!service.startBuilderReview(wrongBuilder,draft) && !service.hasBuilderChoices()
+        && !service.hasBuilderReview(),"Stale builder target accepted")) return 1;
+    if (!check(service.startBuilderChoices(bc) && waitForJob(service) && service.hasBuilderChoices(),"Builder choices recovery failed")) return 1;
+    auto activeBuilder=builderFixture; activeBuilder.replace("phase='quest-builder-draft-review',readyToActivate=False","phase='quest-builder-draft-review',readyToActivate=True");
+    if (!write(builderScript,activeBuilder) || !check(service.startBuilderReview(bc,draft) && waitForJob(service)
+        && !service.hasBuilderReview(),"Active builder result accepted")) return 1;
+    auto staleBuilder=builderFixture; staleBuilder.replace("draftSha256='c'*64,map=prov,catalogueSha256='b'*64","draftSha256='c'*64,map=prov,catalogueSha256='e'*64");
+    if (!write(builderScript,staleBuilder) || !check(service.startBuilderReview(bc,draft) && waitForJob(service)
+        && !service.hasBuilderReview(),"Mismatched builder catalogue accepted")) return 1;
+    if (!write(builderScript,builderFixture) || !check(service.startBuilderReview(bc,draft) && waitForJob(service)
+        && service.currentBuilderDraft(draft),"Builder review recovery failed")) return 1;
     service.clearReport();
-    return check(!service.hasPackage() && !service.hasReport() && !service.hasPlan() && !service.canRestoreGeometry()
+    return check(!service.hasBuilderChoices() && !service.hasBuilderReview()
+                 && !service.hasPackage() && !service.hasReport() && !service.hasPlan() && !service.canRestoreGeometry()
                  && service.candidateMap().isEmpty() && service.restoredMap().isEmpty()
                  && read(candidateMap)=="target marker appended" && read(map)==marker
                  && read(dest)=="target marker" && read(source)=="{}" && read(target)=="{}",

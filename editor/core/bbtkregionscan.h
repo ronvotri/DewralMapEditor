@@ -24,6 +24,10 @@ class BbtkRegionScan : public QObject {
     Q_PROPERTY(bool hasPackage READ hasPackage NOTIFY changed)
     Q_PROPERTY(bool hasPlan READ hasPlan NOTIFY changed)
     Q_PROPERTY(bool hasQuestReport READ hasQuestReport NOTIFY changed)
+    Q_PROPERTY(bool hasBuilderChoices READ hasBuilderChoices NOTIFY changed)
+    Q_PROPERTY(bool hasBuilderReview READ hasBuilderReview NOTIFY changed)
+    Q_PROPERTY(QVariantMap builderChoices READ builderChoices NOTIFY changed)
+    Q_PROPERTY(QString builderReviewText READ builderReviewText NOTIFY changed)
     Q_PROPERTY(int questReferenceCount READ questReferenceCount NOTIFY changed)
     Q_PROPERTY(bool hasAssetPlan READ hasAssetPlan NOTIFY changed)
     Q_PROPERTY(bool canStageAssets READ canStageAssets NOTIFY changed)
@@ -48,6 +52,10 @@ public:
     bool hasPackage() const { return !m_package.isEmpty(); }
     bool hasPlan() const { return hasReport() && m_mode == Mode::Plan; }
     bool hasQuestReport() const { return hasReport() && m_mode == Mode::QuestReference; }
+    bool hasBuilderChoices() const { return !m_builderChoices.isEmpty(); }
+    bool hasBuilderReview() const { return hasReport() && m_mode == Mode::BuilderReview && !m_builderReviewed.isEmpty(); }
+    QVariantMap builderChoices() const { return m_builderChoices.toVariantMap(); }
+    QString builderReviewText() const { return hasBuilderReview() ? m_builderDetail : QString{}; }
     int questReferenceCount() const { return hasQuestReport() ? int(m_questRows.size()) : 0; }
     bool hasAssetPlan() const { return hasReport() && m_mode == Mode::AssetPlan; }
     bool canStageAssets() const { return !busy() && hasAssetPlan() && m_assetPlan.value("newItems").toInt()>0; }
@@ -67,6 +75,10 @@ public:
     Q_INVOKABLE bool startPackage(const QVariantMap &configuration);
     Q_INVOKABLE bool startPlan(const QVariantMap &configuration);
     Q_INVOKABLE bool startQuestReference(const QVariantMap &configuration);
+    Q_INVOKABLE bool startBuilderChoices(const QVariantMap &configuration);
+    Q_INVOKABLE bool startBuilderReview(const QVariantMap &configuration, const QString &draftJson);
+    Q_INVOKABLE bool currentBuilderDraft(const QString &draftJson) const;
+    Q_INVOKABLE bool copyBuilderDraft(const QString &draftJson) const;
     Q_INVOKABLE QVariantList findQuestReferences(const QString &query, const QString &kind) const;
     Q_INVOKABLE QString questDetail(const QString &id) const;
     Q_INVOKABLE bool copyQuestPosition(const QString &id, bool destination) const;
@@ -83,7 +95,11 @@ public:
 signals:
     void changed();
 private:
-    enum class Mode { Scan, Preview, Package, Plan, AssetPlan, AssetStage, GeometryStage, GeometryRestore, QuestReference };
+    enum class Mode { Scan, Preview, Package, Plan, AssetPlan, AssetStage, GeometryStage, GeometryRestore, QuestReference, BuilderChoices, BuilderReview };
+    void resetBuilder();
+    bool startBuilderJob(const QVariantMap &configuration, const QString &draftJson, bool review);
+    bool acceptBuilderChoices(const QJsonObject &obj);
+    bool acceptBuilderReview(const QJsonObject &obj);
     bool acceptQuestReference(const QJsonObject &obj);
     QJsonObject questRow(const QString &id) const;
     void resetGeometryResult();
@@ -108,6 +124,9 @@ private:
     QString m_packageSummary, m_packageSha, m_targetName;
     QJsonArray m_planAnchor, m_planRect, m_planFloors;
     QJsonObject m_assetPlan;
+    QJsonObject m_builderChoices, m_builderSubmitted, m_builderReviewed;
+    QStringList m_builderInputs;
+    QString m_builderDetail;
     QJsonArray m_questRows;
     QStringList m_questSearch;
     QStringList m_assetInputs;

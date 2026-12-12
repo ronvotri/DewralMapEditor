@@ -80,12 +80,16 @@ bool BbtkRegionScan::reject(const QString &message)
     if (m_mode == Mode::AssetStage || m_mode == Mode::GeometryStage || m_mode == Mode::GeometryRestore)
         m_status += QStringLiteral(" Check the selected scratch directory for any completed candidate or interrupted staging folder. Never activate an unverified result.");
     resetAssetResult();
+    m_builderSubmitted=QJsonObject{};
+    m_builderReviewed=QJsonObject{};
+    m_builderDetail.clear();
+    if (m_mode!=Mode::BuilderReview) resetBuilder();
     m_questRows = QJsonArray{};
     m_questSearch.clear();
     if (m_mode != Mode::GeometryRestore) resetGeometryResult();
     if (m_mode != Mode::Plan && m_mode != Mode::AssetPlan && m_mode != Mode::AssetStage
         && m_mode != Mode::GeometryStage && m_mode != Mode::GeometryRestore
-        && m_mode != Mode::QuestReference) {
+        && m_mode != Mode::QuestReference && m_mode != Mode::BuilderChoices && m_mode != Mode::BuilderReview) {
         m_package.clear();
         m_packageSummary.clear();
         m_packageSha.clear();
@@ -114,11 +118,20 @@ void BbtkRegionScan::resetGeometryResult()
     m_restoredMap.clear();
     m_geometryAllowRemap=false;
 }
+void BbtkRegionScan::resetBuilder()
+{
+    m_builderChoices=QJsonObject{};
+    m_builderSubmitted=QJsonObject{};
+    m_builderReviewed=QJsonObject{};
+    m_builderInputs.clear();
+    m_builderDetail.clear();
+}
 void BbtkRegionScan::clearReport()
 {
     if (busy()) return;
     resetAssetResult();
     resetGeometryResult();
+    resetBuilder();
     m_questRows=QJsonArray{};
     m_questSearch.clear();
     m_package.clear();
@@ -134,9 +147,10 @@ void BbtkRegionScan::clearPlan()
 {
     if (busy() || (m_mode != Mode::Plan && m_mode != Mode::AssetPlan && m_mode != Mode::AssetStage
         && m_mode != Mode::GeometryStage && m_mode != Mode::GeometryRestore
-        && m_mode != Mode::QuestReference)) return;
+        && m_mode != Mode::QuestReference && m_mode != Mode::BuilderChoices && m_mode != Mode::BuilderReview)) return;
     resetAssetResult();
     resetGeometryResult();
+    resetBuilder();
     m_questRows=QJsonArray{};
     m_questSearch.clear();
     m_report.clear();
@@ -177,6 +191,69 @@ bool BbtkRegionScan::startPlan(const QVariantMap &c)
 bool BbtkRegionScan::startQuestReference(const QVariantMap &c)
 {
     return startJob(c,Mode::QuestReference);
+}
+bool BbtkRegionScan::startBuilderChoices(const QVariantMap &c)
+{
+    return startBuilderJob(c,QString{},false);
+}
+bool BbtkRegionScan::startBuilderReview(const QVariantMap &c,const QString &draftJson)
+{
+    return startBuilderJob(c,draftJson,true);
+}
+bool BbtkRegionScan::startBuilderJob(const QVariantMap &c,const QString &draftJson,bool review)
+{
+    if (busy()) return false;
+    m_mode=review ? Mode::BuilderReview : Mode::BuilderChoices;
+    m_report.clear(); m_summary.clear(); m_planInput.reset();
+    m_questRows=QJsonArray{}; m_questSearch.clear();
+    resetAssetResult(); resetGeometryResult();
+    if (!review) resetBuilder();
+    m_builderSubmitted=QJsonObject{};
+    m_builderReviewed=QJsonObject{};
+    m_builderDetail.clear();
+    const auto repoText=localPath(c.value("repository"));
+    const auto repo=QDir::isAbsolutePath(repoText) ? QDir(repoText).canonicalPath() : QString{};
+    if (repo.isEmpty()) return reject(QStringLiteral("Choose the trusted BBTK checkout."));
+    const auto script=inputFile(QDir(repo).filePath("tools/quest-builder.py"),"py");
+    if (script.isEmpty() || !QDir(repo).relativeFilePath(script).startsWith(QStringLiteral("tools/")))
+        return reject(QStringLiteral("Quest Builder script missing from the trusted BBTK checkout."));
+    const auto map=inputFile(c.value("targetMap"),"otbm");
+    if (map.isEmpty()) return reject(QStringLiteral("Choose a saved target OTBM for Quest Builder."));
+    const auto python=localPath(c.value("python"));
+    const QStringList inputs{repo,script,python,map};
+    QStringList args{"-B",script};
+    if (review) {
+        if (!hasBuilderChoices() || inputs!=m_builderInputs) {
+            resetBuilder();
+            return reject(QStringLiteral("Quest Builder inputs changed; reload saved-map choices."));
+        }
+        const auto bytes=draftJson.toUtf8();
+        if (bytes.size()>1024*1024)
+            return reject(QStringLiteral("Quest draft exceeds 1 MiB."));
+        QJsonParseError error;
+        const auto doc=QJsonDocument::fromJson(bytes,&error);
+        const auto object=doc.object();
+        if (error.error!=QJsonParseError::NoError || !doc.isObject()
+            || object.value("schema").toString()!="bbtk-quest-drafts-v1"
+            || object.value("activation").toString()!="NONE" || !object.value("quests").isArray())
+            return reject(QStringLiteral("Only inert Quest Builder drafts can be validated."));
+        m_builderSubmitted=object;
+        // UI-generated JSON is serialized once, without reading a clipboard
+        // or accepting any script or output path. Python checks all fields.
+        const auto normalized=doc.toJson(QJsonDocument::Compact);
+        m_planInput=std::make_unique<QTemporaryFile>(QDir::temp().filePath("bbtk-quest-XXXXXX.json"));
+        if (!m_planInput->open() || m_planInput->write(normalized)!=normalized.size() || !m_planInput->flush())
+            return reject(QStringLiteral("Cannot prepare temporary quest draft."));
+        m_planInput->close();
+        args<<"--validate"<<m_planInput->fileName();
+    } else {
+        m_builderInputs=inputs;
+        args<<"--choices";
+    }
+    args<<"--map"<<map;
+    m_targetName=QFileInfo(map).fileName();
+    return launch(repo,python,args,review ? QStringLiteral("Validating inert quest draft against saved map…")
+                                         : QStringLiteral("Loading base catalogue and saved NPC placements…"));
 }
 bool BbtkRegionScan::startAssetPlan(const QVariantMap &c)
 {
@@ -226,6 +303,7 @@ bool BbtkRegionScan::startJob(const QVariantMap &c, Mode mode)
     const bool asset = mode == Mode::AssetPlan || mode == Mode::AssetStage;
     const bool geometry = mode == Mode::GeometryStage;
     const bool quest = mode == Mode::QuestReference;
+    resetBuilder();
     m_questRows=QJsonArray{};
     m_questSearch.clear();
     if (mode != Mode::AssetStage) resetAssetResult();
@@ -435,6 +513,12 @@ void BbtkRegionScan::finish(int code, QProcess::ExitStatus exit)
         const bool valid=error.error == QJsonParseError::NoError && doc.isObject()
             && (m_mode == Mode::AssetPlan ? acceptAssetPlan(obj) : acceptAssetStage(obj));
         if (!valid) reject(QStringLiteral("Invalid or mismatched asset sync result; no activation authorized."));
+        return;
+    }
+    if (m_mode == Mode::BuilderChoices || m_mode == Mode::BuilderReview) {
+        const bool valid=error.error==QJsonParseError::NoError && doc.isObject()
+            && (m_mode==Mode::BuilderChoices ? acceptBuilderChoices(obj) : acceptBuilderReview(obj));
+        if (!valid) reject(QStringLiteral("Invalid, active or stale Quest Builder result; reload choices and validate again."));
         return;
     }
     if (m_mode == Mode::QuestReference) {
@@ -654,6 +738,137 @@ QStringList stringValues(const QJsonArray &values)
     for (const auto v:values) result<<v.toString();
     return result;
 }
+}
+bool BbtkRegionScan::acceptBuilderChoices(const QJsonObject &obj)
+{
+    static const QRegularExpression hash(QStringLiteral("^[0-9a-f]{64}$"));
+    static const QRegularExpression itemKey(QStringLiteral("^[1-9][0-9]{0,4}$"));
+    const auto ready=obj.value("readyToActivate");
+    const auto map=obj.value("map").toObject();
+    const auto evidence=map.value("map").toObject();
+    const auto catalogue=obj.value("catalogue").toObject();
+    const auto species=catalogue.value("species").toObject(),items=catalogue.value("items").toObject();
+    const auto npcs=obj.value("npc").toArray();
+    int omitted;
+    if (obj.value("schema").toInt()!=1 || obj.value("phase").toString()!="quest-builder-choices"
+        || !ready.isBool() || ready.toBool() || evidence.value("name").toString()!=m_targetName
+        || !hash.match(evidence.value("sha256").toString()).hasMatch()
+        || !map.value("sidecars").isObject()
+        || !hash.match(obj.value("catalogueSha256").toString()).hasMatch()
+        || !catalogue.value("species").isObject() || species.isEmpty() || species.size()>10000
+        || !catalogue.value("items").isObject() || items.isEmpty() || items.size()>65535
+        || !obj.value("npc").isArray() || npcs.size()>20000
+        || !questNumber(obj.value("omittedNpcPlacements"),2147483647,omitted)
+        || m_stdout.trimmed().size()>4*1024*1024) return false;
+    const auto sidecars=map.value("sidecars").toObject();
+    for (auto it=sidecars.constBegin();it!=sidecars.constEnd();++it)
+        if (!it.value().isObject() || it.value().toObject().value("name").toString().isEmpty()
+            || !hash.match(it.value().toObject().value("sha256").toString()).hasMatch()) return false;
+    for (auto it=species.constBegin();it!=species.constEnd();++it)
+        if (it.key().isEmpty() || it.key().size()>128 || !it.value().isString()
+            || it.value().toString().trimmed().isEmpty() || it.value().toString().size()>128) return false;
+    for (auto it=items.constBegin();it!=items.constEnd();++it) {
+        const auto row=it.value().toObject();
+        if (!itemKey.match(it.key()).hasMatch() || it.key().toInt()>65535
+            || row.value("name").toString().trimmed().isEmpty() || row.value("name").toString().size()>128
+            || !row.value("kind").isString()) return false;
+    }
+    QSet<QString> positions;
+    for (const auto value:npcs) {
+        const auto row=value.toObject();
+        const auto pos=row.value("position").toArray();
+        const auto key=questPosition(pos);
+        const auto name=row.value("npcName").toString();
+        if (!questPosValid(pos) || name.trimmed().isEmpty() || name.size()>128 || positions.contains(key))
+            return false;
+        positions.insert(key);
+    }
+    m_builderChoices=obj;
+    m_summary=QStringLiteral("Quest Builder choices: %1 NPC anchors · %2 base species · %3 base items · %4 omitted NPC placements.")
+        .arg(npcs.size()).arg(species.size()).arg(items.size()).arg(omitted);
+    m_status=QStringLiteral("Choices loaded from saved map. Draft only.");
+    emit changed();
+    return true;
+}
+bool BbtkRegionScan::acceptBuilderReview(const QJsonObject &obj)
+{
+    static const QRegularExpression hash(QStringLiteral("^[0-9a-f]{64}$"));
+    const auto ready=obj.value("readyToActivate");
+    const auto quests=m_builderSubmitted.value("quests").toArray();
+    const auto reviews=obj.value("reviews").toArray();
+    if (obj.value("schema").toInt()!=1 || obj.value("phase").toString()!="quest-builder-draft-review"
+        || !ready.isBool() || ready.toBool() || m_builderSubmitted.isEmpty()
+        || obj.value("draft").toObject()!=m_builderSubmitted
+        || obj.value("map")!=m_builderChoices.value("map")
+        || obj.value("catalogueSha256")!=m_builderChoices.value("catalogueSha256")
+        || !hash.match(obj.value("draftSha256").toString()).hasMatch()
+        || !hash.match(obj.value("reviewSha256").toString()).hasMatch()
+        || !obj.value("reviews").isArray() || quests.isEmpty() || quests.size()>32
+        || reviews.size()!=quests.size() || m_stdout.trimmed().size()>4*1024*1024)
+        return false;
+    QStringList lines{QStringLiteral("DRAFT ONLY — NOT AN ACTIVE QUEST")};
+    int objectiveCount=0,missing=0;
+    for (qsizetype i=0;i<quests.size();++i) {
+        const auto q=quests[i].toObject(), row=reviews[i].toObject();
+        if (row.value("key")!=q.value("key") || row.value("title")!=q.value("title")
+            || row.value("status").toString()!="DRAFT_ONLY" || !row.value("blockers").isArray()
+            || !row.value("blockers").toArray().contains(QJsonValue(QStringLiteral("QUEST_RUNTIME_NOT_IMPLEMENTED"))))
+            return false;
+        lines<<QStringLiteral("\n")+q.value("title").toString();
+        for (const auto k:{"start","turnIn"}) {
+            const auto anchor=row.value(k).toObject(), requested=q.value(k).toObject();
+            if (anchor.value("npcName")!=requested.value("npcName") || anchor.value("position")!=requested.value("position")
+                || !questPosValid(anchor.value("position").toArray()) || !anchor.value("blockers").isArray()) return false;
+            const auto flags=anchor.value("blockers").toArray();
+            if (!flags.isEmpty()) ++missing;
+            lines<<QString::fromLatin1(k)+QStringLiteral(": ")+anchor.value("npcName").toString()
+                +QStringLiteral(" · ")+questPosition(anchor.value("position").toArray());
+            lines<<(flags.isEmpty()?QStringLiteral("  Saved placement found; runtime interaction still unverified.")
+                                   :QStringLiteral("  ")+stringValues(flags).join(", "));
+        }
+        const auto steps=row.value("objectives").toArray(), desired=q.value("objectives").toArray();
+        if (!row.value("objectives").isArray() || steps.isEmpty() || steps.size()>16 || steps.size()!=desired.size())
+            return false;
+        for (qsizetype j=0;j<steps.size();++j) {
+            const auto step=steps[j].toObject(), goal=desired[j].toObject();
+            if (step.value("key")!=goal.value("key") || step.value("type")!=goal.value("type")
+                || !step.value("blockers").isArray() || !step.value("evidence").isObject()) return false;
+            ++objectiveCount;
+            lines<<QStringLiteral("%1. %2 · %3").arg(j+1).arg(step.value("type").toString(),step.value("key").toString());
+            const auto evidence=step.value("evidence").toObject();
+            if (evidence.contains("matchingSourceNamePlacements"))
+                lines<<QStringLiteral("  Matching wild placements: %1 · explicit level candidates: %2")
+                    .arg(evidence.value("matchingSourceNamePlacements").toInt()).arg(evidence.value("explicitLevelRangeCandidates").toInt());
+            if (evidence.contains("entryTilePresent"))
+                lines<<QStringLiteral("  Arena entry tile: ")+(evidence.value("entryTilePresent").toBool()?QStringLiteral("present"):QStringLiteral("missing"));
+            lines<<stringValues(step.value("blockers").toArray()).join(", ");
+        }
+        lines<<stringValues(row.value("blockers").toArray()).join("\n");
+    }
+    const auto counts=obj.value("counts").toObject();
+    if (counts.value("quests").toInt(-1)!=quests.size()
+        || counts.value("objectives").toInt(-1)!=objectiveCount || counts.value("missingNpcAnchors").toInt(-1)!=missing)
+        return false;
+    m_builderReviewed=m_builderSubmitted;
+    m_builderSubmitted=QJsonObject{};
+    m_report=m_stdout;
+    m_builderDetail=lines.join('\n').left(65536);
+    m_summary=QStringLiteral("Draft validated: %1 quest(s), %2 objective(s), %3 missing NPC anchors. Runtime and route QA still required.")
+        .arg(quests.size()).arg(objectiveCount).arg(missing);
+    m_status=QStringLiteral("Quest draft reviewed — NOT activated.");
+    emit changed();
+    return true;
+}
+bool BbtkRegionScan::currentBuilderDraft(const QString &draftJson) const
+{
+    if (busy() || !hasBuilderReview() || draftJson.size()>1024*1024) return false;
+    QJsonParseError error;
+    const auto doc=QJsonDocument::fromJson(draftJson.toUtf8(),&error);
+    return error.error==QJsonParseError::NoError && doc.isObject() && doc.object()==m_builderReviewed;
+}
+bool BbtkRegionScan::copyBuilderDraft(const QString &draftJson) const
+{
+    return currentBuilderDraft(draftJson) && copyResult(QJsonDocument(m_builderReviewed).toJson(QJsonDocument::Indented));
 }
 bool BbtkRegionScan::acceptQuestReference(const QJsonObject &obj)
 {
