@@ -65,3 +65,7 @@ Zone Library now has separate “Export No Landing test” and “Export Zone + 
 ### Native Protection Zone brush
 
 Saved-map visual preview supports Brush PZ, square 1/3/5-tile tips, eraser, interpolated strokes and 32-stroke undo. Paint across independent floors by browsing/refreshing each Z; the mask retains canonical selected row intervals across views. The exact painted geometry (not its bounding rectangle) is sent to the trusted Python Zone Editor, validated again in C++, and checked against complete per-floor returned runs. Apply and Undo reuse the PZ transaction engine. Clear the brush before ordinary rectangle editing. Initial brush supports PZ and inspect only; arbitrary-shaped Arena and No Landing remain unsupported. Limits: 512 canonical intervals, 12,000 characters, 65,536 bounding cells. No writes to the open map.
+
+### Arbitrary No Landing / Arena brush geometry
+
+The same visual brush works for all zone kinds. A painted overlay is reviewed and added to a v2 library with exact brushRuns; older rectangular libraries still use v1. Export validates every geometry field, requires runtime v3 for included masks, and rejects responses silently widening them to rectangles. A separate No Landing export still excludes Arena entries. Arena game test only permits the connected walkable component of painted cells. Production activation and PvP are not part of this editor change.

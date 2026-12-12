@@ -449,8 +449,8 @@ int main(int argc,char **argv)
     painted["brushActive"]=true;
     painted["brushRuns"]=QVariantList{QVariant(QVariantList{5,200,100,100}),QVariant(QVariantList{7,200,101,101})};
     auto emptyPaint=painted;emptyPaint["brushRuns"]=QVariantList{};
-    auto badPaint=painted;badPaint["kind"]="arena";
-    if(!check(!service.startZoneReview(emptyPaint)&&!service.startZoneReview(badPaint),"Empty/unsupported brush admitted"))return 1;
+    auto badPaint=painted;badPaint["brushRuns"]=QVariantList{QVariant(QVariantList{5,200,100,101}),QVariant(QVariantList{5,200,101,101})};
+    if(!check(!service.startZoneReview(emptyPaint)&&!service.startZoneReview(badPaint),"Empty/overlapping brush admitted"))return 1;
     const QByteArray brushFixture=
         "import sys,json,pathlib,hashlib\n"
         "a=sys.argv[1:]; assert a[a.index('--brush')+1]=='5,200,100,100;7,200,101,101' and a[a.index('--review')+1]=='protection'\n"
@@ -513,6 +513,20 @@ int main(int argc,char **argv)
         &&service.hasZoneArtifact()&&!service.zoneArtifactIsLibrary(),qPrintable(service.status())))return 1;
     const auto arenaPackage=service.saveZoneArtifact(pzScratch.path());
     if(!check(!arenaPackage.isEmpty()&&read(arenaPackage).contains("bbtk-zone-runtime-v2"),"Arena export save failed"))return 1;
+    // v2 library / v3 runtime preserve exact painted intervals.
+    QByteArray maskLib=arenaLibJson;
+    maskLib.replace("bbtk-zone-library-v1","bbtk-zone-library-v2");
+    maskLib.replace("\"floors\":[5,7]","\"floors\":[5,7],\"brushRuns\":[[5,200,100,100],[7,200,101,101]]");
+    const auto maskLibInput=pzScratch.filePath("painted-arena.json");
+    QByteArray maskExport=arenaExportFixture;
+    maskExport.replace("bbtk-zone-runtime-v2","bbtk-zone-runtime-v3");
+    maskExport.replace("('key','rect','floors')","('key','rect','floors','brushRuns')");
+    if(!write(maskLibInput,maskLib)||!write(zoneExportScript,maskExport)
+        ||!check(service.startZoneLibraryJob(zc,"export-arena",maskLibInput,libSha,"",true)
+        &&waitForJob(service)&&service.hasZoneArtifact(),qPrintable(service.status())))return 1;
+    auto missingMask=maskExport;missingMask.replace("('key','rect','floors','brushRuns')","('key','rect','floors')");
+    if(!write(zoneExportScript,missingMask)||!check(service.startZoneLibraryJob(zc,"export-arena",maskLibInput,libSha,"",true)
+        &&waitForJob(service)&&!service.hasZoneArtifact(),"Brush widened to rectangle on export"))return 1;
     auto wrongArena=arenaExportFixture;wrongArena.replace("bbtk-zone-runtime-v2","bbtk-no-landing-runtime-v1");
     if(!write(zoneExportScript,wrongArena)||!check(service.startZoneLibraryJob(zc,"export-arena",arenaLibInput,libSha,"",true)
         &&waitForJob(service)&&!service.hasZoneArtifact(),"Legacy payload accepted for explicit Arena export"))return 1;

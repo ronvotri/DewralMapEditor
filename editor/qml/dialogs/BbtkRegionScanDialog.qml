@@ -230,7 +230,7 @@ DmeDialog {
             Flow {
                 visible: previewDialog.zoneTarget
                 width: parent.width;spacing: 6
-                DmeCheckBox { text:"Brush PZ";checked:previewDialog.brushMode;enabled:!dialog.service.busy
+                DmeCheckBox { text:"Zone Brush";checked:previewDialog.brushMode;enabled:!dialog.service.busy
                     onClicked:{previewDialog.brushMode=!previewDialog.brushMode;previewDialog.picked=[];previewDialog.strokeLast=null}
                 }
                 DmeComboBox { width:85;model:["1 x 1","3 x 3","5 x 5"];enabled:previewDialog.brushMode
@@ -279,7 +279,7 @@ DmeDialog {
                             const ctx=getContext("2d");ctx.clearRect(0,0,width,height);
                             if(!visible)return;
                             const [vx,vy,vz,side]=viewport,s=width/side;
-                            ctx.fillStyle="#9944cc88";
+                            ctx.fillStyle=zoneDialog.kind==="arena"?"#99e6a34f":zoneDialog.kind==="no-landing"?"#999970d6":"#9944cc88";
                             for(const [z,y,a,b] of runs){
                                 if(z!==vz||y<vy||y>=vy+side||b<vx||a>=vx+side)continue;
                                 const x1=Math.max(vx,a),x2=Math.min(vx+side-1,b);
@@ -526,7 +526,7 @@ DmeDialog {
                 }
                 Text {
                     width: parent.width;wrapMode: Text.WordWrap;color: FluentColors.c("text")
-                    text: (zoneDialog.brushActive?"Brush: ":"Selected: ")+zoneDialog.cellCount+" / 65536 cells · floors "+zoneDialog.floors.join(", ")+(zoneDialog.brushActive?" · exact painted cells; PZ/Inspect only.":"")
+                    text: (zoneDialog.brushActive?"Brush: ":"Selected: ")+zoneDialog.cellCount+" / 65536 cells · floors "+zoneDialog.floors.join(", ")+(zoneDialog.brushActive?" · exact painted cells.":"")
                 }
                 Flow {
                     width: parent.width;spacing: 6
@@ -536,7 +536,7 @@ DmeDialog {
                     DmeButton {
                         text: zoneDialog.kind?"Review zone draft":"Inspect zones"
                         enabled: !dialog.service.busy && zoneDialog.cellCount>0 && zoneDialog.cellCount<=65536
-                            && zoneDialog.boundingCells<=65536&&(!zoneDialog.brushActive||zoneDialog.kind===""||zoneDialog.kind==="protection")
+                            && zoneDialog.boundingCells<=65536
                             && zoneDialog.rect[0]<=zoneDialog.rect[2] && zoneDialog.rect[1]<=zoneDialog.rect[3]
                             && (!zoneDialog.kind || /^[a-z0-9][a-z0-9-]{0,47}$/.test(zoneKey.text.trim()))
                         onClicked: {
@@ -770,7 +770,7 @@ DmeDialog {
                         width: parent.width;spacing: 6
                         Text {
                             width: Math.max(1,parent.width-76);wrapMode: Text.WrapAnywhere;color: FluentColors.c("text");textFormat: Text.PlainText
-                            text: modelData.key+" · "+modelData.kind+" · ["+modelData.rect.join(", ")+"] · Z "+modelData.floors.join(", ")
+                            text: modelData.key+" · "+modelData.kind+" · ["+modelData.rect.join(", ")+"] · Z "+modelData.floors.join(", ")+(modelData.brushRuns?" · Brush "+modelData.brushRuns.reduce((s,r)=>s+r[3]-r[2]+1,0)+" cells":"")
                         }
                         DmeButton {
                             text: "Select";width: 70;enabled: !dialog.service.busy

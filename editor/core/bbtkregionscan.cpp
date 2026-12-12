@@ -290,9 +290,8 @@ bool BbtkRegionScan::startZoneReview(const QVariantMap &c)
     m_zoneKind=c.value("kind").toString();m_zoneOperation=c.value("operation").toString();m_zoneKey=c.value("key").toString();
     QString brush;
     if(!zoneBrushArgument(QJsonObject::fromVariantMap(c).value("brushRuns"),m_rect,m_floors,brush)
-       ||(c.value("brushActive").toBool()&&brush.isEmpty())
-       ||(!brush.isEmpty()&&!m_zoneKind.isEmpty()&&m_zoneKind!="protection"))
-        return reject(QStringLiteral("Brush geometry is invalid or unsupported. Paint exact native PZ cells only."));
+       ||(c.value("brushActive").toBool()&&brush.isEmpty()))
+        return reject(QStringLiteral("Invalid or empty brush geometry. Paint exact cells before reviewing."));
     if(!brush.isEmpty())args<<"--brush"<<brush;
     static const QRegularExpression slug(QStringLiteral("^[a-z0-9][a-z0-9-]{0,47}$"));
     if(m_zoneKind.isEmpty()){
@@ -406,23 +405,29 @@ QJsonObject zoneArtifactFile(const QString &path)
 bool zoneLibraryShape(const QJsonObject &obj)
 {
     const auto ready=obj.value("readyToActivate");
-    if(obj.size()!=6||obj.value("schema").toString()!="bbtk-zone-library-v1"
+    const auto schema=obj.value("schema").toString();
+    if(obj.size()!=6||(schema!="bbtk-zone-library-v1"&&schema!="bbtk-zone-library-v2")
        ||obj.value("status").toString()!="REVIEWED_CANDIDATE"||!ready.isBool()||ready.toBool()
        ||!obj.value("source").isObject()||!obj.value("zones").isArray()
        ||!zoneArtifactHash(obj.value("librarySha256").toString()))return false;
     const auto rows=obj.value("zones").toArray();
     if(rows.size()>512)return false;
     QString previous;
+    bool painted=false;
     static const QRegularExpression key(QStringLiteral("^bbtk\\.zone\\.[a-z0-9][a-z0-9-]{0,47}$"));
     for(const auto &v:rows){
         const auto r=v.toObject();
         const auto k=r.value("key").toString(),kind=r.value("kind").toString();
-        if(r.size()!=6||!key.match(k).hasMatch()||(!previous.isEmpty()&&k<=previous)
+        const bool mask=r.contains("brushRuns");
+        if(r.size()!=(mask?7:6)||!key.match(k).hasMatch()||(!previous.isEmpty()&&k<=previous)
            ||(kind!="arena"&&kind!="no-landing")||r.value("policy").toString()!=(kind=="arena"?"CUSTOM_ARENA_REFERENCE_ONLY":"BLOCK_FLY_LANDING_ONLY")
            ||!r.value("rect").isArray()||r.value("rect").toArray().size()!=4||!r.value("floors").isArray()
            ||r.value("floors").toArray().isEmpty()||!zoneArtifactHash(r.value("reviewSha256").toString()))return false;
-        previous=k;
+        QString brush;
+        if(mask&&(!zoneBrushArgument(r.value("brushRuns"),r.value("rect").toArray(),r.value("floors").toArray(),brush)||brush.isEmpty()))return false;
+        painted=painted||mask;previous=k;
     }
+    if(painted!=(schema=="bbtk-zone-library-v2"))return false;
     // Python validates the canonical library digest, exact saved map and geometry.
     // The native bridge additionally binds the returned source and complete rows
     // to the specific request below; never treats the checksum as authorization.
@@ -479,12 +484,17 @@ bool BbtkRegionScan::startZoneLibraryJob(const QVariantMap &c,const QString &act
         const auto key=draft.value("key").toString();
         if(expected.contains(key))return false;
         const auto selection=m_zoneReport.value("selection").toObject();
-        expected.insert(key,QJsonObject{{"key",key},{"kind",m_zoneKind},{"policy",draft.value("policy")},
-            {"rect",selection.value("rect")},{"floors",selection.value("floors")},{"reviewSha256",reviewSha}});
+        QJsonObject definition{{"key",key},{"kind",m_zoneKind},{"policy",draft.value("policy")},
+            {"rect",selection.value("rect")},{"floors",selection.value("floors")},{"reviewSha256",reviewSha}};
+        QString brush;
+        if(!zoneBrushArgument(selection.value("brushRuns"),selection.value("rect").toArray(),selection.value("floors").toArray(),brush))return false;
+        if(!brush.isEmpty())definition.insert("brushRuns",selection.value("brushRuns"));
+        expected.insert(key,definition);
         args<<"--add"<<m_zoneKind<<"--map"<<map<<"--key"<<m_zoneKey<<"--rect";
         for(const auto &v:selection.value("rect").toArray())args<<QString::number(v.toInt());
         args<<"--floors";
         for(const auto &v:selection.value("floors").toArray())args<<QString::number(v.toInt());
+        if(!brush.isEmpty())args<<"--brush"<<brush;
         args<<"--expected-review-sha"<<reviewSha<<"--confirm-candidate-only";
         if(!libraryPath.isEmpty())args<<"--library"<<libraryPath<<"--expected-library-sha"<<expectedSha;
     }
@@ -517,16 +527,21 @@ bool BbtkRegionScan::acceptZoneArtifact(const QJsonObject &obj)
         const auto ready=p.value("readyToActivate");
         const bool includeArena=m_zoneArtifactAction=="export-arena";
         QJsonArray zones,arenas,excluded;
+        bool painted=false;
         for(const auto &v:m_zoneArtifactExpectedRows){
             const auto row=v.toObject();
-            const QJsonObject geometry{{"key",row.value("key")},{"rect",row.value("rect")},{"floors",row.value("floors")}};
+            QJsonObject geometry{{"key",row.value("key")},{"rect",row.value("rect")},{"floors",row.value("floors")}};
+            if(row.contains("brushRuns")){
+                geometry.insert("brushRuns",row.value("brushRuns"));
+                if(row.value("kind").toString()!="arena"||includeArena)painted=true;
+            }
             if(row.value("kind").toString()=="arena"){
                 if(includeArena)arenas.append(geometry);
                 else excluded.append(row.value("key"));
             }else zones.append(geometry);
         }
-        const bool runtimeMatches=includeArena?
-            runtime.size()==4&&runtime.value("schema").toString()=="bbtk-zone-runtime-v2"
+        const bool runtimeMatches=(includeArena||painted)?
+            runtime.size()==4&&runtime.value("schema").toString()==(painted?"bbtk-zone-runtime-v3":"bbtk-zone-runtime-v2")
                 &&runtime.value("arenas")==arenas&&(!zones.isEmpty()||!arenas.isEmpty()):
             runtime.size()==3&&runtime.value("schema").toString()=="bbtk-no-landing-runtime-v1"&&!zones.isEmpty();
         if(error.error!=QJsonParseError::NoError||!doc.isObject()||p.size()!=9
