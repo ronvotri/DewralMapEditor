@@ -387,12 +387,12 @@ int main(int argc,char **argv)
        &&service.zoneRuns(7).size()==1&&service.zoneCounts().value("cells").toInt()==4,qPrintable(service.status())))return 1;
     zbad=zc;zbad["key"]="edited-room";
     if(!check(!service.currentZoneReport(zbad)&&!service.copyZoneReview(zbad),"Edited form accepted stale review"))return 1;
-    auto wrong=zoneFixture;wrong.replace("readyToActivate=False","readyToActivate=True");
-    if(!write(zoneScript,wrong)||!check(service.startZoneReview(zc)&&waitForJob(service)&&!service.hasZoneReport(),"Active zone report accepted"))return 1;
-    wrong=zoneFixture;wrong.replace("x1=100,x2=101,state='MISSING'","x1=101,x2=101,state='MISSING'");
-    if(!write(zoneScript,wrong)||!check(service.startZoneReview(zc)&&waitForJob(service)&&!service.hasZoneReport(),"Incomplete zone coverage accepted"))return 1;
-    wrong=zoneFixture;wrong.replace("decision='BLOCKED',blocker='ARENA_CONFLICTS_WITH_NATIVE_PZ'","decision='OVERLAY_CANDIDATE',blocker=None");
-    if(!write(zoneScript,wrong)||!check(service.startZoneReview(zc)&&waitForJob(service)&&!service.hasZoneReport(),"Arena erased native PZ conflict"))return 1;
+    auto wrongZone=zoneFixture;wrongZone.replace("readyToActivate=False","readyToActivate=True");
+    if(!write(zoneScript,wrongZone)||!check(service.startZoneReview(zc)&&waitForJob(service)&&!service.hasZoneReport(),"Active zone report accepted"))return 1;
+    wrongZone=zoneFixture;wrongZone.replace("x1=100,x2=101,state='MISSING'","x1=101,x2=101,state='MISSING'");
+    if(!write(zoneScript,wrongZone)||!check(service.startZoneReview(zc)&&waitForJob(service)&&!service.hasZoneReport(),"Incomplete zone coverage accepted"))return 1;
+    wrongZone=zoneFixture;wrongZone.replace("decision='BLOCKED',blocker='ARENA_CONFLICTS_WITH_NATIVE_PZ'","decision='OVERLAY_CANDIDATE',blocker=None");
+    if(!write(zoneScript,wrongZone)||!check(service.startZoneReview(zc)&&waitForJob(service)&&!service.hasZoneReport(),"Arena erased native PZ conflict"))return 1;
     if(!write(zoneScript,zoneFixture)||!check(service.startZoneReview(zc)&&waitForJob(service)&&service.hasZoneReport(),"Zone recovery failed"))return 1;
     service.clearReport();
     return check(!service.hasZoneReport() && service.zoneRuns(5).isEmpty() && !service.hasBuilderCandidate() && service.builderCandidateSha().isEmpty()
