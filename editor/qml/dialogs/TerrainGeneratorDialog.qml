@@ -274,7 +274,7 @@ DmeDialog {
                         onClicked: dialog.applyProfile(dialog.mapCtrl.terrainProfile(String(learnedProfiles.currentText)))
                     }
                     DmeButton {
-                        text: dialog.mapCtrl.terrainLearningBusy ? "Learning..." : "Learn OTBM..."
+                        text: dialog.mapCtrl.terrainLearningBusy ? qsTranslate("Studio", "Learning...") : qsTranslate("Studio", "Learn OTBM...")
                         width: 120
                         enabled: !dialog.mapCtrl.terrainLearningBusy
                         onClicked: learnFileDialog.open()

@@ -217,7 +217,7 @@ DmeDialog {
                     Text {
                         visible: !dialog.ready || !dialog.preview.ids
                         anchors.centerIn: parent
-                        text: !dialog.ready ? "Load a client profile to preview its assets." : "No sprites available for this ID."
+                        text: !dialog.ready ? qsTranslate("Studio", "Load a client profile to preview its assets.") : qsTranslate("Studio", "No sprites available for this ID.")
                         color: "#ffffff"
                         style: Text.Outline; styleColor: "#000000"
                     }
@@ -279,7 +279,7 @@ DmeDialog {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             color: Colors.c("muted")
-            text: "1 tile = 32 pixels. Yellow: origin; green: missile target. Preview only; maps are unchanged.\n"
+            text: qsTranslate("Studio", "1 tile = 32 pixels. Yellow: origin; green: missile target. Preview only; maps are unchanged.\n")
                   + (dialog.missile ? "Flight time is illustrative and adjustable; assets define the directional sprites, not the travel speed."
                                     : "Playback repeats for inspection. DAT timing uses duration midpoints; older assets use 100 ms per frame.")
         }

@@ -76,7 +76,7 @@ DmeDialog {
             }
             DmeButton {
                 width: 165
-                text: mode.currentIndex === 0 ? "Choose generator folder" : "Choose Lua script"
+                text: mode.currentIndex === 0 ? qsTranslate("Studio", "Choose generator folder") : qsTranslate("Studio", "Choose Lua script")
                 enabled: !Backend.luaScripts.busy
                 onClicked: mode.currentIndex === 0 ? folderPicker.open() : scriptPicker.open()
             }

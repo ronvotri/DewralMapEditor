@@ -211,7 +211,7 @@ Item {
                 spacing: 2
                 Text {
                     width: parent.width
-                    text: cell.modelData.name || "Unnamed item"
+                    text: cell.modelData.name || qsTranslate("Studio", "Unnamed item")
                     color: "#F0F6FC"
                     elide: Text.ElideRight
                     font { pixelSize: 12; bold: true }

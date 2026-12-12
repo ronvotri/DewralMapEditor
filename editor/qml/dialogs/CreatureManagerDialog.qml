@@ -409,7 +409,7 @@ DmeDialog {
                 Item { width: 1; height: 10 }
 
                 DmeButton {
-                    text: dialog.originalName.length > 0 ? "Save Changes" : "Add Creature"
+                    text: dialog.originalName.length > 0 ? qsTranslate("Studio", "Save Changes") : qsTranslate("Studio", "Add Creature")
                     width: 130
                     onClicked: dialog.saveCurrent()
                 }

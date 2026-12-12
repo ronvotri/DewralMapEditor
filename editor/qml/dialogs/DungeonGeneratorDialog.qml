@@ -261,7 +261,7 @@ DmeDialog {
         spacing: 10
         Text {
             width: parent.width
-            text: dialog.caveMode ? "Paint mountain ground, select the area, then choose cave floor and decorations. Existing rock forms the cave boundary; no wall brush is added." : "Generate connected rooms and corridors inside the current selection. "
+            text: dialog.caveMode ? qsTranslate("Studio", "Paint mountain ground, select the area, then choose cave floor and decorations. Existing rock forms the cave boundary; no wall brush is added.") : qsTranslate("Studio", "Generate connected rooms and corridors inside the current selection. ")
                 + "Green marks the entrance and red marks the boss room. Preview is non-destructive."
             color: "#a8b3c1"; font.pixelSize: 12; wrapMode: Text.WordWrap
         }

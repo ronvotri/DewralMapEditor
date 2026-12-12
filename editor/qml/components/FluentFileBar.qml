@@ -244,7 +244,7 @@ Rectangle {
         Accessible.name: "In-game Preview"
         ToolTip.visible: hovered
         ToolTip.delay: 650
-        ToolTip.text: checked ? "Close In-game Preview" : "Open In-game Preview"
+        ToolTip.text: checked ? qsTranslate("Studio", "Close In-game Preview") : qsTranslate("Studio", "Open In-game Preview")
     }
     ToolButton {
         id: animationButton
@@ -280,7 +280,7 @@ Rectangle {
         Accessible.name: "Item animations"
         ToolTip.visible: hovered
         ToolTip.delay: 650
-        ToolTip.text: checked ? "Pause item animations" : "Play item animations"
+        ToolTip.text: checked ? qsTranslate("Studio", "Pause item animations") : qsTranslate("Studio", "Play item animations")
     }
     ToolButton {
         id: lightSwitch
@@ -331,7 +331,7 @@ Rectangle {
         }
         Accessible.name: "Lighting"
         ToolTip.visible: hovered
-        ToolTip.text: (checked ? "Disable map lighting" : "Enable map lighting") + " \u00b7 Right-click: settings"
+        ToolTip.text: (checked ? qsTranslate("Studio", "Disable map lighting") : qsTranslate("Studio", "Enable map lighting")) + qsTranslate("Studio", " \u00b7 Right-click: settings")
         ToolTip.delay: 650
     }
     Row {

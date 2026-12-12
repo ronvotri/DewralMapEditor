@@ -442,7 +442,7 @@ DmeDialog {
                         DmeButton { text: qsTranslate("Studio", "Paint path"); checked: dialog.mapCtrl.generationPaintMode === 2; onClicked: dialog.mapCtrl.generationPaintMode = checked ? 0 : 2 }
                         DmeButton { text: qsTranslate("Studio", "Stop"); onClicked: dialog.mapCtrl.generationPaintMode = 0 }
                     }
-                    Label { text: dialog.mapCtrl.generationMask.length + " cells · " + dialog.mapCtrl.generationPaths.length + " path cells. Left drag adds; right drag erases."; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                    Label { text: dialog.mapCtrl.generationMask.length + qsTranslate("Studio", " cells · ") + dialog.mapCtrl.generationPaths.length + qsTranslate("Studio", " path cells. Left drag adds; right drag erases."); wrapMode: Text.WordWrap; Layout.fillWidth: true }
                     RowLayout {
                         visible: advanced.checked
                         DmeButton { text: qsTranslate("Studio", "Mask from selection"); onClicked: dialog.mapCtrl.generationMaskFromSelection(false) }
@@ -464,7 +464,7 @@ DmeDialog {
                     DmeButton { visible: advanced.checked; text: qsTranslate("Studio", "Regenerate selected part of preview"); enabled: !dialog.library.busy && dialog.mapCtrl.generationPreviewActive && dialog.mapCtrl.selectionCount > 0; onClicked: {seed.value = seed.value >= seed.to ? 1 : seed.value + 1; dialog.generate(true);} }
                     RowLayout {
                         visible: advanced.checked
-                        DmeButton { text: dialog.blueprintId ? "Update saved plan" : "Save plan"; enabled: !dialog.library.busy; onClicked: dialog.report(dialog.library.saveBlueprint(resourceName.text, dialog.blueprint(), dialog.blueprintId)) }
+                        DmeButton { text: dialog.blueprintId ? qsTranslate("Studio", "Update saved plan") : qsTranslate("Studio", "Save plan"); enabled: !dialog.library.busy; onClicked: dialog.report(dialog.library.saveBlueprint(resourceName.text, dialog.blueprint(), dialog.blueprintId)) }
                         DmeButton { text: qsTranslate("Studio", "Save as new"); enabled: !dialog.library.busy; onClicked: {dialog.blueprintId="";dialog.report(dialog.library.saveBlueprint(resourceName.text, dialog.blueprint()));} }
                     }
                     Repeater {

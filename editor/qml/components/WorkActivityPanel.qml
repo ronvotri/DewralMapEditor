@@ -43,8 +43,8 @@ Item {
             Column {
                 x: 28; y: 11; width: parent.width-40; spacing: 5
                 Text { width: parent.width; text: root.service.linked ? root.service.accountName : "DME Activity account"; color: root.foreground; font.pixelSize: 13; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                Text { width: parent.width; text: root.service.currentMapName || (root.service.linked ? "No tracked map open" : "Sign in to see your recorded work"); color: root.muted; font.pixelSize: 11; elide: Text.ElideRight }
-                Text { text: root.service.status+" · "+root.service.pendingCount+" pending events"; color: root.accent; font.pixelSize: 10 }
+                Text { width: parent.width; text: root.service.currentMapName || (root.service.linked ? qsTranslate("Studio", "No tracked map open") : qsTranslate("Studio", "Sign in to see your recorded work")); color: root.muted; font.pixelSize: 11; elide: Text.ElideRight }
+                Text { text: root.service.status+" · "+root.service.pendingCount+qsTranslate("Studio", " pending events"); color: root.accent; font.pixelSize: 10 }
             }
         }
         Text { visible: root.service.linked; text: (root.hasReport ? root.service.summary.day : "TODAY")+" · ALL PROJECT MAPS · EUROPE/WARSAW"; color: root.muted; font.pixelSize: 10; font.weight: Font.DemiBold; font.letterSpacing: 0.5 }

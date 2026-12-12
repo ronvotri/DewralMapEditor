@@ -105,7 +105,7 @@ Item {
                 Accessible.name: modelData === "circle" ? "Circle brush" : "Square brush"
                 ToolTip.visible: hovered
                 ToolTip.delay: 500
-                ToolTip.text: modelData === "circle" ? "Circle brush" : "Square brush"
+                ToolTip.text: modelData === "circle" ? qsTranslate("Studio", "Circle brush") : qsTranslate("Studio", "Square brush")
                 onClicked: root.mapCtrl.brushShape = modelData
             }
         }

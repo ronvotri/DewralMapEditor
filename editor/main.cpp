@@ -1,3 +1,4 @@
+#include <QRegularExpression>
 #include <QTranslator>
 #include <QFile>
 #include <QJsonDocument>
@@ -24,6 +25,23 @@ namespace {
 // Only translate UI labels. Map strings, model keys and serialized data stay intact.
 class StudioTranslator final : public QTranslator {
     QJsonObject labels;
+    struct Pattern { QRegularExpression source; QStringList parts; };
+    QList<Pattern> messages;
+
+    QString messageLine(const QString &line) const {
+        const auto exact = labels.value(line).toString();
+        if (!exact.isEmpty()) return exact;
+        if (line.isEmpty() || line.size() > 4096) return line;
+        for (const auto &pattern : messages) {
+            const auto match = pattern.source.match(line);
+            if (!match.hasMatch()) continue;
+            QString result = pattern.parts.first();
+            for (int i = 1; i < pattern.parts.size(); ++i)
+                result += match.captured(i) + pattern.parts.at(i);
+            return result;
+        }
+        return line;
+    }
 public:
     StudioTranslator() {
         for (const auto &path : {QStringLiteral(":/bbtk-vi.json"),
@@ -35,10 +53,27 @@ public:
                 if (it.value().isString() && !it.value().toString().isEmpty())
                     labels.insert(it.key(), it.value());
         }
+        // Match only complete display lines. Captures are data, never format strings.
+        const QRegularExpression slot(QStringLiteral("%[1-9]"));
+        for (auto it = labels.constBegin(); it != labels.constEnd(); ++it) {
+            if (!it.key().startsWith(QStringLiteral("@msg "))) continue;
+            auto literals = it.key().mid(5).split(slot);
+            const auto parts = it.value().toString().split(slot);
+            if (parts.size() != literals.size() || parts.size() < 2) continue;
+            for (auto &literal : literals) literal = QRegularExpression::escape(literal);
+            messages.append(Pattern{QRegularExpression(QRegularExpression::anchoredPattern(
+                literals.join(QStringLiteral("(.*?)")))), parts});
+        }
     }
     bool isEmpty() const override { return labels.isEmpty(); }
     QString translate(const char *context, const char *source, const char *, int) const override {
-        if (!source || !context || qstrcmp(context, "Studio") != 0) return {};
+        if (!source || !context) return {};
+        if (qstrcmp(context, "StudioMessage") == 0) {
+            auto lines = QString::fromUtf8(source).split(QLatin1Char('\n'));
+            for (auto &line : lines) line = messageLine(line);
+            return lines.join(QLatin1Char('\n'));
+        }
+        if (qstrcmp(context, "Studio") != 0) return {};
         return labels.value(QString::fromUtf8(source)).toString();
     }
 };

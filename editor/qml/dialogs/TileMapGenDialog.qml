@@ -297,7 +297,7 @@ DmeDialog {
                     NumberField { id: upperLevels; objectName: "settlementUpperLevels"; from: 0; to: 7; value: 1 }
                     Caption { text: qsTranslate("Studio", "Basement levels") }
                     NumberField { id: basementLevels; objectName: "settlementBasementLevels"; from: 0; to: 7; value: 1 }
-                    Caption { text: dialog.effectiveFloors + " connected floors" }
+                    Caption { text: dialog.effectiveFloors + qsTranslate("Studio", " connected floors") }
                 }
                 Caption { visible: workflow.currentIndex === 0; text: qsTranslate("Studio", "Materials from the active client"); font.bold: true }
                 GridLayout {
@@ -340,11 +340,11 @@ DmeDialog {
                     TextArea { id: aiPrompt; objectName: "settlementPrompt"; Layout.fillWidth: true; Layout.preferredHeight: 90; wrapMode: TextEdit.Wrap; color: dialog.textColor; placeholderText: qsTranslate("Studio", "An abandoned stone town, a market square, a two-storey inn and cellars beneath the northern district.")
                         background: Rectangle { color: "#151b18"; border.color: "#59604e"; radius: 4 }
                     }
-                    DmeButton { text: Backend.tileMapGen.aiBusy ? "Cancel AI planning" : "Generate AI plan · paid request"
+                    DmeButton { text: Backend.tileMapGen.aiBusy ? qsTranslate("Studio", "Cancel AI planning") : qsTranslate("Studio", "Generate AI plan · paid request")
                         enabled: Backend.tileMapGen.aiBusy || (!dialog.busy && Backend.tileMapGen.settlementAvailable && Backend.tileMapGen.aiStatus.configured === true && aiPrompt.text.trim().length > 0)
                         onClicked: { if (Backend.tileMapGen.aiBusy) Backend.tileMapGen.cancelAiPlan(); else { dialog.pendingAiContext = dialog.aiContextKey; Backend.tileMapGen.requestAiPlan(aiPrompt.text, dialog.generationOptions(false), aiModel.text); } }
                     }
-                    Caption { Layout.fillWidth: true; wrapMode: Text.WordWrap; visible: dialog.aiBlueprint !== null; text: dialog.aiBlueprint ? dialog.aiBlueprint.summary + " — Generate builds this blueprint locally." : "" }
+                    Caption { Layout.fillWidth: true; wrapMode: Text.WordWrap; visible: dialog.aiBlueprint !== null; text: dialog.aiBlueprint ? dialog.aiBlueprint.summary + qsTranslate("Studio", " — Generate builds this blueprint locally.") : "" }
                     DmeButton { visible: dialog.aiBlueprint !== null; text: qsTranslate("Studio", "Clear AI blueprint"); onClicked: dialog.aiBlueprint = null }
                 }
                 Caption { visible: workflow.currentIndex !== 2; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: qsTranslate("Studio", "For multiple floors, enter matching down and up stair server IDs from this client.") }

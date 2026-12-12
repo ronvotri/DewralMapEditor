@@ -136,7 +136,7 @@ DmeDialog {
 
         Text {
             visible: dialog.loading
-            text: (dialog.searchingLocations ? "Searching map... " : "Analyzing map... ")
+            text: (dialog.searchingLocations ? qsTranslate("Studio", "Searching map... ") : qsTranslate("Studio", "Analyzing map... "))
                   + dialog.mapCtrl.queryProgress + "%"
             color: "#e3b341"
             font.pixelSize: 11
@@ -295,14 +295,14 @@ DmeDialog {
                             width: parent.width - 190
                             Text {
                                 width: parent.width
-                                text: (usageRow.modelData.name || "Unknown item")
+                                text: (usageRow.modelData.name || qsTranslate("Studio", "Unknown item"))
                                       + " [Server " + usageRow.modelData.serverId
                                       + " / Client " + usageRow.modelData.clientId + "]"
                                 color: "#d0d0d0"; font.pixelSize: 12; font.bold: true
                                 elide: Text.ElideRight
                             }
                             Text {
-                                text: (dialog.locationsSearched ? "Position: " : "First occurrence: ")
+                                text: (dialog.locationsSearched ? qsTranslate("Studio", "Position: ") : qsTranslate("Studio", "First occurrence: "))
                                       + "X " + usageRow.modelData.x + ", Y "
                                       + usageRow.modelData.y + ", Z " + usageRow.modelData.z
                                 color: "#8b949e"; font.pixelSize: 10

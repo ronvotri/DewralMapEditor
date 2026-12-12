@@ -31,7 +31,7 @@ DmeDialog {
     contentItem: Column {
         width: 540
         spacing: 12
-        Text { text: dialog.mapReader.canaryFormat ? "Canary zones" : "RME-ZONES"; color: dialog.fg; font { pixelSize: 14; bold: true } }
+        Text { text: dialog.mapReader.canaryFormat ? qsTranslate("Studio", "Canary zones") : "RME-ZONES"; color: dialog.fg; font { pixelSize: 14; bold: true } }
         DmeCheckBox {
             objectName: "zonesEnabled"
             text: qsTranslate("Studio", "Save numbered zones in this map")
@@ -50,7 +50,7 @@ DmeDialog {
             Text { anchors.verticalCenter: parent.verticalCenter; text: qsTranslate("Studio", "Zone ID"); color: dialog.fg }
             DmeSpinBox { id: zoneId; objectName: "zoneId"; width: 125; from: 0; to: 65535; value: 1 }
             DmeButton {
-                objectName: "paintZone"; text: zoneId.value === 0 ? "Clear zones brush" : "Paint zone"
+                objectName: "paintZone"; text: zoneId.value === 0 ? qsTranslate("Studio", "Clear zones brush") : qsTranslate("Studio", "Paint zone")
                 width: 160; variant: "primary"
                 enabled: dialog.mapReader.numberedZonesEnabled
                 onClicked: dialog.paint()

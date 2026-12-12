@@ -87,7 +87,7 @@ DmeDialog {
             Layout.fillWidth: true
             Text {
                 Layout.fillWidth: true
-                text: dialog.pendingServerIds.length + " distinct items"
+                text: dialog.pendingServerIds.length + qsTranslate("Studio", " distinct items")
                 color: dialog.textColor
                 font.pixelSize: 12
             }
@@ -131,7 +131,7 @@ DmeDialog {
                     Text {
                         x: 5; y: 51
                         width: parent.width - 10
-                        text: cell.itemName || "Unnamed item"
+                        text: cell.itemName || qsTranslate("Studio", "Unnamed item")
                         elide: Text.ElideRight
                         horizontalAlignment: Text.AlignHCenter
                         color: dialog.textColor

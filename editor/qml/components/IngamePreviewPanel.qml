@@ -928,7 +928,7 @@ Item {
             Text { width: Math.max(70, Math.min(160, panel.width - 165)); text: panel.settings.ingamePreviewPlayerName; elide: Text.ElideRight; color: Fluent.c("text"); font.family: Fluent.family(); font.pixelSize: 11 }
             Text { text: explorer.x + ", " + explorer.y + " · Floor " + explorer.z; color: Fluent.c("muted"); font.family: Fluent.family(); font.pixelSize: 11 }
         }
-        Text { objectName: "previewScreenshotStatus"; x: 10; y: 23; width: parent.width - 20; elide: Text.ElideMiddle; text: panel.screenshotMessage || "WASD / arrows · Right-click to use"; color: Fluent.c("muted"); font.family: Fluent.family(); font.pixelSize: 10 }
+        Text { objectName: "previewScreenshotStatus"; x: 10; y: 23; width: parent.width - 20; elide: Text.ElideMiddle; text: panel.screenshotMessage || qsTranslate("Studio", "WASD / arrows · Right-click to use"); color: Fluent.c("muted"); font.family: Fluent.family(); font.pixelSize: 10 }
         DmeToolTip {
             targetItem: playerHover
             targetHovered: panel.visible && playerHover.containsMouse

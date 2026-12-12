@@ -149,10 +149,10 @@ DmeDialog {
                 DmeButton { text: qsTranslate("Studio", "Cancel job"); enabled: root.service.busy; onClicked: root.service.cancel() }
                 DmeButton { text: qsTranslate("Studio", "Close"); enabled: !root.service.busy; onClicked: root.close() }
             }
-            Text { width: parent.width; wrapMode: Text.WordWrap; textFormat: Text.PlainText; color: FluentColors.c("text"); text: root.service.status }
+            Text { width: parent.width; wrapMode: Text.WordWrap; textFormat: Text.PlainText; color: FluentColors.c("text"); text: qsTranslate("StudioMessage", root.service.status) }
             Text {
                 width: parent.width; wrapMode: Text.WordWrap; textFormat: Text.PlainText; color: FluentColors.c("text")
-                text: root.service.hasBuilderChoices ? "Saved map: "+(root.choices.map.map.name || "")+" · "+root.npcRows.length+" matching NPCs" : "Load a saved map before authoring."
+                text: root.service.hasBuilderChoices ? qsTranslate("Studio", "Saved map: ")+(root.choices.map.map.name || "")+" · "+root.npcRows.length+qsTranslate("Studio", " matching NPCs") : qsTranslate("Studio", "Load a saved map before authoring.")
             }
             Text { width: parent.width; color: FluentColors.c("text"); font.bold: true; text: qsTranslate("Studio", "1. Quest identity") }
             DmeTextField { id: slug; width: parent.width; enabled: !root.service.busy; placeholderText: qsTranslate("Studio", "Custom key suffix (e.g. danger-room-1)") }
@@ -316,7 +316,7 @@ DmeDialog {
             }
             Text {
                 width: parent.width; wrapMode: Text.WordWrap; textFormat: Text.PlainText; color: FluentColors.c("text")
-                text: root.reviewed ? root.service.builderReviewText : root.exported ? "Test-only package prepared. No quest activated." : "Review will appear here. Changing the form requires revalidation."
+                text: root.reviewed ? qsTranslate("StudioMessage", root.service.builderReviewText) : root.exported ? qsTranslate("Studio", "Test-only package prepared. No quest activated.") : qsTranslate("Studio", "Review will appear here. Changing the form requires revalidation.")
             }
             Column {
                 width: parent.width; spacing: 6; visible: root.exported
@@ -341,7 +341,7 @@ DmeDialog {
                 }
             }
             Text { width: parent.width; wrapMode: Text.WordWrap; textFormat: Text.PlainText; color: FluentColors.c("text"); text: root.notice }
-            Text { width: parent.width; wrapMode: Text.WordWrap; textFormat: Text.PlainText; color: FluentColors.c("text"); text: root.service.status }
+            Text { width: parent.width; wrapMode: Text.WordWrap; textFormat: Text.PlainText; color: FluentColors.c("text"); text: qsTranslate("StudioMessage", root.service.status) }
             DmeButton { text: qsTranslate("Studio", "Close"); enabled: !root.service.busy; onClicked: root.close() }
         }
     }

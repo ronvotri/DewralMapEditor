@@ -159,7 +159,7 @@ DmeDialog {
                 enabled: !dialog.service.busy
                 onToggled: dialog.remember()
             }
-            Text { width: parent.width; wrapMode: Text.Wrap; color: FluentColors.c("accent"); text: dialog.service.status }
+            Text { width: parent.width; wrapMode: Text.Wrap; color: FluentColors.c("accent"); text: qsTranslate("StudioMessage", dialog.service.status) }
             Text {
                 width: parent.width; wrapMode: Text.Wrap; color: FluentColors.c("muted")
                 text: qsTranslate("Studio", "Lossless: no content changes. Pokémon: move existing members inside the same Spawn/floor. Ground: add bare walkable ground of existing art types; preserve every old tile and actor, avoid overlay search areas. Source copies may add/remove existing source Pokémon/Spawn with unchanged level/timer/metadata prototypes and validated parent bounds. Studio 2.0 additionally accepts validated existing-species level variants, explicit timers/radii and source NPC placements. Its editable Source copy may receive backed-up exact registry/level XML additions. Original D: sources remain separate. Studio 3 validates native terrain pixels/collision and rebuilds PC, depot, stair, teleport and known UID bindings from the saved map. It preserves original quest rewards and checks outbound/return routes; unknown scripts, incomplete rewards and invalid destinations are reported instead of guessed. All modes run full logic/browser checks in a NEW runtime. Requires matching BBTK tools, Python 3, Pillow, Node/npm and a first-time browser download. Only the explicitly initialized local test folder may be updated. Original map, online game and existing saves are untouched. The page is never forcibly reloaded.")

@@ -65,8 +65,8 @@ Column {
                         text: root.timerService.active ? (root.timerService.running ? "●  TRACKING" : "●  PAUSED") : "READY TO MAP"
                         color: root.timerService.running ? "#62bd98" : root.muted; font.pixelSize: 10; font.letterSpacing: 0.7
                     }
-                    TimerLabel { width: parent.width; text: root.timerService.active ? root.timerService.taskName : "Start your next task"; color: root.foreground; font.pixelSize: root.tibiaUi ? 15 : 19; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                    TimerLabel { width: parent.width; text: root.timerService.mapName || "Open a map to begin"; color: root.muted; font.pixelSize: 11; elide: Text.ElideMiddle }
+                    TimerLabel { width: parent.width; text: root.timerService.active ? root.timerService.taskName : qsTranslate("Studio", "Start your next task"); color: root.foreground; font.pixelSize: root.tibiaUi ? 15 : 19; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                    TimerLabel { width: parent.width; text: root.timerService.mapName || qsTranslate("Studio", "Open a map to begin"); color: root.muted; font.pixelSize: 11; elide: Text.ElideMiddle }
                 }
             }
             TimerLabel { objectName: "workTimerHeroTime"; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: root.timerService.taskElapsedText; color: root.foreground; font.family: root.tibiaUi ? "Verdana" : "Consolas"; font.pixelSize: root.tibiaUi ? 28 : 40; font.weight: Font.DemiBold }

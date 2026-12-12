@@ -610,7 +610,7 @@ FocusScope {
                     objectName: "searchResultContents_" + row.key
                     visible: !!row.item.isContainer
                     width: parent.width
-                    text: row.item.childCount ? (panel.expanded[row.key] ? "▾ " : "▸ ") + "Contents (" + row.item.childCount + ")" : "Empty container"
+                    text: row.item.childCount ? (panel.expanded[row.key] ? "▾ " : "▸ ") + qsTranslate("Studio", "Contents (") + row.item.childCount + ")" : qsTranslate("Studio", "Empty container")
                     enabled: row.item.childCount > 0
                     onClicked: panel.toggle(panel.rowAt(row.index))
                 }

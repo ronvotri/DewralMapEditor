@@ -96,7 +96,7 @@ DmeDialog {
             anchors.horizontalCenter: parent.horizontalCenter
 
             DmeButton {
-                text: Backend.aiMapAssistant.busy ? "Generating..." : "Generate plan"
+                text: Backend.aiMapAssistant.busy ? qsTranslate("Studio", "Generating...") : qsTranslate("Studio", "Generate plan")
                 width: 120
                 enabled: !Backend.aiMapAssistant.busy
                          && Backend.aiMapAssistant.configured

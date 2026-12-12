@@ -1130,7 +1130,7 @@ DmeDialog {
                     onClicked: root.tab = "doodad"
                 }
                 DmeButton {
-                    text: root.tab === "wall" ? "Learn from map" : "Advanced / Learn"
+                    text: root.tab === "wall" ? qsTranslate("Studio", "Learn from map") : qsTranslate("Studio", "Advanced / Learn")
                     width: 145
                     onClicked: {
                         if (root.tab === "wall")
@@ -1248,7 +1248,7 @@ DmeDialog {
                             id: emptyTilesetText
                             anchors.centerIn: parent
                             visible: root.curTileset === "" || root.tilesetItems.length === 0
-                            text: root.curTileset === "" ? "Create or select a tileset"
+                            text: root.curTileset === "" ? qsTranslate("Studio", "Create or select a tileset")
                                                          : "This tileset is empty\nDrop or add items from the picker"
                             color: root.mutedColor
                             horizontalAlignment: Text.AlignHCenter
@@ -1461,7 +1461,7 @@ DmeDialog {
                         onValueModified: root.resizeDoodadGrid(root.doodadWidth, value)
                     }
                     DmeButton {
-                        text: root.doodadRandomMode ? "Clear items" : "Clear grid"
+                        text: root.doodadRandomMode ? qsTranslate("Studio", "Clear items") : qsTranslate("Studio", "Clear grid")
                         width: 90
                         onClicked: {
                             if (root.doodadRandomMode) {
@@ -1680,7 +1680,7 @@ DmeDialog {
                     spacing: 8
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: root.doodadRandomMode ? dItems.count + " item choices"
+                        text: root.doodadRandomMode ? dItems.count + qsTranslate("Studio", " item choices")
                               : root.doodadWidth + " x " + root.doodadHeight + " tiles ("
                                 + (root.doodadWidth * 32) + " x " + (root.doodadHeight * 32) + " px)"
                         color: root.mutedColor
@@ -1688,7 +1688,7 @@ DmeDialog {
                     Item { width: 12; height: 1 }
                     DmeButton {
                         objectName: "brushManagerDoodadSave"
-                        text: root.curDoodad === "" ? "Create doodad" : "Save doodad"
+                        text: root.curDoodad === "" ? qsTranslate("Studio", "Create doodad") : qsTranslate("Studio", "Save doodad")
                         width: 120
                         enabled: doodadNameField.text.trim() !== "" && doodadPaletteCombo.currentIndex >= 0
                                  && (!root.doodadRandomMode || root.doodadTotalWeight > 0)
@@ -1944,7 +1944,7 @@ DmeDialog {
                             hoverEnabled: true
                             ToolTip.visible: containsMouse && gItems.count > 0
                             ToolTip.delay: 450
-                            ToolTip.text: gItems.count > 0 ? "Server ID: " + gItems.get(0).sid : ""
+                            ToolTip.text: gItems.count > 0 ? qsTranslate("Studio", "Server ID: ") + gItems.get(0).sid : ""
                             onDoubleClicked: {
                                 if (gItems.count > 0)
                                     root.revealPickerItem(gItems.get(0).sid);
@@ -2264,7 +2264,7 @@ DmeDialog {
                         }
                     }
                     DmeButton {
-                        text: root.optionalBorderMode ? "Use Optional Border Tool" : "Test on map"
+                        text: root.optionalBorderMode ? qsTranslate("Studio", "Use Optional Border Tool") : qsTranslate("Studio", "Test on map")
                         width: 120
                         enabled: root.optionalBorderMode || (gItems.count > 0 && root.curGround !== "")
                         onClicked: {

@@ -225,7 +225,7 @@ DmeDialog {
             }
             Text {
                 width: parent.width; wrapMode: Text.WordWrap; color: FluentColors.c("text")
-                text: dialog.service.previewInfo || dialog.service.status
+                text: qsTranslate("StudioMessage", dialog.service.previewInfo) || qsTranslate("StudioMessage", dialog.service.status)
             }
             Flow {
                 visible: previewDialog.zoneTarget
@@ -554,7 +554,7 @@ DmeDialog {
                 }
                 Text {
                     width: parent.width;wrapMode: Text.WordWrap;color: FluentColors.c("text");textFormat: Text.PlainText
-                    text: dialog.service.status+"\n"+(zoneDialog.current||dialog.service.zoneCandidateMap.length?dialog.service.summary:qsTranslate("Studio", "Review the current selection after changing inputs."))
+                    text: qsTranslate("StudioMessage", dialog.service.status)+"\n"+(zoneDialog.current||dialog.service.zoneCandidateMap.length?qsTranslate("StudioMessage", dialog.service.summary):qsTranslate("Studio", "Review the current selection after changing inputs."))
                 }
                 Flow {
                     visible: zoneDialog.current;width: parent.width;spacing: 6
@@ -757,11 +757,11 @@ DmeDialog {
                 }
                 Text {
                     visible: dialog.service.hasZoneArtifact;width: parent.width;wrapMode: Text.WrapAnywhere;color: FluentColors.c("text");textFormat: Text.PlainText
-                    text: dialog.service.summary
+                    text: qsTranslate("StudioMessage", dialog.service.summary)
                 }
                 Text {
                     visible: dialog.service.zoneArtifactIsLibrary;width: parent.width;wrapMode: Text.WordWrap;color: FluentColors.c("text")
-                    text: dialog.service.zoneLibraryRows.length+" zone(s) · showing up to 100"
+                    text: dialog.service.zoneLibraryRows.length+qsTranslate("Studio", " zone(s) · showing up to 100")
                 }
                 Repeater {
                     model: dialog.service.zoneLibraryRows.slice(0,100)
@@ -844,7 +844,7 @@ DmeDialog {
             }
             Text {
                 width: parent.width; color: FluentColors.c("text")
-                text: questViewer.entries.length+" / "+dialog.service.questReferenceCount+" references"
+                text: questViewer.entries.length+" / "+dialog.service.questReferenceCount+qsTranslate("Studio", " references")
             }
             ListView {
                 id: questList
@@ -883,7 +883,7 @@ DmeDialog {
                     textFormat: TextEdit.PlainText
                     color: FluentColors.c("text")
                     text: dialog.service.hasQuestReport && questViewer.selectedId.length
-                        ? dialog.service.questDetail(questViewer.selectedId)
+                        ? qsTranslate("StudioMessage", dialog.service.questDetail(questViewer.selectedId))
                         : "Select a quest reference."
                 }
             }
@@ -1306,11 +1306,11 @@ DmeDialog {
             }
             Text {
                 width: parent.width; wrapMode: Text.WordWrap; color: FluentColors.c("text")
-                text: dialog.service.status
+                text: qsTranslate("StudioMessage", dialog.service.status)
             }
             Text {
                 width: parent.width; wrapMode: Text.WordWrap; color: FluentColors.c("text")
-                text: dialog.service.summary
+                text: qsTranslate("StudioMessage", dialog.service.summary)
             }
             DmeButton { text: qsTranslate("Studio", "Close"); enabled: !dialog.service.busy; onClicked: dialog.close() }
         }

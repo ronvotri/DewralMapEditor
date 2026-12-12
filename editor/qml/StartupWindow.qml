@@ -348,7 +348,7 @@ Window {
                         Text {
                             width: 232
                             elide: Text.ElideMiddle
-                            text: parent.selFolder !== "" ? parent.selFolder : "(folder not set for this version)"
+                            text: parent.selFolder !== "" ? parent.selFolder : qsTranslate("Studio", "(folder not set for this version)")
                             color: (Colors.c("muted"))
                             font.family: (Colors.family())
                             font.pixelSize: 10
@@ -474,7 +474,7 @@ Window {
 
                     Text {
                         visible: app.recentMaps.length === 0
-                        text: "No recent maps yet.\nUse Open map... to load one."
+                        text: qsTranslate("Studio", "No recent maps yet.\nUse Open map... to load one.")
                         color: (Colors.c("placeholder"))
                         font.family: (Colors.family())
                         font.pixelSize: 12
@@ -677,7 +677,7 @@ Window {
 
             Text {
                 width: parent.width
-                text: (startupScreen.installingUpdate ? "Preparing installation..." : "Downloading update...")
+                text: (startupScreen.installingUpdate ? qsTranslate("Studio", "Preparing installation...") : qsTranslate("Studio", "Downloading update..."))
                       + "  " + updateDialog.percent + "%"
                 color: Colors.c("text")
                 font.family: Colors.family()

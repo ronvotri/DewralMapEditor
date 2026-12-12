@@ -229,7 +229,7 @@ DmeDialog {
                 Text {
                     anchors.centerIn: parent
                     visible: replacementRules.count === 0
-                    text: "No replacement rules.\nSelect two items below and click Add."
+                    text: qsTranslate("Studio", "No replacement rules.\nSelect two items below and click Add.")
                     horizontalAlignment: Text.AlignHCenter
                     lineHeight: 1.35
                     color: "#7D8590"

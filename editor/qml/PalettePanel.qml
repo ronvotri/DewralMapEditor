@@ -943,7 +943,7 @@ Rectangle {
         property var serverIds: []
 
         DmeMenuItem {
-            text: palItemMenu.serverIds.length + " items selected"
+            text: palItemMenu.serverIds.length + qsTranslate("Studio", " items selected")
             enabled: false
             visible: palItemMenu.serverIds.length > 1
             height: visible ? implicitHeight : 0
@@ -1051,7 +1051,7 @@ Rectangle {
         }
         MenuSeparator {}
         DmeMenuItem {
-            text: "Remove from \"" + (paletteCol.currentKind === "My Palettes" ? paletteCol.currentCustomName : paletteCol.currentSubName) + "\""
+            text: qsTranslate("Studio", "Remove from \"") + (paletteCol.currentKind === "My Palettes" ? paletteCol.currentCustomName : paletteCol.currentSubName) + "\""
             visible: paletteCol.showSub && paletteCol.currentSubName !== ""
             height: visible ? implicitHeight : 0
             onTriggered: {

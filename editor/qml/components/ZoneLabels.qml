@@ -55,7 +55,7 @@ Item {
             HoverHandler { id: hover }
             ToolTip.visible: hover.hovered
             ToolTip.delay: 250
-            ToolTip.text: modelData.name + "\n" + ((modelData.flags & 1) ? "Protection Zone\n" : "")
+            ToolTip.text: modelData.name + "\n" + ((modelData.flags & 1) ? qsTranslate("Studio", "Protection Zone\n") : "")
                 + ((modelData.flags & 4) ? "Non-PvP\n" : "") + ((modelData.flags & 8) ? "No Logout\n" : "")
                 + ((modelData.flags & 16) ? "PvP\n" : "")
             Rectangle { x: 9; anchors.verticalCenter: parent.verticalCenter; width: 6; height: 6; radius: label.modelData.name.startsWith("Spawn") ? 0 : 3; color: label.modelData.color }
