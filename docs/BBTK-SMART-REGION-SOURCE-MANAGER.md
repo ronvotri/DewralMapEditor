@@ -61,3 +61,7 @@ Zone Editor now opens a prior map-bound JSON library, validates it via the trust
 ### Opt-in Arena practice export
 
 Zone Library now has separate “Export No Landing test” and “Export Zone + Arena test” actions, both explicitly confirmed. The second passes --include-arena, accepts only the v2 runtime and exact reviewed Arena geometry, and supports Arena-only libraries. The save remains a new immutable candidate JSON file; the game builder independently verifies certified exported terrain and no PZ/void conflicts. Only local NPC practice is enabled in the game test; not public PvP. The old No Landing export remains available and unchanged. Native and exported-world QA are separate gates.
+
+### Native Protection Zone brush
+
+Saved-map visual preview supports Brush PZ, square 1/3/5-tile tips, eraser, interpolated strokes and 32-stroke undo. Paint across independent floors by browsing/refreshing each Z; the mask retains canonical selected row intervals across views. The exact painted geometry (not its bounding rectangle) is sent to the trusted Python Zone Editor, validated again in C++, and checked against complete per-floor returned runs. Apply and Undo reuse the PZ transaction engine. Clear the brush before ordinary rectangle editing. Initial brush supports PZ and inspect only; arbitrary-shaped Arena and No Landing remain unsupported. Limits: 512 canonical intervals, 12,000 characters, 65,536 bounding cells. No writes to the open map.

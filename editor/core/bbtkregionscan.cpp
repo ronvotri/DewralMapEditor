@@ -218,6 +218,42 @@ void BbtkRegionScan::resetZone()
     m_zoneArtifactPrevious=QJsonObject{};m_zoneArtifactSource=QJsonObject{};
     m_zoneArtifactExpectedRows=QJsonArray{};m_zoneArtifactRows=QJsonArray{};
 }
+
+namespace {
+bool zoneBrushArgument(const QJsonValue &value,const QJsonArray &rect,const QJsonArray &floors,QString &encoded)
+{
+    encoded.clear();
+    if(value.isUndefined())return true;
+    if(!value.isArray()||rect.size()!=4||floors.isEmpty())return false;
+    const auto mask=value.toArray();
+    if(mask.isEmpty())return true;
+    if(mask.size()>512)return false;
+    const int x0=rect[0].toInt(),y0=rect[1].toInt(),xEnd=rect[2].toInt(),yEnd=rect[3].toInt();
+    int minX=65536,minY=65536,maxX=-1,maxY=-1,prevZ=-1,prevY=-1,prevEnd=-1,total=0;
+    QSet<int> used;
+    QStringList rows;
+    for(const auto &v:mask){
+        if(!v.isArray())return false;
+        const auto r=v.toArray();
+        int n[4];
+        if(r.size()!=4)return false;
+        for(int i=0;i<4;++i){
+            const auto d=r[i].toDouble(-1);
+            if(!r[i].isDouble()||!std::isfinite(d)||std::floor(d)!=d||d<0||d>(i?65535:15))return false;
+            n[i]=int(d);
+        }
+        const int z=n[0],y=n[1],a=n[2],b=n[3];
+        if(!floors.contains(QJsonValue(z))||y<y0||y>yEnd||a<x0||a>b||b>xEnd||
+           z<prevZ||(z==prevZ&&(y<prevY||(y==prevY&&a<=prevEnd+1))))return false;
+        minX=std::min(minX,a);minY=std::min(minY,y);maxX=std::max(maxX,b);maxY=std::max(maxY,y);
+        used.insert(z);total+=b-a+1;prevZ=z;prevY=y;prevEnd=b;
+        rows<<QString("%1,%2,%3,%4").arg(z).arg(y).arg(a).arg(b);
+    }
+    encoded=rows.join(';');
+    return total>0&&total<=65536&&used.size()==floors.size()
+        &&minX==x0&&minY==y0&&maxX==xEnd&&maxY==yEnd&&encoded.size()<=12000;
+}
+}
 bool BbtkRegionScan::startZoneReview(const QVariantMap &c)
 {
     if (busy()) return false;
@@ -252,6 +288,11 @@ bool BbtkRegionScan::startZoneReview(const QVariantMap &c)
         m_floors.append(z);args<<QString::number(z);previous=z;
     }
     m_zoneKind=c.value("kind").toString();m_zoneOperation=c.value("operation").toString();m_zoneKey=c.value("key").toString();
+    QString brush;
+    if(!zoneBrushArgument(QJsonObject::fromVariantMap(c).value("brushRuns"),m_rect,m_floors,brush)
+       ||(!brush.isEmpty()&&!m_zoneKind.isEmpty()&&m_zoneKind!="protection"))
+        return reject(QStringLiteral("Brush geometry is invalid or unsupported. Paint exact native PZ cells only."));
+    if(!brush.isEmpty())args<<"--brush"<<brush;
     static const QRegularExpression slug(QStringLiteral("^[a-z0-9][a-z0-9-]{0,47}$"));
     if(m_zoneKind.isEmpty()){
         if(!m_zoneOperation.isEmpty()||!m_zoneKey.isEmpty())return reject(QStringLiteral("Inspect does not take draft fields."));
@@ -314,6 +355,10 @@ bool BbtkRegionScan::stageZone(const QVariantMap &c,const QString &scratchText,b
     for(const auto &v:m_zoneReport.value("selection").toObject().value("rect").toArray())args<<QString::number(v.toInt());
     args<<"--floors";
     for(const auto &v:m_zoneReport.value("selection").toObject().value("floors").toArray())args<<QString::number(v.toInt());
+    QString brush;
+    if(!zoneBrushArgument(m_zoneReport.value("selection").toObject().value("brushRuns"),m_rect,m_floors,brush))
+        return reject(QStringLiteral("Invalid approved brush geometry."));
+    if(!brush.isEmpty())args<<"--brush"<<brush;
     args<<"--operation"<<m_zoneOperation<<"--key"<<m_zoneKey<<"--scratch-root"<<scratch
         <<"--expected-review-sha"<<sha<<"--confirm-protection-only";
     return launch(repo,inputs[2],args,QStringLiteral("Staging native PZ-only backup and map candidate…"));
@@ -1135,6 +1180,9 @@ bool BbtkRegionScan::acceptZoneReview(const QJsonObject &obj)
     const auto map=obj.value("map").toObject(),selection=obj.value("selection").toObject();
     const auto head=obj.value("legacyHeader").toObject(),counts=obj.value("counts").toObject();
     const auto runs=obj.value("runs").toArray(),perFloor=obj.value("floorCounts").toArray();
+    const auto brush=m_zoneRequest.value("brushRuns").toArray();
+    const bool painted=!brush.isEmpty();
+    if((painted&&selection.value("brushRuns")!=brush)||(!painted&&selection.contains("brushRuns")))return false;
     if(m_stdout.trimmed().size()>4*1024*1024 || obj.value("schema").toInt()!=1
        || obj.value("phase").toString()!=(m_zoneKind.isEmpty()?"zone-inspection":"zone-draft-review")
        || !ready.isBool() || ready.toBool()
@@ -1165,8 +1213,14 @@ bool BbtkRegionScan::acceptZoneReview(const QJsonObject &obj)
            ||row.value("operation").toString()!=m_zoneOperation||row.value("policy").toString()!=policy)return false;
     }
     const int x0=m_rect[0].toInt(),y0=m_rect[1].toInt(),xEnd=m_rect[2].toInt(),yEnd=m_rect[3].toInt();
-    const int total=int((xEnd-x0+1)*(yEnd-y0+1)*m_floors.size());
-    if(runs.isEmpty()||runs.size()>total)return false;
+    // The requested intervals define the exact coverage. A returned run may
+    // split an interval by evidence, but may never cross a painted gap.
+    QJsonArray expected=brush;
+    if(!painted)for(const auto &z:m_floors)for(int y=y0;y<=yEnd;++y)
+        expected.append(QJsonArray{z,y,x0,xEnd});
+    int total=0;
+    for(const auto &v:expected){const auto a=v.toArray();total+=a[3].toInt()-a[2].toInt()+1;}
+    if(runs.isEmpty()||runs.size()>total||expected.isEmpty())return false;
     using Counts=QMap<QString,int>;
     const auto toJson=[](const Counts &values){
         QJsonObject result;
@@ -1174,15 +1228,18 @@ bool BbtkRegionScan::acceptZoneReview(const QJsonObject &obj)
         return result;
     };
     Counts states,decisions,blockers,floorStates;
-    qsizetype fi=0;
-    int x=x0,y=y0,present=0,blocked=0;
+    qsizetype fi=0,ei=0;
+    int x=expected[0].toArray()[2].toInt(),present=0,blocked=0;
     const QStringList known{"PLAIN","PROTECTION","UNSUPPORTED_TILE_FLAGS_OR_ATTRIBUTES","HOUSE_TILE_REVIEW","OPAQUE_TILE","OPAQUE_ITEM","EMPTY_TILE","MISSING"};
     for(const auto &value:runs){
         const auto row=value.toObject();
         int z,ry,rx1,rx2;
-        if(fi>=m_floors.size() || row.size()!=9 || !questNumber(row.value("z"),15,z)
+        if(fi>=m_floors.size()||ei>=expected.size())return false;
+        const auto interval=expected[ei].toArray();
+        if(row.size()!=9 || !questNumber(row.value("z"),15,z)
            ||!questNumber(row.value("y"),65535,ry)||!questNumber(row.value("x1"),65535,rx1)
-           ||!questNumber(row.value("x2"),65535,rx2)||z!=m_floors[fi].toInt()||ry!=y||rx1!=x||rx2<rx1||rx2>xEnd)return false;
+           ||!questNumber(row.value("x2"),65535,rx2)||z!=m_floors[fi].toInt()||z!=interval[0].toInt()
+           ||ry!=interval[1].toInt()||rx1!=x||rx2<rx1||rx2>interval[3].toInt())return false;
         const auto state=row.value("state").toString();
         const auto flags=row.value("flags"),pz=row.value("nativePzBit");
         if(!known.contains(state))return false;
@@ -1212,16 +1269,17 @@ bool BbtkRegionScan::acceptZoneReview(const QJsonObject &obj)
         if(state!="MISSING")present+=length;
         if(!block.isEmpty()){blockers[block]+=length;blocked+=length;}
         x=rx2+1;
-        if(x>xEnd){
-            x=x0;++y;
-            if(y>yEnd){
+        if(x>interval[3].toInt()){
+            ++ei;
+            if(ei>=expected.size()||expected[ei].toArray()[0].toInt()!=z){
                 const auto floor=perFloor[fi].toObject();
                 if(floor.value("z").toInt(-1)!=z || floor.value("counts")!=toJson(floorStates))return false;
-                floorStates.clear();++fi;y=y0;
+                floorStates.clear();++fi;
             }
+            if(ei<expected.size())x=expected[ei].toArray()[2].toInt();
         }
     }
-    if(fi!=m_floors.size()||x!=x0||y!=y0
+    if(fi!=m_floors.size()||ei!=expected.size()
        ||!questNumber(counts.value("cells"),65536,n)||n!=total
        ||!questNumber(counts.value("presentTiles"),65536,n)||n!=present
        ||counts.value("states")!=toJson(states)||counts.value("decisions")!=toJson(decisions)

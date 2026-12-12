@@ -131,6 +131,10 @@ DmeDialog {
         property int viewZ: 7
         property int side: 48
         property var picked: []
+        property bool brushMode: false
+        property bool brushErase: false
+        property int brushSize: 1
+        property var strokeLast: null
         onViewXChanged: picked=[]
         onViewYChanged: picked=[]
         onViewZChanged: picked=[]
@@ -160,8 +164,15 @@ DmeDialog {
             picked=[viewX+Math.min(sx,ex),viewY+Math.min(sy,ey),
                     viewX+Math.max(sx,ex),viewY+Math.max(sy,ey)];
         }
-        onOpened: refresh()
-        onClosed: { if(dialog.service.busy) dialog.service.cancel() }
+        function paintAt(px,py,start) {
+            if(!current||!zoneTarget||!brushMode)return;
+            const cx=viewX+Math.max(0,Math.min(side-1,Math.floor(px*side/previewImage.width)));
+            const cy=viewY+Math.max(0,Math.min(side-1,Math.floor(py*side/previewImage.height)));
+            if(start)strokeLast=null;
+            if(zoneDialog.paintStroke(strokeLast,[cx,cy,viewZ],brushSize,brushErase))strokeLast=[cx,cy,viewZ];
+        }
+        onOpened: {brushMode=zoneTarget&&zoneDialog.brushRuns.length>0;strokeLast=null;refresh();}
+        onClosed: {strokeLast=null;if(dialog.service.busy) dialog.service.cancel() }
         contentItem: Column {
             id: previewForm
             spacing: 7
@@ -216,6 +227,22 @@ DmeDialog {
                 width: parent.width; wrapMode: Text.WordWrap; color: FluentColors.c("text")
                 text: dialog.service.previewInfo || dialog.service.status
             }
+            Flow {
+                visible: previewDialog.zoneTarget
+                width: parent.width;spacing: 6
+                DmeCheckBox { text:"Brush PZ";checked:previewDialog.brushMode;enabled:!dialog.service.busy
+                    onClicked:{previewDialog.brushMode=!previewDialog.brushMode;previewDialog.picked=[];previewDialog.strokeLast=null}
+                }
+                DmeComboBox { width:85;model:["1 x 1","3 x 3","5 x 5"];enabled:previewDialog.brushMode
+                    onActivated:i=>previewDialog.brushSize=[1,3,5][i] }
+                DmeCheckBox { text:"Eraser";checked:previewDialog.brushErase;enabled:previewDialog.brushMode
+                    onClicked:previewDialog.brushErase=!previewDialog.brushErase }
+                DmeButton { text:"Undo stroke";enabled:previewDialog.brushMode&&zoneDialog.brushHistory.length>0
+                    onClicked:zoneDialog.undoBrush() }
+                DmeButton { text:"Clear brush";enabled:previewDialog.brushMode&&zoneDialog.brushRuns.length>0
+                    onClicked:zoneDialog.clearBrush() }
+                Text { color:FluentColors.c("text");text:zoneDialog.brushCellCount+" painted cells" }
+            }
             Rectangle {
                 id: previewFrame
                 width: parent.width
@@ -238,6 +265,28 @@ DmeDialog {
                         width: visible ? (previewDialog.picked[2]-previewDialog.picked[0]+1)*previewImage.width/previewDialog.side : 0
                         height: visible ? (previewDialog.picked[3]-previewDialog.picked[1]+1)*previewImage.height/previewDialog.side : 0
                     }
+                    Canvas {
+                        anchors.fill: parent
+                        visible:previewDialog.current&&previewDialog.zoneTarget&&previewDialog.brushMode
+                        property var runs:zoneDialog.brushRuns
+                        property var viewport:[previewDialog.viewX,previewDialog.viewY,previewDialog.viewZ,previewDialog.side]
+                        onRunsChanged:requestPaint()
+                        onViewportChanged:requestPaint()
+                        onWidthChanged:requestPaint()
+                        onHeightChanged:requestPaint()
+                        onVisibleChanged:requestPaint()
+                        onPaint:{
+                            const ctx=getContext("2d");ctx.clearRect(0,0,width,height);
+                            if(!visible)return;
+                            const [vx,vy,vz,side]=viewport,s=width/side;
+                            ctx.fillStyle="#9944cc88";
+                            for(const [z,y,a,b] of runs){
+                                if(z!==vz||y<vy||y>=vy+side||b<vx||a>=vx+side)continue;
+                                const x1=Math.max(vx,a),x2=Math.min(vx+side-1,b);
+                                ctx.fillRect((x1-vx)*s,(y-vy)*s,(x2-x1+1)*s,s);
+                            }
+                        }
+                    }
                     MouseArea {
                         anchors.fill: parent
                         enabled: previewDialog.current
@@ -247,10 +296,11 @@ DmeDialog {
                         property real startY: 0
                         onPressed: mouse => {
                             startX=mouse.x;startY=mouse.y;
-                            previewDialog.choose(startX,startY,mouse.x,mouse.y);
+                            if(previewDialog.zoneTarget&&previewDialog.brushMode){zoneDialog.beginBrushStroke();previewDialog.paintAt(mouse.x,mouse.y,true)}
+                            else previewDialog.choose(startX,startY,mouse.x,mouse.y);
                         }
-                        onPositionChanged: mouse => { if(pressed) previewDialog.choose(startX,startY,mouse.x,mouse.y); }
-                        onReleased: mouse => previewDialog.choose(startX,startY,mouse.x,mouse.y)
+                        onPositionChanged: mouse => { if(pressed){if(previewDialog.zoneTarget&&previewDialog.brushMode)previewDialog.paintAt(mouse.x,mouse.y,false);else previewDialog.choose(startX,startY,mouse.x,mouse.y)} }
+                        onReleased: mouse => {if(previewDialog.zoneTarget&&previewDialog.brushMode){previewDialog.paintAt(mouse.x,mouse.y,false);previewDialog.strokeLast=null}else previewDialog.choose(startX,startY,mouse.x,mouse.y)}
                     }
                 }
             }
@@ -262,10 +312,17 @@ DmeDialog {
             Flow {
                 width: parent.width; spacing: 6
                 DmeButton {
+                    text:"Use painted cells";visible:previewDialog.zoneTarget&&previewDialog.brushMode
+                    enabled:!dialog.service.busy&&zoneDialog.brushRuns.length>0
+                    onClicked:{zoneDialog.viewFloor=zoneDialog.floors.includes(previewDialog.viewZ)?previewDialog.viewZ:zoneDialog.floors[0];previewDialog.close()}
+                }
+                DmeButton {
                     text: "Use selected rectangle"
+                    visible:!previewDialog.zoneTarget||!previewDialog.brushMode
                     enabled: previewDialog.current && previewDialog.picked.length===4
                     onClicked: {
                         if(previewDialog.zoneTarget){
+                            zoneDialog.clearBrush();
                             zoneDialog.rect=previewDialog.picked.slice();
                             if(!zoneDialog.floors.includes(previewDialog.viewZ))zoneDialog.floors=[previewDialog.viewZ];
                             zoneDialog.viewFloor=previewDialog.viewZ;
@@ -295,12 +352,15 @@ DmeDialog {
         height: Math.min(800,Math.max(1,dialog.viewportHeight-24))
         property var rect: [0,0,15,15]
         property var floors: [7]
+        property var brushRuns: []
+        property var brushHistory: []
+        readonly property int brushCellCount: brushRuns.reduce((sum,r)=>sum+r[3]-r[2]+1,0)
         property int viewFloor: 7
         property string notice: ""
         readonly property string kind: ["","protection","arena","no-landing"][zoneKind.currentIndex] || ""
         readonly property var configuration: ({
             repository:repoField.text,python:pythonField.text,targetMap:targetMap.text,
-            rect:rect.slice(),floors:floors.slice(),kind:kind,
+            rect:rect.slice(),floors:floors.slice(),brushRuns:brushRuns.map(r=>r.slice()),kind:kind,
             operation:kind?(kind==="protection"&&zoneOperation.currentIndex===1?"remove":"add"):"",
             key:kind?zoneKey.text.trim():""})
         readonly property bool current: dialog.service.hasZoneReport && !dialog.service.busy
@@ -314,11 +374,57 @@ DmeDialog {
         onConfigurationChanged: { if(zoneApplyConfirm)zoneApplyConfirm.checked=false; }
         readonly property var rows: current ? dialog.service.zoneRuns(viewFloor) : []
         readonly property var totals: current ? dialog.service.zoneCounts : ({})
-        readonly property real cellCount: Math.max(0,rect[2]-rect[0]+1)*Math.max(0,rect[3]-rect[1]+1)*floors.length
+        readonly property real boundingCells: Math.max(0,rect[2]-rect[0]+1)*Math.max(0,rect[3]-rect[1]+1)*floors.length
+        readonly property real cellCount: brushRuns.length?brushCellCount:boundingCells
+        function beginBrushStroke(){
+            brushHistory=brushHistory.concat([brushRuns.map(r=>r.slice())]).slice(-32);
+        }
+        function setBrush(runs){
+            brushRuns=runs;
+            if(!runs.length)return;
+            let ax=65535,ay=65535,bx=0,by=0,zs=[];
+            for(const [z,y,a,b] of runs){ax=Math.min(ax,a);ay=Math.min(ay,y);bx=Math.max(bx,b);by=Math.max(by,y);if(!zs.includes(z))zs.push(z)}
+            rect=[ax,ay,bx,by];floors=zs;viewFloor=zs.includes(viewFloor)?viewFloor:zs[0];
+        }
+        function undoBrush(){
+            if(!brushHistory.length)return;
+            const next=brushHistory[brushHistory.length-1];brushHistory=brushHistory.slice(0,-1);setBrush(next);
+        }
+        function clearBrush(){brushRuns=[];brushHistory=[]}
+        function paintStroke(previous,next,size,erase){
+            const selected=new Set();
+            for(const [z,y,a,b] of brushRuns)for(let x=a;x<=b;x++)selected.add(z+","+y+","+x);
+            const start=previous&&previous[2]===next[2]?previous:next;
+            let x=start[0],y=start[1],dx=Math.abs(next[0]-x),dy=-Math.abs(next[1]-y),sx=x<next[0]?1:-1,sy=y<next[1]?1:-1,err=dx+dy;
+            const radius=Math.floor(size/2);
+            for(;;){
+                for(let oy=-radius;oy<=radius;oy++)for(let ox=-radius;ox<=radius;ox++){
+                    const xx=x+ox,yy=y+oy;
+                    if(xx<previewDialog.viewX||yy<previewDialog.viewY||xx>=previewDialog.viewX+previewDialog.side||yy>=previewDialog.viewY+previewDialog.side)continue;
+                    const k=next[2]+","+yy+","+xx;
+                    if(erase)selected.delete(k);else selected.add(k);
+                }
+                if(x===next[0]&&y===next[1])break;
+                const e=2*err;if(e>=dy){err+=dy;x+=sx}if(e<=dx){err+=dx;y+=sy}
+            }
+            if(selected.size>65536){notice="Brush exceeds the cell budget.";return false}
+            const points=Array.from(selected).map(k=>k.split(",").map(Number)).sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]),runs=[];
+            let ax=65535,ay=65535,bx=0,by=0,zs=[];
+            for(const [z,y,x] of points){
+                ax=Math.min(ax,x);ay=Math.min(ay,y);bx=Math.max(bx,x);by=Math.max(by,y);if(!zs.includes(z))zs.push(z);
+                const r=runs[runs.length-1];if(r&&r[0]===z&&r[1]===y&&r[3]+1===x)r[3]=x;else runs.push([z,y,x,x]);
+            }
+            if(runs.length>512||runs.map(r=>r.join(",")).join(";").length>12000||(bx-ax+1)*(by-ay+1)*zs.length>65536){
+                notice="Brush limit: 512 runs / 65536 bounding cells. Stroke refused.";return false;
+            }
+            setBrush(runs);return true;
+        }
         function changeCoordinate(i,n){
+            if(brushRuns.length)return;
             const next=rect.slice();next[i]=n;rect=next;
         }
         function changeFloor(z,checked){
+            if(brushRuns.length)return;
             let next=floors.filter(n=>n!==z);
             if(checked)next.push(z);
             next.sort((a,b)=>a-b);floors=next;
@@ -380,6 +486,10 @@ DmeDialog {
                         previewDialog.viewZ=zoneDialog.viewFloor;previewDialog.open();
                     }
                 }
+                DmeButton {
+                    text:"Clear brush / return to rectangle";visible:zoneDialog.brushRuns.length>0;enabled:!dialog.service.busy
+                    onClicked:zoneDialog.clearBrush()
+                }
                 Text { text: "Rectangle (inclusive X1, Y1, X2, Y2)"; color: FluentColors.c("text"); font.bold: true }
                 Flow {
                     width: parent.width; spacing: 6
@@ -393,7 +503,7 @@ DmeDialog {
                             Text { text: coord.modelData; color: FluentColors.c("text"); anchors.verticalCenter: parent.verticalCenter }
                             DmeSpinBox {
                                 width: 96;from: 0;to: 65535;value: zoneDialog.rect[coord.index]
-                                enabled: !dialog.service.busy
+                                enabled: !dialog.service.busy&&!zoneDialog.brushRuns.length
                                 onValueModified: { const i=coord.index;zoneDialog.changeCoordinate(i,value);value=Qt.binding(()=>zoneDialog.rect[i]); }
                             }
                         }
@@ -408,14 +518,14 @@ DmeDialog {
                             required property int index
                             text: "Z"+index
                             checked: zoneDialog.floors.includes(index)
-                            enabled: !dialog.service.busy
+                            enabled: !dialog.service.busy&&!zoneDialog.brushRuns.length
                             onClicked: zoneDialog.changeFloor(index,!zoneDialog.floors.includes(index))
                         }
                     }
                 }
                 Text {
                     width: parent.width;wrapMode: Text.WordWrap;color: FluentColors.c("text")
-                    text: "Selected: "+zoneDialog.cellCount+" / 65536 cells · floors "+zoneDialog.floors.join(", ")
+                    text: (zoneDialog.brushRuns.length?"Brush: ":"Selected: ")+zoneDialog.cellCount+" / 65536 cells · floors "+zoneDialog.floors.join(", ")+(zoneDialog.brushRuns.length?" · exact painted cells; PZ/Inspect only.":"")
                 }
                 Flow {
                     width: parent.width;spacing: 6
@@ -425,6 +535,7 @@ DmeDialog {
                     DmeButton {
                         text: zoneDialog.kind?"Review zone draft":"Inspect zones"
                         enabled: !dialog.service.busy && zoneDialog.cellCount>0 && zoneDialog.cellCount<=65536
+                            && zoneDialog.boundingCells<=65536&&(!zoneDialog.brushRuns.length||zoneDialog.kind===""||zoneDialog.kind==="protection")
                             && zoneDialog.rect[0]<=zoneDialog.rect[2] && zoneDialog.rect[1]<=zoneDialog.rect[3]
                             && (!zoneDialog.kind || /^[a-z0-9][a-z0-9-]{0,47}$/.test(zoneKey.text.trim()))
                         onClicked: {
