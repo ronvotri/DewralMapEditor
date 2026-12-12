@@ -35,10 +35,12 @@ static bool testRubberBandRegions()
         view.mousePressEvent(&press);view.mouseMoveEvent(&move);view.advancePointerFrame();view.mouseReleaseEvent(&release);
     };
     const auto reference=[&](QPoint a,QPoint b,QSet<quint64> base) {
-        const int bottom=view.selectionFloors()==1?15:view.selectionFloors()==2?view.renderBottomFloor():view.floor();
+        const bool custom=view.selectionFloors()==3;
+        const int top=custom?view.customSelectionTop():view.floor();
+        const int bottom=custom?view.customSelectionBottom():view.selectionFloors()==1?15:view.selectionFloors()==2?view.renderBottomFloor():view.floor();
         for (const auto &tile:map.tiles()) {
-            if (tile.z<view.floor()||tile.z>bottom) continue;
-            const int comp=view.compensatedSelect()?int(tile.z)-view.floor():0;
+            if (tile.z<top||tile.z>bottom) continue;
+            const int comp=!custom&&view.compensatedSelect()?int(tile.z)-view.floor():0;
             // Independent projected-position oracle, without chunk lookups.
             const int x=int(tile.x)+comp,y=int(tile.y)+comp;
             if (x>=std::min(a.x(),b.x())&&x<=std::max(a.x(),b.x())
@@ -69,6 +71,26 @@ static bool testRubberBandRegions()
             if (!require(equal(expected),"Ctrl+rubber-band lost existing selection or compensation")) return false;
         }
     }
+    // Explicit range may include floors above the viewed floor and excludes
+    // deeper tiles even if the old compensation preference remains enabled.
+    view.centerOnPosition(160,160,9);view.setCompensatedSelect(true);
+    for (auto bounds : {std::pair<int,int>{7,8}, {9,9}, {13,15}}) {
+        if (!require(view.setCustomSelectionFloors(bounds.first,bounds.second)
+                     && view.selectionCount()==0, "Range change kept stale selection")) return false;
+        drag({30,30},{33,33},false);
+        if (!require(equal(reference({30,30},{33,33},{})),
+                     "Explicit rectangular range selected the wrong floor or X/Y")) return false;
+        auto selected=reference({30,30},{33,33},{});
+        if (!require(!view.setCustomSelectionFloors(8,7) && !view.setCustomSelectionFloors(-1,7)
+                     && !view.setCustomSelectionFloors(7,16) && equal(selected),
+                     "Invalid range changed valid selection")) return false;
+    }
+    if (!require(view.setCustomSelectionFloors(7,8), "Cannot select range for lasso")) return false;
+    view.setLassoMode(true);
+    drag({30,30},{33,30},false);
+    if (!require(equal(reference({30,30},{33,30},{})),
+                 "Explicit lasso range selected the wrong floor or X/Y")) return false;
+    view.setLassoMode(false);
     view.centerOnPosition(160,160,7);view.setSelectionFloors(0);view.setCompensatedSelect(false);
     view.undo();view.clearSelection();drag({500,500},{520,520},false);
     if (!require(equal(reference({500,500},{520,520},{})),"Rubber-band retained a tile removed by undo")) return false;

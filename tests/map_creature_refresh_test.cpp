@@ -395,7 +395,7 @@ int main(int argc, char **argv)
     if(application.arguments().contains("--generation-only"))return testGenerationTransaction(otb,dat,spr,directory.path())?0:1;
     if (!animationDependencies(directory,otb,spr)) return 1;
     std::fprintf(stderr, "RUN testSelectionDelete\n"); std::fflush(stderr);
-    if (!testSelectionDelete(otb, dat, spr) || !testTypedActorSpriteHit(otb,dat,spr)) return 1;
+    if (!testSelectionDelete(otb, dat, spr) || !testCustomFloorCopy(otb,dat,spr) || !testTypedActorSpriteHit(otb,dat,spr)) return 1;
     std::fprintf(stderr, "RUN testPixelSelection\n"); std::fflush(stderr);
     if (!testPixelSelection(otb, dat, spr)) return 1;
     if (!testClientPreviewComposition(directory, dat, spr)) return 1;

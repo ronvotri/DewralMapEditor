@@ -21,7 +21,7 @@ DmeWindow {
     readonly property alias profileMapView: workspace.mapView
 
     function toolEnvironment() {
-        return ({activityLoader: activityLoader, aiMapAssistantLoader: aiMapAssistantLoader, app: app, browseFieldLoader: browseFieldLoader, brushEditorLoader: brushEditorLoader, cleanupLoader: cleanupLoader, colorizeLoader: colorizeLoader, containerDialog: containerDialog, containerLoader: containerLoader, creatureManagerLoader: creatureManagerLoader, customMapGeneratorLoader: customMapGeneratorLoader, dungeonGeneratorLoader: dungeonGeneratorLoader, exportMinimapLoader: exportMinimapLoader, findItemLoader: findItemLoader, gotoPosLoader: gotoPosLoader, groundClusterGeneratorLoader: groundClusterGeneratorLoader, importMapLoader: importMapLoader, luaGeneratorLoader: luaGeneratorLoader, mapPropsLoader: mapPropsLoader, mapSyncLoader: mapSyncLoader, newMapLoader: newMapLoader, numberedZonesLoader: numberedZonesLoader, palette: palette, prefs: prefs, propsDialog: propsDialog, propsDialogLoader: propsDialogLoader, searchResultsLoader: searchResultsLoader, selectionItemLoader: selectionItemLoader, statsLoader: statsLoader, terrainGeneratorLoader: terrainGeneratorLoader, themeLoader: themeLoader, tileMapGenDialog: tileMapGenDialog, tileMapGenLoader: tileMapGenLoader, townsLoader: townsLoader, waypointsLoader: waypointsLoader, weatherLoader: weatherLoader, workspace: workspace});
+        return ({activityLoader: activityLoader, aiMapAssistantLoader: aiMapAssistantLoader, app: app, browseFieldLoader: browseFieldLoader, brushEditorLoader: brushEditorLoader, cleanupLoader: cleanupLoader, colorizeLoader: colorizeLoader, containerDialog: containerDialog, containerLoader: containerLoader, creatureManagerLoader: creatureManagerLoader, customFloorRangeLoader: customFloorRangeLoader, customMapGeneratorLoader: customMapGeneratorLoader, dungeonGeneratorLoader: dungeonGeneratorLoader, exportMinimapLoader: exportMinimapLoader, findItemLoader: findItemLoader, gotoPosLoader: gotoPosLoader, groundClusterGeneratorLoader: groundClusterGeneratorLoader, importMapLoader: importMapLoader, luaGeneratorLoader: luaGeneratorLoader, mapPropsLoader: mapPropsLoader, mapSyncLoader: mapSyncLoader, regionScanLoader: regionScanLoader, newMapLoader: newMapLoader, numberedZonesLoader: numberedZonesLoader, palette: palette, prefs: prefs, propsDialog: propsDialog, propsDialogLoader: propsDialogLoader, searchResultsLoader: searchResultsLoader, selectionItemLoader: selectionItemLoader, statsLoader: statsLoader, terrainGeneratorLoader: terrainGeneratorLoader, themeLoader: themeLoader, tileMapGenDialog: tileMapGenDialog, tileMapGenLoader: tileMapGenLoader, townsLoader: townsLoader, waypointsLoader: waypointsLoader, weatherLoader: weatherLoader, workspace: workspace});
     }
     property int smokeDocumentTiles: 0
     property bool smokeCreateDialog: false
@@ -116,6 +116,19 @@ DmeWindow {
     function smokeTileMapGen() {
         if (!tileMapGenLoader.ensureLoaded()) return false;
         return tileMapGenLoader.status === Loader.Ready && tileMapGenLoader.item !== null;
+    }
+    function smokeBbtkRegionScan() {
+        if (!Backend.regionScan || !menuBar.bbtkRegionScanAction.enabled) return false;
+        app.started=true; root.editorPresented=true; root.opacity=1; root.show();
+        menuBar.bbtkRegionScanAction.trigger();
+        return regionScanLoader.item !== null && regionScanLoader.item.visible
+            && !Backend.regionScan.start({}) && !Backend.regionScan.busy
+            && !Backend.regionScan.hasReport;
+    }
+    function verifyBbtkRegionScan() {
+        const d=regionScanLoader.item;
+        return !!d && d.visible && d.width>=500 && d.height>=300
+            && d.contentItem.width>400 && d.contentItem.height>200 && d.renderedFormWidth>400;
     }
     function smokeBbtkMapSync() {
         if (!Backend.mapSync || !menuBar.bbtkMapSyncAction.enabled) return false;
@@ -459,8 +472,10 @@ DmeWindow {
         goToDialog: gotoPosDialog
         townsDialog: townsDialog
         waypointsDialog: waypointsDialog
+        customFloorRangeDialog: customFloorRangeDialog
         creatureManagerDialog: creatureManagerDialog
         mapSyncDialog: mapSyncDialog
+        regionScanDialog: regionScanDialog
         weatherDialog: weatherDialog
         animationPreviewDialog: animationPreviewDialog
         numberedZonesDialog: numberedZonesDialog
@@ -1341,6 +1356,33 @@ DmeWindow {
         onLoadFailed: message => app.showToast(message)
     }
 
+    QtObject {
+        id: customFloorRangeDialog
+        function open() {
+            if (!customFloorRangeLoader.ensureLoaded()) return false;
+            customFloorRangeLoader.item["open"]();
+        }
+    }
+    LazyToolHost {
+        id: customFloorRangeLoader
+        toolSource: Qt.resolvedUrl("tools/CustomFloorRangeDialogTool.qml")
+        initialProperties: ({environment: toolEnvironment()})
+        onLoadFailed: message => app.showToast(message)
+    }
+
+    QtObject {
+        id: regionScanDialog
+        function open() {
+            if (!regionScanLoader.ensureLoaded()) return false;
+            regionScanLoader.item["open"]();
+        }
+    }
+    LazyToolHost {
+        id: regionScanLoader
+        toolSource: Qt.resolvedUrl("tools/BbtkRegionScanDialogTool.qml")
+        initialProperties: ({environment: toolEnvironment()})
+        onLoadFailed: message => app.showToast(message)
+    }
     QtObject {
         id: mapSyncDialog
         function open() {

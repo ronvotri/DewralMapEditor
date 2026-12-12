@@ -19,6 +19,7 @@ Settings {
     property string selectedClientKey: ""
     property string clientProfilesJson: ""
     property string bbtkMapSyncJson: ""
+    property string bbtkRegionSourcesJson: ""
     property string clientPathsJson: "{}"
     property string customProfilesJson: "[]"
     property string mapProfilesJson: "{}"

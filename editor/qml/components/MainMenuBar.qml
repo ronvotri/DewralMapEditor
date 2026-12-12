@@ -25,8 +25,11 @@ DmeMenuBar {
     required property var goToDialog
     required property var townsDialog
     required property var waypointsDialog
+    property var customFloorRangeDialog: null
     required property var creatureManagerDialog
     property var mapSyncDialog: null
+    property var regionScanDialog: null
+    readonly property alias bbtkRegionScanAction: bbtkRegionScanActionItem
     readonly property alias bbtkMapSyncAction: hotkeyAction_bbtkMapSync
     property var weatherDialog
     property var animationPreviewDialog
@@ -488,7 +491,8 @@ DmeMenuBar {
             id: hotkeyAction_compensate_selection
                 text: "Compensate Selection"
                 checkable: true
-                checked: menuBar.mapView.compensatedSelect
+                checked: menuBar.mapView.selectionFloors !== 3 && menuBar.mapView.compensatedSelect
+                enabled: menuBar.mapView.selectionFloors !== 3
                 onTriggered: menuBar.mapView.compensatedSelect = !menuBar.mapView.compensatedSelect
             }
             MenuSeparator {}
@@ -512,6 +516,14 @@ DmeMenuBar {
                 checkable: true
                 checked: menuBar.mapView.selectionFloors === 2
                 onTriggered: menuBar.mapView.selectionFloors = 2
+            }
+            Action {
+                text: menuBar.mapView.selectionFloors === 3
+                    ? "Custom Floor Range (Z " + menuBar.mapView.customSelectionTop
+                      + "–" + menuBar.mapView.customSelectionBottom + ")..."
+                    : "Custom Floor Range..."
+                enabled: Backend.otbmReader.loaded && !!menuBar.customFloorRangeDialog
+                onTriggered: menuBar.customFloorRangeDialog.open()
             }
         }
         MenuSeparator {}
@@ -852,6 +864,13 @@ DmeMenuBar {
     DmeMenu {
         title: "BBTK"
         focus: false
+        Action {
+            id: bbtkRegionScanActionItem
+            text: "Source OT Manager / Region Scan..."
+            enabled: menuBar.regionScanDialog !== null
+            onTriggered: menuBar.regionScanDialog.open()
+        }
+        MenuSeparator {}
         Action {
             id: hotkeyAction_bbtkMapSync
             text: "Sync Map..."
