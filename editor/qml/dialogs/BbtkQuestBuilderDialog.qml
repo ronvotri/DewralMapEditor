@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Dialogs
 import "../style"
 import "../themes/fluent/Colors.js" as FluentColors
 
@@ -61,6 +62,7 @@ DmeDialog {
         }]
     })
     readonly property bool reviewed: service.hasBuilderReview && service.currentBuilderDraft(draftJson)
+    readonly property bool exported: service.hasBuilderCandidate && service.currentBuilderCandidate(draftJson)
     onShownNpcsChanged: npcPicker.currentIndex=-1
     onShownSpeciesChanged: speciesPicker.currentIndex=-1
     onShownItemsChanged: itemPicker.currentIndex=-1
@@ -286,7 +288,7 @@ DmeDialog {
                 }
             }
             Rectangle { width: parent.width; height: 1; color: "#50565e" }
-            Text { width: parent.width; color: FluentColors.c("text"); text: "5. Validate and export draft"; font.bold: true }
+            Text { width: parent.width; color: FluentColors.c("text"); text: "5. Review and export test-only package"; font.bold: true }
             Flow {
                 width: parent.width; spacing: 6
                 DmeButton {
@@ -305,15 +307,77 @@ DmeDialog {
                     enabled: root.reviewed && !root.service.busy
                     onClicked: root.notice=root.service.copyReport() ? "Review copied." : "No review copied."
                 }
+                DmeButton {
+                    text: "Export test-only quest package…"
+                    enabled: root.reviewed && !root.service.busy
+                    onClicked: exportConfirm.open()
+                }
                 DmeButton { text: "New draft…"; enabled: !root.service.busy; onClicked: resetDialog.open() }
             }
             Text {
                 width: parent.width; wrapMode: Text.WordWrap; textFormat: Text.PlainText; color: FluentColors.c("text")
-                text: root.reviewed ? root.service.builderReviewText : "Review will appear here. Changing the form requires revalidation."
+                text: root.reviewed ? root.service.builderReviewText : root.exported ? "Test-only package prepared. No quest activated." : "Review will appear here. Changing the form requires revalidation."
+            }
+            Column {
+                width: parent.width; spacing: 6; visible: root.exported
+                Text {
+                    width: parent.width; wrapMode: Text.WrapAnywhere; textFormat: Text.PlainText; color: FluentColors.c("text")
+                    text: "Payload SHA-256: "+root.service.builderCandidateSha
+                }
+                Text {
+                    width: parent.width; wrapMode: Text.WordWrap; color: FluentColors.c("text")
+                    text: "Save in a separate scratch folder, outside the checkout and map folder. Build admission will recheck the world and package. Existing files are never overwritten."
+                }
+                Flow {
+                    width: parent.width; spacing: 6
+                    DmeButton {
+                        text: "Save quest package…"; enabled: root.exported
+                        onClicked: packageFolder.open()
+                    }
+                    DmeButton {
+                        text: "Copy test package JSON"; enabled: root.exported
+                        onClicked: root.notice=root.service.copyBuilderCandidate(root.draftJson)?"Test-only package copied.":"Package changed; review again."
+                    }
+                }
             }
             Text { width: parent.width; wrapMode: Text.WordWrap; textFormat: Text.PlainText; color: FluentColors.c("text"); text: root.notice }
             Text { width: parent.width; wrapMode: Text.WordWrap; textFormat: Text.PlainText; color: FluentColors.c("text"); text: root.service.status }
             DmeButton { text: "Close"; enabled: !root.service.busy; onClicked: root.close() }
+        }
+    }
+    FolderDialog {
+        id: packageFolder
+        title: "Choose a separate quest package scratch folder"
+        onAccepted: {
+            const saved=root.service.saveBuilderCandidate(root.draftJson,selectedFolder.toString());
+            root.notice=saved.length?"Saved test-only package: "+saved:
+                "Package not saved. Choose a separate existing folder, with no existing package of this hash; review again if form changed.";
+        }
+    }
+    DmeDialog {
+        id: exportConfirm
+        title: "Export reviewed quest for local testing?"
+        movable: false
+        width: Math.min(500,root.width-20)
+        height: 235
+        contentItem: Column {
+            spacing: 10
+            Text {
+                width: parent.width; wrapMode: Text.WordWrap; color: FluentColors.c("text")
+                text: "Export checks the saved map and current certified world again. This package is TEST ONLY. It does not start a build, install quests or change any save. Native map, combat, reward and device QA are still required."
+            }
+            Flow {
+                width: parent.width; spacing: 8
+                DmeButton {
+                    text: "Confirm test-only export"; enabled: root.reviewed && !root.service.busy
+                    onClicked: {
+                        exportConfirm.close();root.notice="";
+                        if (!root.service.startBuilderExport(root.configuration,root.draftJson,true))
+                            root.notice="Export not started. Review the current form and saved map again.";
+                    }
+                }
+                DmeButton { text: "Cancel"; onClicked: exportConfirm.close() }
+            }
         }
     }
     DmeDialog {

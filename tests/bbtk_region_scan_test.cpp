@@ -300,13 +300,17 @@ int main(int argc,char **argv)
     // catalogue; the current form must match the returned inert review.
     const auto builderScript=QDir(repo).filePath("tools/quest-builder.py");
     const QByteArray builderFixture=
-        "import sys,pathlib,json\n"
-        "a=sys.argv[1:]; assert a[0] in ['--choices','--validate']\n"
-        "mp=pathlib.Path(a[-1]); assert a[-2]=='--map' and mp.name=='destination & map.otbm'\n"
+        "import sys,pathlib,json,hashlib\n"
+        "a=sys.argv[1:]; assert a[0] in ['--choices','--validate','--export-candidate']\n"
+        "mp=pathlib.Path(a[a.index('--map')+1]); assert mp.name=='destination & map.otbm'\n"
         "prov=dict(map=dict(name=mp.name,sha256='a'*64),sidecars={})\n"
         "npc=dict(npcName='Mark',position=[300,400,3]); cat=dict(species={'pikachu':'Pikachu'},items={'1294':dict(name='Stone',kind='material')})\n"
         "if a[0]=='--choices': print(json.dumps(dict(schema=1,phase='quest-builder-choices',readyToActivate=False,map=prov,catalogueSha256='b'*64,catalogue=cat,npc=[npc],omittedNpcPlacements=0))); sys.exit(0)\n"
         "doc=json.loads(pathlib.Path(a[1]).read_text()); q=doc['quests'][0]; assert doc['activation']=='NONE'\n"
+        "if a[0]=='--export-candidate':\n"
+        " assert a[4:]==['--expected-review-sha','d'*64,'--confirm-test-only']\n"
+        " sc='bbtk-quest-candidate-envelope-v1'; payload=dict(schema=sc,status='TEST_ONLY',readyToActivate=False,worldSha256='e'*64,baseDataSha256='f'*64,baseItemsSha256='1'*64,source=prov,reviewSha256='d'*64,draftSha256='c'*64,catalogueSha256='b'*64,runtime=dict(schema='bbtk-custom-quests-runtime-v1',activation='REVIEWED_CANDIDATE',quests=doc['quests']),bindings=[dict(key=q['key'],anchors=dict(start=dict(q['start'],id='mark'),turnIn=dict(q['turnIn'],id='mark')),objectives=[dict(key=o['key'],type=o['type'],exportedPlacementCount=1) for o in q['objectives']])],pending=['TEST_BUILD_ADMISSION'])\n"
+        " raw=json.dumps(payload,ensure_ascii=True); print(json.dumps(dict(schema=sc,payloadJson=raw,payloadSha256=hashlib.sha256(raw.encode()).hexdigest()))); sys.exit(0)\n"
         "review=dict(key=q['key'],title=q['title'],start=dict(q['start'],exactPlacements=1,blockers=[]),turnIn=dict(q['turnIn'],exactPlacements=1,blockers=[]),objectives=[dict(key=o['key'],type=o['type'],evidence={},blockers=['RUNTIME_REVIEW']) for o in q['objectives']],status='DRAFT_ONLY',blockers=['QUEST_RUNTIME_NOT_IMPLEMENTED'])\n"
         "print(json.dumps(dict(schema=1,phase='quest-builder-draft-review',readyToActivate=False,draftSha256='c'*64,map=prov,catalogueSha256='b'*64,draft=doc,reviews=[review],counts=dict(quests=1,objectives=1,missingNpcAnchors=0),reviewSha256='d'*64)))\n";
     const QString draft=QStringLiteral(R"json({"schema":"bbtk-quest-drafts-v1","activation":"NONE","quests":[{"key":"bbtk.custom.demo","title":"Demo","start":{"npcName":"Mark","position":[300,400,3]},"turnIn":{"npcName":"Mark","position":[300,400,3]},"objectives":[{"key":"objective-1","type":"hunt"}]}]})json");
@@ -330,8 +334,39 @@ int main(int argc,char **argv)
         && !service.hasBuilderReview(),"Mismatched builder catalogue accepted")) return 1;
     if (!write(builderScript,builderFixture) || !check(service.startBuilderReview(bc,draft) && waitForJob(service)
         && service.currentBuilderDraft(draft),"Builder review recovery failed")) return 1;
+    // Explicit, fresh approval plus exact envelope hash and review identity.
+    if (!check(!service.startBuilderExport(bc,draft,false) && !service.startBuilderExport(bc,edited,true)
+        && service.currentBuilderDraft(draft),"Unconfirmed/edited export accepted")) return 1;
+    auto tampered=builderFixture;tampered.replace("payloadSha256=hashlib.sha256(raw.encode()).hexdigest()","payloadSha256='2'*64");
+    if (!write(builderScript,tampered) || !check(service.startBuilderExport(bc,draft,true) && waitForJob(service)
+        && !service.hasBuilderCandidate(),"Tampered candidate accepted")) return 1;
+    if (!write(builderScript,builderFixture) || !check(service.startBuilderReview(bc,draft) && waitForJob(service)
+        && service.currentBuilderDraft(draft),"Candidate review recovery failed")) return 1;
+    auto activeExport=builderFixture;activeExport.replace("status='TEST_ONLY',readyToActivate=False","status='TEST_ONLY',readyToActivate=True");
+    if (!write(builderScript,activeExport) || !check(service.startBuilderExport(bc,draft,true) && waitForJob(service)
+        && !service.hasBuilderCandidate(),"Active candidate accepted")) return 1;
+    if (!write(builderScript,builderFixture) || !check(service.startBuilderReview(bc,draft) && waitForJob(service)
+        && service.currentBuilderDraft(draft),"Candidate active rejection recovery failed")) return 1;
+    auto staleExport=builderFixture;staleExport.replace("source=prov,reviewSha256='d'*64","source=prov,reviewSha256='2'*64");
+    if (!write(builderScript,staleExport) || !check(service.startBuilderExport(bc,draft,true) && waitForJob(service)
+        && !service.hasBuilderCandidate(),"Stale approval accepted")) return 1;
+    if (!write(builderScript,builderFixture) || !check(service.startBuilderReview(bc,draft) && waitForJob(service)
+        && service.currentBuilderDraft(draft),"Candidate stale rejection recovery failed")) return 1;
+    if (!check(service.startBuilderExport(bc,draft,true) && waitForJob(service) && service.hasBuilderCandidate()
+        && service.currentBuilderCandidate(draft) && !service.currentBuilderCandidate(edited)
+        && service.builderCandidateSha().size()==64,qPrintable(service.status()))) return 1;
+    // Independent temporary directory, separate from the checkout and map.
+    QTemporaryDir exportFolder;
+    if (!check(exportFolder.isValid() && service.saveBuilderCandidate(edited,exportFolder.path()).isEmpty()
+        && service.saveBuilderCandidate(draft,repo).isEmpty()
+        && service.saveBuilderCandidate(draft,QFileInfo(dest).absolutePath()).isEmpty(),"Unsafe or stale package save accepted")) return 1;
+    const auto exported=service.saveBuilderCandidate(draft,exportFolder.path());
+    if (!check(!exported.isEmpty() && QFileInfo(exported).fileName()=="quest-candidate-"+service.builderCandidateSha()+".json"
+        && read(exported).contains("bbtk-quest-candidate-envelope-v1")
+        && service.saveBuilderCandidate(draft,exportFolder.path()).isEmpty(),"Package file save/overwrite guard failed")) return 1;
     service.clearReport();
-    return check(!service.hasBuilderChoices() && !service.hasBuilderReview()
+    return check(!service.hasBuilderCandidate() && service.builderCandidateSha().isEmpty()
+                 && !service.hasBuilderChoices() && !service.hasBuilderReview()
                  && !service.hasPackage() && !service.hasReport() && !service.hasPlan() && !service.canRestoreGeometry()
                  && service.candidateMap().isEmpty() && service.restoredMap().isEmpty()
                  && read(candidateMap)=="target marker appended" && read(map)==marker

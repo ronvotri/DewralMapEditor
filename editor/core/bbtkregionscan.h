@@ -26,6 +26,8 @@ class BbtkRegionScan : public QObject {
     Q_PROPERTY(bool hasQuestReport READ hasQuestReport NOTIFY changed)
     Q_PROPERTY(bool hasBuilderChoices READ hasBuilderChoices NOTIFY changed)
     Q_PROPERTY(bool hasBuilderReview READ hasBuilderReview NOTIFY changed)
+    Q_PROPERTY(bool hasBuilderCandidate READ hasBuilderCandidate NOTIFY changed)
+    Q_PROPERTY(QString builderCandidateSha READ builderCandidateSha NOTIFY changed)
     Q_PROPERTY(QVariantMap builderChoices READ builderChoices NOTIFY changed)
     Q_PROPERTY(QString builderReviewText READ builderReviewText NOTIFY changed)
     Q_PROPERTY(int questReferenceCount READ questReferenceCount NOTIFY changed)
@@ -54,6 +56,8 @@ public:
     bool hasQuestReport() const { return hasReport() && m_mode == Mode::QuestReference; }
     bool hasBuilderChoices() const { return !m_builderChoices.isEmpty(); }
     bool hasBuilderReview() const { return hasReport() && m_mode == Mode::BuilderReview && !m_builderReviewed.isEmpty(); }
+    bool hasBuilderCandidate() const { return m_mode == Mode::BuilderExport && !m_builderCandidate.isEmpty() && !busy(); }
+    QString builderCandidateSha() const { return hasBuilderCandidate() ? m_builderCandidateSha : QString{}; }
     QVariantMap builderChoices() const { return m_builderChoices.toVariantMap(); }
     QString builderReviewText() const { return hasBuilderReview() ? m_builderDetail : QString{}; }
     int questReferenceCount() const { return hasQuestReport() ? int(m_questRows.size()) : 0; }
@@ -78,6 +82,10 @@ public:
     Q_INVOKABLE bool startBuilderChoices(const QVariantMap &configuration);
     Q_INVOKABLE bool startBuilderReview(const QVariantMap &configuration, const QString &draftJson);
     Q_INVOKABLE bool currentBuilderDraft(const QString &draftJson) const;
+    Q_INVOKABLE bool startBuilderExport(const QVariantMap &configuration, const QString &draftJson, bool confirmed);
+    Q_INVOKABLE bool currentBuilderCandidate(const QString &draftJson) const;
+    Q_INVOKABLE bool copyBuilderCandidate(const QString &draftJson) const;
+    Q_INVOKABLE QString saveBuilderCandidate(const QString &draftJson, const QString &folder) const;
     Q_INVOKABLE bool copyBuilderDraft(const QString &draftJson) const;
     Q_INVOKABLE QVariantList findQuestReferences(const QString &query, const QString &kind) const;
     Q_INVOKABLE QString questDetail(const QString &id) const;
@@ -95,11 +103,14 @@ public:
 signals:
     void changed();
 private:
-    enum class Mode { Scan, Preview, Package, Plan, AssetPlan, AssetStage, GeometryStage, GeometryRestore, QuestReference, BuilderChoices, BuilderReview };
+    enum class Mode { Scan, Preview, Package, Plan, AssetPlan, AssetStage, GeometryStage, GeometryRestore, QuestReference, BuilderChoices, BuilderReview, BuilderExport };
     void resetBuilder();
     bool startBuilderJob(const QVariantMap &configuration, const QString &draftJson, bool review);
     bool acceptBuilderChoices(const QJsonObject &obj);
     bool acceptBuilderReview(const QJsonObject &obj);
+    bool acceptBuilderExport(const QJsonObject &obj);
+    bool matchesBuilderDraft(const QString &draftJson) const;
+    void resetBuilderCandidate();
     bool acceptQuestReference(const QJsonObject &obj);
     QJsonObject questRow(const QString &id) const;
     void resetGeometryResult();
@@ -127,6 +138,9 @@ private:
     QJsonObject m_builderChoices, m_builderSubmitted, m_builderReviewed;
     QStringList m_builderInputs;
     QString m_builderDetail;
+    QJsonObject m_builderExportReview;
+    QByteArray m_builderCandidate;
+    QString m_builderCandidateSha;
     QJsonArray m_questRows;
     QStringList m_questSearch;
     QStringList m_assetInputs;
