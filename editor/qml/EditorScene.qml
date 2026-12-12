@@ -437,6 +437,123 @@ DmeWindow {
     }
 
     Connections {
+        target: Backend.mapSync
+        function onSaveCheckReset() {
+            stairReport.close()
+            stairReport.rows = []
+            checkChip.visible = false
+        }
+        function onSaveCheckStarted() {
+            checkChip.text = "Đang kiểm tra cầu thang…"
+            checkChip.enabled = false
+            checkChip.visible = true
+        }
+        function onSaveCheckFinished(message, issues, passed) {
+            stairReport.rows = issues
+            stairReport.summary = message
+            checkChip.text = passed ? "✓ Cầu thang đạt" : "Xem kiểm tra cầu thang"
+            checkChip.enabled = true
+            checkChip.visible = true
+            if (!passed) stairReport.open()
+        }
+    }
+
+    DmeButton {
+        id: checkChip
+        z: 1000
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.margins: 30
+        visible: false
+        onClicked: stairReport.open()
+    }
+    DmeDialog {
+        id: stairReport
+        property var rows: []
+        property string summary: ""
+        title: "Kiểm tra cầu thang · Bản vừa lưu"
+        modal: false
+        focus: false
+        dim: false
+        width: Math.min(720, root.width - 32)
+        height: Math.min(rows.length ? 530 : 230, root.height - 32)
+        contentItem: Column {
+            spacing: 10
+            Text {
+                id: checkSummary
+                width: parent.width
+                text: stairReport.summary
+                textFormat: Text.PlainText
+                font.pixelSize: 16
+                color: FluentColors.c("text")
+                wrapMode: Text.Wrap
+            }
+            ListView {
+                width: parent.width
+                height: Math.max(0, parent.height - checkSummary.height - 12)
+                clip: true
+                spacing: 16
+                model: stairReport.rows
+                ScrollBar.vertical: ScrollBar {}
+                delegate: Column {
+                    id: pair
+                    required property var modelData
+                    width: ListView.view.width - 16
+                    spacing: 6
+                    Text {
+                        text: pair.modelData.reason
+                        width: parent.width
+                        wrapMode: Text.Wrap
+                        font.pixelSize: 15
+                        textFormat: Text.PlainText
+                        color: FluentColors.c("text")
+                    }
+                    Row {
+                        width: parent.width
+                        spacing: 10
+                        Repeater {
+                            model: pair.modelData.points
+                            delegate: Column {
+                                id: point
+                                required property var modelData
+                                width: (pair.width - 10) / 2
+                                spacing: 5
+                                DmeButton {
+                                    width: parent.width
+                                    text: point.modelData.label
+                                    enabled: point.modelData.valid
+                                    onClicked: {
+                                        const pos = point.modelData.pos
+                                        workspace.mapView.centerOnTile(pos[0], pos[1], pos[2])
+                                        stairReport.close()
+                                    }
+                                }
+                                Image {
+                                    width: Math.min(242, parent.width)
+                                    height: width
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    visible: point.modelData.image.length > 0
+                                    source: point.modelData.image
+                                    cache: false
+                                    smooth: false
+                                    Rectangle {
+                                        anchors.centerIn: parent
+                                        width: parent.width / 11
+                                        height: width
+                                        color: "transparent"
+                                        border.width: 2
+                                        border.color: point.modelData.color
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Connections {
         target: Backend.workTimer
         function onReminderRequested(message) {
             app.showToast(message)

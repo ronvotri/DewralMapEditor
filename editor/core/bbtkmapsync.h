@@ -35,11 +35,17 @@ public:
     Q_INVOKABLE bool configureReadOnlyRoots(const QVariantMap &configuration);
     Q_INVOKABLE void configureAutomaticBuild(const QVariantMap &configuration);
 signals:
+    void saveCheckReset();
+    void saveCheckStarted();
+    void saveCheckFinished(const QString &message, const QVariantList &issues, bool passed);
     void busyChanged();
     void statusChanged();
     void logChanged();
     void reportChanged();
 private:
+    void scheduleSaveCheck(OtbmReader *map);
+    QPointer<QProcess> m_saveCheck;
+    quint64 m_checkSerial = 0;
     void readOutput();
     void setStatus(const QString &value);
     void watchCurrentMap();

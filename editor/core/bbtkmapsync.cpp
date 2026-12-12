@@ -3,6 +3,7 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QJsonDocument>
+#include <QJsonArray>
 #include <QJsonObject>
 #include <QProcessEnvironment>
 #include <QDesktopServices>
@@ -114,15 +115,67 @@ void BbtkMapSync::configureAutomaticBuild(const QVariantMap &configuration)
 
 void BbtkMapSync::watchCurrentMap()
 {
+    ++m_checkSerial;
+    if (m_saveCheck) m_saveCheck->kill();
+    emit saveCheckReset();
     disconnect(m_saveConnection);
     auto *map=m_documents ? m_documents->current() : nullptr;
     if (!map) return;
     m_saveConnection=connect(map,&OtbmReader::activitySave,this,[this,map](bool automatic,bool success) {
+        if (!automatic && success && m_documents && m_documents->current()==map)
+            scheduleSaveCheck(map);
         if (automatic || !success || !m_automaticConfiguration.value(QStringLiteral("autoBuild")).toBool()
             || !m_documents || m_documents->current()!=map) return;
         m_pendingMap=map;
         m_pendingPath=QFileInfo(map->filePath()).canonicalFilePath();
         m_saveDebounce.start();
+    });
+}
+
+// Opt-in via the trusted local launcher, never via an OTBM, project or downloaded settings.
+void BbtkMapSync::scheduleSaveCheck(OtbmReader *map)
+{
+    const QString worker = qEnvironmentVariable("BBTK_SAVE_CHECK_SCRIPT");
+    const QString python = qEnvironmentVariable("BBTK_SAVE_CHECK_PYTHON");
+    if (worker.isEmpty()) return;
+    const quint64 serial = ++m_checkSerial;
+    if (m_saveCheck) m_saveCheck->kill();
+    emit saveCheckReset();
+    const QString path = QFileInfo(map->filePath()).canonicalFilePath();
+    if (path.isEmpty() || !QFileInfo(worker).isAbsolute() || !QFileInfo(worker).isFile()
+        || !QFileInfo(python).isAbsolute() || !QFileInfo(python).isFile()) {
+        emit saveCheckFinished(tr("Không tìm thấy bộ kiểm tra hoặc bản đồ đã lưu."), {}, false);
+        return;
+    }
+    emit saveCheckStarted();
+    QTimer::singleShot(600, this, [this, serial, path, worker, python] {
+        if (serial != m_checkSerial) return;
+        auto *job = new QProcess(this);
+        m_saveCheck = job;
+        job->setWorkingDirectory(QFileInfo(worker).absolutePath());
+        connect(job, &QProcess::errorOccurred, this, [this, serial, job](QProcess::ProcessError e) {
+            if (e != QProcess::FailedToStart) return;
+            job->deleteLater();
+            if (serial == m_checkSerial)
+                emit saveCheckFinished(tr("Không chạy được bộ kiểm tra.") + job->errorString(), {}, false);
+        });
+        connect(job, qOverload<int,QProcess::ExitStatus>(&QProcess::finished), this,
+                [this, serial, job](int code, QProcess::ExitStatus status) {
+            job->deleteLater();
+            if (serial != m_checkSerial) return;
+            const auto result = QJsonDocument::fromJson(job->readAllStandardOutput()).object();
+            const auto message = result.value(QStringLiteral("message")).toString();
+            const auto issues = result.value(QStringLiteral("issues"));
+            if (code || status != QProcess::NormalExit || message.isEmpty() || !issues.isArray()) {
+                emit saveCheckFinished(tr("Kiểm tra chưa xong. ") +
+                    QString::fromUtf8(job->readAllStandardError().right(350)), {}, false);
+                return;
+            }
+            emit saveCheckFinished(message, issues.toArray().toVariantList(),
+                result.value(QStringLiteral("passed")).toBool() && issues.toArray().isEmpty());
+        });
+        QTimer::singleShot(300000, job, [job] { if (job->state()!=QProcess::NotRunning) job->kill(); });
+        job->start(python, {QStringLiteral("-I"), QStringLiteral("-X"), QStringLiteral("utf8"), worker, path});
     });
 }
 
