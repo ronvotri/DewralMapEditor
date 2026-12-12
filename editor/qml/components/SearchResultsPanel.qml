@@ -313,7 +313,7 @@ FocusScope {
         onClosed: questItem = null
         DmeMenuItem {
             objectName: "searchResultsCopyQuest"
-            text: "Copy quest…"
+            text: qsTranslate("Studio", "Copy quest…")
             enabled: !!questMenu.questItem && !!questMenu.questItem.uniqueId
             onTriggered: panel.prepareQuestExport(questMenu.questItem)
         }
@@ -323,7 +323,7 @@ FocusScope {
         id: questExport; objectName: "searchResultsQuestExport"
         parent: Overlay.overlay
         movable: false
-        title: "Copy quest as JSON"
+        title: qsTranslate("Studio", "Copy quest as JSON")
         width: Math.min(440, parent ? parent.width - 20 : 440)
         height: Math.min(implicitHeight, parent ? parent.height - 20 : implicitHeight)
         property var questItem: null
@@ -354,38 +354,38 @@ FocusScope {
                         + "\nPosition: [" + questExport.questItem.x + ", " + questExport.questItem.y + ", " + questExport.questItem.z + "]" : ""
                     color: panel.secondary; font.pixelSize: 11
                 }
-                Text { text: "Quest name"; color: panel.foreground; font.pixelSize: 12 }
+                Text { text: qsTranslate("Studio", "Quest name"); color: panel.foreground; font.pixelSize: 12 }
                 DmeTextField {
                     id: questName; objectName: "questExportName"
-                    width: parent.width; placeholderText: "Quest display name (required)"
+                    width: parent.width; placeholderText: qsTranslate("Studio", "Quest display name (required)")
                     onAccepted: questExport.copy()
                 }
-                Text { text: "Storage ID"; color: panel.foreground; font.pixelSize: 12 }
+                Text { text: qsTranslate("Studio", "Storage ID"); color: panel.foreground; font.pixelSize: 12 }
                 DmeTextField {
                     id: questStorageId; objectName: "questExportStorageId"
-                    width: parent.width; placeholderText: "Player storage checked by the server"
+                    width: parent.width; placeholderText: qsTranslate("Studio", "Player storage checked by the server")
                     onAccepted: questExport.copy()
                 }
                 Text {
                     width: parent.width; wrapMode: Text.Wrap
-                    text: "Starts with the chest UID. Verify it against your server script: player storage may use a different ID."
+                    text: qsTranslate("Studio", "Starts with the chest UID. Verify it against your server script: player storage may use a different ID.")
                     color: panel.secondary; font.pixelSize: 11
                 }
-                Text { text: "Completion value"; color: panel.foreground; font.pixelSize: 12 }
+                Text { text: qsTranslate("Studio", "Completion value"); color: panel.foreground; font.pixelSize: 12 }
                 DmeTextField {
                     id: questStorageValue; objectName: "questExportStorageValue"
-                    width: parent.width; placeholderText: "Usually 1 for a simple chest quest"
+                    width: parent.width; placeholderText: qsTranslate("Studio", "Usually 1 for a simple chest quest")
                     onAccepted: questExport.copy()
                 }
                 Text {
                     width: parent.width; wrapMode: Text.Wrap
                     visible: questExport.storageId === null || questExport.storageValue === null
-                    text: "Enter a non-negative whole storage ID and a whole completion value."
+                    text: qsTranslate("Studio", "Enter a non-negative whole storage ID and a whole completion value.")
                     color: panel.secondary; font.pixelSize: 11
                 }
                 Text {
                     width: parent.width; wrapMode: Text.Wrap
-                    text: "Rewards include this item's immediate contents. Multi-stage quests and reward choices need additional server metadata."
+                    text: qsTranslate("Studio", "Rewards include this item's immediate contents. Multi-stage quests and reward choices need additional server metadata.")
                     color: panel.secondary; font.pixelSize: 11
                 }
             }
@@ -398,13 +398,13 @@ FocusScope {
                 spacing: 8
                 DmeButton {
                     objectName: "questExportCopy"
-                    text: "Copy JSON"; width: Math.min(100, (questExport.availableWidth - 8) / 2)
+                    text: qsTranslate("Studio", "Copy JSON"); width: Math.min(100, (questExport.availableWidth - 8) / 2)
                     enabled: questExport.canCopy
                     onClicked: questExport.copy()
                 }
                 DmeButton {
                     objectName: "questExportCancel"
-                    text: "Cancel"; width: Math.min(100, (questExport.availableWidth - 8) / 2)
+                    text: qsTranslate("Studio", "Cancel"); width: Math.min(100, (questExport.availableWidth - 8) / 2)
                     onClicked: questExport.reject()
                 }
             }
@@ -421,7 +421,7 @@ FocusScope {
             width: parent.width; height: 26
             Text {
                 anchors { left: parent.left; right: closeButton.left; verticalCenter: parent.verticalCenter }
-                text: "Search Results"; color: panel.foreground; font.pixelSize: 13; font.bold: true
+                text: qsTranslate("Studio", "Search Results"); color: panel.foreground; font.pixelSize: 13; font.bold: true
             }
             DmeButton {
                 id: closeButton; objectName: "searchResultsClose"
@@ -457,12 +457,12 @@ FocusScope {
             }
             DmeButton {
                 objectName: "searchResultsExpandAll"
-                width: summaryRow.buttonWidth; text: "Expand All"; enabled: panel.hasContents
+                width: summaryRow.buttonWidth; text: qsTranslate("Studio", "Expand All"); enabled: panel.hasContents
                 onClicked: panel.setAllExpanded(true)
             }
             DmeButton {
                 objectName: "searchResultsCollapseAll"
-                width: summaryRow.buttonWidth; text: "Collapse All"; enabled: panel.hasContents
+                width: summaryRow.buttonWidth; text: qsTranslate("Studio", "Collapse All"); enabled: panel.hasContents
                 onClicked: panel.setAllExpanded(false)
             }
         }
@@ -473,13 +473,13 @@ FocusScope {
             DmeButton {
                 objectName: "searchResultsMarkAll"
                 width: (parent.width-6)/2
-                text: "Mark all shown"
+                text: qsTranslate("Studio", "Mark all shown")
                 onClicked: { for (const item of panel.results) if (item.entityType) panel.markEntity(item,true); }
             }
             DmeButton {
                 objectName: "searchResultsSelectMarked"
                 width: (parent.width-6)/2
-                text: "Select (" + Object.keys(panel.markedEntities).length + ")"
+                text: qsTranslate("Studio", "Select (") + Object.keys(panel.markedEntities).length + ")"
                 enabled: Object.keys(panel.markedEntities).length > 0
                 onClicked: panel.selectMarkedEntities()
             }
@@ -598,12 +598,12 @@ FocusScope {
                 }
                 Text {
                     width: parent.width; wrapMode: Text.Wrap
-                    text: "Position: [" + row.item.x + ", " + row.item.y + ", " + row.item.z + "]"
+                    text: qsTranslate("Studio", "Position: [") + row.item.x + ", " + row.item.y + ", " + row.item.z + "]"
                     color: panel.secondary; font.pixelSize: 11
                 }
                 Text {
                     width: parent.width; visible: !!row.item.containerPath; wrapMode: Text.Wrap
-                    text: "Inside: " + (row.item.containerPath || "")
+                    text: qsTranslate("Studio", "Inside: ") + (row.item.containerPath || "")
                     color: panel.secondary; font.pixelSize: 10
                 }
                 DmeButton {
@@ -627,7 +627,7 @@ FocusScope {
         spacing: 6; height: 28
         DmeButton {
             objectName: "searchResultsGoTo"
-            width: (parent.width - 6) / 2; text: "Go To"; enabled: panel.selectedRow !== null
+            width: (parent.width - 6) / 2; text: qsTranslate("Studio", "Go To"); enabled: panel.selectedRow !== null
             onClicked: panel.goToSelected()
         }
         DmeButton {

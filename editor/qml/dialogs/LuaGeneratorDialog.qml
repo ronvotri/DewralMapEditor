@@ -13,7 +13,7 @@ DmeDialog {
     property var targetDocument: null
     property string statusText: "Choose an otMapGen folder or a Lua script."
     property bool statusError: false
-    title: "Lua Scripts & otMapGen"
+    title: qsTranslate("Studio", "Lua Scripts & otMapGen")
     width: 670
     closePolicy: Backend.luaScripts.busy ? Popup.NoAutoClose : Popup.CloseOnEscape
     Settings {
@@ -42,7 +42,7 @@ DmeDialog {
     }
     FolderDialog {
         id: folderPicker
-        title: "Select the otMapGenPublic folder"
+        title: qsTranslate("Studio", "Select the otMapGenPublic folder")
         onAccepted: {
             saved.generatorDirectory = Backend.fileTools.toLocalFile(selectedFolder);
             scripts.model = Backend.luaScripts.generatorScripts(saved.generatorDirectory);
@@ -51,7 +51,7 @@ DmeDialog {
     }
     FileDialog {
         id: scriptPicker
-        title: "Select a Lua generation script"
+        title: qsTranslate("Studio", "Select a Lua generation script")
         nameFilters: ["Lua scripts (*.lua)"]
         onAccepted: { saved.scriptPath = Backend.fileTools.toLocalFile(selectedFile); dialog.invalidate(); }
     }
@@ -59,11 +59,11 @@ DmeDialog {
         spacing: 12
         Text {
             width: parent.width
-            text: "Generate in the background, then apply the result as one undoable change."
+            text: qsTranslate("Studio", "Generate in the background, then apply the result as one undoable change.")
             color: "#c9d1d9"
             wrapMode: Text.WordWrap
         }
-        Text { text: "Generator mode / source / random seed"; color: "#c9d1d9" }
+        Text { text: qsTranslate("Studio", "Generator mode / source / random seed"); color: "#c9d1d9" }
         Row {
             spacing: 10
             DmeComboBox {
@@ -98,7 +98,7 @@ DmeDialog {
             onModelChanged: currentIndex = 0
             onCurrentIndexChanged: dialog.invalidate()
         }
-        Text { text: "Destination origin (X / Y / floor)"; color: "#c9d1d9" }
+        Text { text: qsTranslate("Studio", "Destination origin (X / Y / floor)"); color: "#c9d1d9" }
         Row {
             spacing: 10
             DmeSpinBox { id: destinationX; from: 0; to: 65535; value: 1000; width: 195 }
@@ -107,7 +107,7 @@ DmeDialog {
         }
         Text {
             width: parent.width
-            text: "Apply replaces items on generated tiles and preserves zones, houses and creatures. "
+            text: qsTranslate("Studio", "Apply replaces items on generated tiles and preserves zones, houses and creatures. ")
                 + "otMapGen schemas use Tibia 8.6 item IDs; use matching client data. Seed controls randomness."
             color: "#8b949e"
             font.pixelSize: 11
@@ -156,7 +156,7 @@ DmeDialog {
             }
             DmeButton {
                 objectName: "applyLua"
-                text: "Apply"
+                text: qsTranslate("Studio", "Apply")
                 width: 90
                 variant: "primary"
                 enabled: dialog.pendingPatch !== null && !Backend.luaScripts.busy
@@ -172,7 +172,7 @@ DmeDialog {
                     if (!dialog.statusError) dialog.invalidate();
                 }
             }
-            DmeButton { text: "Close"; width: 90; enabled: !Backend.luaScripts.busy; onClicked: dialog.close() }
+            DmeButton { text: qsTranslate("Studio", "Close"); width: 90; enabled: !Backend.luaScripts.busy; onClicked: dialog.close() }
         }
     }
 }

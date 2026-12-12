@@ -12,7 +12,7 @@ DmeDialog {
     property string statusText: ""
     property bool statusError: false
 
-    title: "AI Map Assistant"
+    title: qsTranslate("Studio", "AI Map Assistant")
     width: 540
 
     onOpened: {
@@ -45,7 +45,7 @@ DmeDialog {
 
         Text {
             width: parent.width
-            text: "Describe the terrain to create inside the current selection. "
+            text: qsTranslate("Studio", "Describe the terrain to create inside the current selection. ")
                   + "This first version paints ground brushes only."
             color: "#c0c0c0"
             font.pixelSize: 12
@@ -64,7 +64,7 @@ DmeDialog {
                 id: prompt
                 anchors.fill: parent
                 anchors.margins: 5
-                placeholderText: "Np. mała piaszczysta wyspa z trawiastym środkiem i nieregularnym brzegiem"
+                placeholderText: qsTranslate("Studio", "Np. mała piaszczysta wyspa z trawiastym środkiem i nieregularnym brzegiem")
                 wrapMode: TextEdit.Wrap
                 color: (("#d0d0d0"))
                 placeholderTextColor: "#777"
@@ -84,7 +84,7 @@ DmeDialog {
         Text {
             width: parent.width
             visible: !Backend.aiMapAssistant.configured
-            text: "OPENAI_API_KEY is not set. Set it before launching DME. "
+            text: qsTranslate("Studio", "OPENAI_API_KEY is not set. Set it before launching DME. ")
                   + "Optional: OPENAI_MODEL (default: " + Backend.aiMapAssistant.model + ")."
             color: "#d29922"
             font.pixelSize: 11
@@ -111,7 +111,7 @@ DmeDialog {
             }
 
             DmeButton {
-                text: "Apply"
+                text: qsTranslate("Studio", "Apply")
                 width: 90
                 enabled: dialog.pendingPlan !== null && !Backend.aiMapAssistant.busy
                 onClicked: {

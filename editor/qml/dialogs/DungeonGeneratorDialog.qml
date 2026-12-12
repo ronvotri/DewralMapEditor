@@ -267,7 +267,7 @@ DmeDialog {
         }
         Grid {
             columns: 2; columnSpacing: 10; rowSpacing: 7
-            Text { visible: !dialog.caveMode; text: "Theme preset"; color: "#c9d1d9"; width: 130; height: 24; verticalAlignment: Text.AlignVCenter }
+            Text { visible: !dialog.caveMode; text: qsTranslate("Studio", "Theme preset"); color: "#c9d1d9"; width: 130; height: 24; verticalAlignment: Text.AlignVCenter }
             DmeComboBox {
                 visible: !dialog.caveMode
                 id: theme; width: 330
@@ -275,62 +275,62 @@ DmeDialog {
                 currentIndex: 0
                 onActivated: dialog.applyTheme()
             }
-            Text { text: "Layout"; color: "#c9d1d9"; width: 130; height: 24; verticalAlignment: Text.AlignVCenter }
+            Text { text: qsTranslate("Studio", "Layout"); color: "#c9d1d9"; width: 130; height: 24; verticalAlignment: Text.AlignVCenter }
             DmeComboBox { id: layout; objectName: "generatorLayout"; width: 330; model: ["Rooms and corridors", "Organic cave"]; currentIndex: 0 }
             Text { text: dialog.caveMode ? "Cave floor" : "Ground brush"; color: "#c9d1d9"; width: 130; height: 24; verticalAlignment: Text.AlignVCenter }
             BrushPicker { id: groundBrush; width: 330; model: dialog.brushNames; onCurrentIndexChanged: dialog.refreshBrushIds() }
-            Text { text: "Accent ground"; color: "#c9d1d9"; width: 130; height: 24; verticalAlignment: Text.AlignVCenter }
+            Text { text: qsTranslate("Studio", "Accent ground"); color: "#c9d1d9"; width: 130; height: 24; verticalAlignment: Text.AlignVCenter }
             BrushPicker { id: accentGround; width: 330; model: ["None"].concat(dialog.brushNames) }
-            Text { text: "Accent coverage (%)"; color: "#c9d1d9"; width: 130; height: 24; verticalAlignment: Text.AlignVCenter }
+            Text { text: qsTranslate("Studio", "Accent coverage (%)"); color: "#c9d1d9"; width: 130; height: 24; verticalAlignment: Text.AlignVCenter }
             DmeSpinBox { id: accentCoverage; width: 330; from: 0; to: 40; value: 10 }
-            Text { visible: !dialog.caveMode; text: "Wall brush"; color: "#c9d1d9"; width: 130; height: 24; verticalAlignment: Text.AlignVCenter }
+            Text { visible: !dialog.caveMode; text: qsTranslate("Studio", "Wall brush"); color: "#c9d1d9"; width: 130; height: 24; verticalAlignment: Text.AlignVCenter }
             BrushPicker { visible: !dialog.caveMode; id: wallBrush; objectName: "generatorWallBrush"; kind: "walls"; width: 330; model: dialog.wallBrushNames; onCurrentIndexChanged: dialog.refreshBrushIds() }
-            Text { visible: !dialog.caveMode; text: "Dungeon style"; color: "#c9d1d9"; width: 130; height: 24; verticalAlignment: Text.AlignVCenter }
+            Text { visible: !dialog.caveMode; text: qsTranslate("Studio", "Dungeon style"); color: "#c9d1d9"; width: 130; height: 24; verticalAlignment: Text.AlignVCenter }
             DmeComboBox { visible: !dialog.caveMode; id: style; width: 330; model: ["Tomb", "Cave", "Mixed"]; currentIndex: 0 }
-            Text { text: "Seed"; color: "#c9d1d9"; width: 130; height: 24; verticalAlignment: Text.AlignVCenter }
+            Text { text: qsTranslate("Studio", "Seed"); color: "#c9d1d9"; width: 130; height: 24; verticalAlignment: Text.AlignVCenter }
             Row {
                 spacing: 6
                 DmeSpinBox { id: seed; width: 234; from: 1; to: 2147483647; value: 619317075 }
-                DmeButton { text: "New seed"; width: 90; onClicked: seed.value = 1 + Math.floor(Math.random() * 2147483646) }
+                DmeButton { text: qsTranslate("Studio", "New seed"); width: 90; onClicked: seed.value = 1 + Math.floor(Math.random() * 2147483646) }
             }
-            Text { visible: !dialog.caveMode; text: "Rooms"; color: "#c9d1d9"; width: 130; height: 24; verticalAlignment: Text.AlignVCenter }
+            Text { visible: !dialog.caveMode; text: qsTranslate("Studio", "Rooms"); color: "#c9d1d9"; width: 130; height: 24; verticalAlignment: Text.AlignVCenter }
             DmeSpinBox { visible: !dialog.caveMode; id: roomCount; width: 330; from: 2; to: 100; value: 24; enabled: layout.currentIndex === 0 }
-            Text { visible: !dialog.caveMode; text: "Minimum room W / H"; color: "#c9d1d9"; width: 130; height: 24; verticalAlignment: Text.AlignVCenter }
+            Text { visible: !dialog.caveMode; text: qsTranslate("Studio", "Minimum room W / H"); color: "#c9d1d9"; width: 130; height: 24; verticalAlignment: Text.AlignVCenter }
             Row { visible: !dialog.caveMode; spacing: 8; DmeSpinBox { id: minWidth; width: 161; from: 3; to: 64; value: 6 } DmeSpinBox { id: minHeight; width: 161; from: 3; to: 64; value: 6 } }
-            Text { visible: !dialog.caveMode; text: "Maximum room W / H"; color: "#c9d1d9"; width: 130; height: 24; verticalAlignment: Text.AlignVCenter }
+            Text { visible: !dialog.caveMode; text: qsTranslate("Studio", "Maximum room W / H"); color: "#c9d1d9"; width: 130; height: 24; verticalAlignment: Text.AlignVCenter }
             Row { visible: !dialog.caveMode; spacing: 8; DmeSpinBox { id: maxWidth; width: 161; from: 3; to: 96; value: 14 } DmeSpinBox { id: maxHeight; width: 161; from: 3; to: 96; value: 12 } }
-            Text { visible: !dialog.caveMode; text: "Room spacing"; color: "#c9d1d9"; width: 130; height: 24; verticalAlignment: Text.AlignVCenter }
+            Text { visible: !dialog.caveMode; text: qsTranslate("Studio", "Room spacing"); color: "#c9d1d9"; width: 130; height: 24; verticalAlignment: Text.AlignVCenter }
             DmeSpinBox { visible: !dialog.caveMode; id: spacing; width: 330; from: 0; to: 20; value: 2 }
-            Text { text: "Corridor width"; color: "#c9d1d9"; width: 130; height: 24; verticalAlignment: Text.AlignVCenter }
+            Text { text: qsTranslate("Studio", "Corridor width"); color: "#c9d1d9"; width: 130; height: 24; verticalAlignment: Text.AlignVCenter }
             DmeSpinBox { id: corridorWidth; width: 330; from: 1; to: 8; value: 2 }
-            Text { visible: !dialog.caveMode; text: "Extra loops (%)"; color: "#c9d1d9"; width: 130; height: 24; verticalAlignment: Text.AlignVCenter }
+            Text { visible: !dialog.caveMode; text: qsTranslate("Studio", "Extra loops (%)"); color: "#c9d1d9"; width: 130; height: 24; verticalAlignment: Text.AlignVCenter }
             DmeSpinBox { visible: !dialog.caveMode; id: loopPercent; width: 330; from: 0; to: 100; value: 30 }
-            Text { visible: !dialog.caveMode; text: "Corridor winding (%)"; color: "#c9d1d9"; width: 130; height: 24; verticalAlignment: Text.AlignVCenter }
+            Text { visible: !dialog.caveMode; text: qsTranslate("Studio", "Corridor winding (%)"); color: "#c9d1d9"; width: 130; height: 24; verticalAlignment: Text.AlignVCenter }
             DmeSpinBox { visible: !dialog.caveMode; id: corridorWinding; width: 330; from: 0; to: 100; value: 10 }
-            Text { visible: !dialog.caveMode; text: "Maximum room links"; color: "#c9d1d9"; width: 130; height: 24; verticalAlignment: Text.AlignVCenter }
+            Text { visible: !dialog.caveMode; text: qsTranslate("Studio", "Maximum room links"); color: "#c9d1d9"; width: 130; height: 24; verticalAlignment: Text.AlignVCenter }
             DmeSpinBox { visible: !dialog.caveMode; id: maxRoomDegree; width: 330; from: 2; to: 8; value: 4 }
-            Text { text: "Cave density (%)"; color: "#c9d1d9"; width: 130; height: 24; verticalAlignment: Text.AlignVCenter; visible: layout.currentIndex === 1 }
+            Text { text: qsTranslate("Studio", "Cave density (%)"); color: "#c9d1d9"; width: 130; height: 24; verticalAlignment: Text.AlignVCenter; visible: layout.currentIndex === 1 }
             DmeSpinBox { id: caveDensity; width: 330; from: 30; to: 70; value: 52; visible: layout.currentIndex === 1 }
-            Text { text: "Cave smoothing"; color: "#c9d1d9"; width: 130; height: 24; verticalAlignment: Text.AlignVCenter; visible: layout.currentIndex === 1 }
+            Text { text: qsTranslate("Studio", "Cave smoothing"); color: "#c9d1d9"; width: 130; height: 24; verticalAlignment: Text.AlignVCenter; visible: layout.currentIndex === 1 }
             DmeSpinBox { id: caveSmoothSteps; width: 330; from: 0; to: 8; value: 4; visible: layout.currentIndex === 1 }
-            Text { text: "Min. cave region"; color: "#c9d1d9"; width: 130; height: 24; verticalAlignment: Text.AlignVCenter; visible: layout.currentIndex === 1 }
+            Text { text: qsTranslate("Studio", "Min. cave region"); color: "#c9d1d9"; width: 130; height: 24; verticalAlignment: Text.AlignVCenter; visible: layout.currentIndex === 1 }
             DmeSpinBox { id: caveMinRegionSize; width: 330; from: 1; to: 1000; value: 24; visible: layout.currentIndex === 1 }
-            Text { text: "Rock island cutoff"; color: "#c9d1d9"; width: 130; height: 24; verticalAlignment: Text.AlignVCenter; visible: layout.currentIndex === 1 }
+            Text { text: qsTranslate("Studio", "Rock island cutoff"); color: "#c9d1d9"; width: 130; height: 24; verticalAlignment: Text.AlignVCenter; visible: layout.currentIndex === 1 }
             DmeSpinBox { id: caveWallThreshold; width: 330; from: 0; to: 1000; value: 32; visible: layout.currentIndex === 1 }
             Text { text: dialog.caveMode ? "Cave decorations" : "Room decorations"; color: "#c9d1d9"; width: 130; height: 24; verticalAlignment: Text.AlignVCenter }
             BrushPicker { id: roomDoodad; kind: "doodads"; width: 330; model: [dialog.caveMode ? "None" : "Automatic", "None"].concat(dialog.doodadNames) }
-            Text { visible: !dialog.caveMode; text: "Corridor decorations"; color: "#c9d1d9"; width: 130; height: 24; verticalAlignment: Text.AlignVCenter }
+            Text { visible: !dialog.caveMode; text: qsTranslate("Studio", "Corridor decorations"); color: "#c9d1d9"; width: 130; height: 24; verticalAlignment: Text.AlignVCenter }
             BrushPicker { visible: !dialog.caveMode; id: corridorDoodad; kind: "doodads"; width: 330; model: ["Automatic", "None"].concat(dialog.doodadNames) }
-            Text { visible: !dialog.caveMode; text: "Boss room feature"; color: "#c9d1d9"; width: 130; height: 24; verticalAlignment: Text.AlignVCenter }
+            Text { visible: !dialog.caveMode; text: qsTranslate("Studio", "Boss room feature"); color: "#c9d1d9"; width: 130; height: 24; verticalAlignment: Text.AlignVCenter }
             BrushPicker { visible: !dialog.caveMode; id: bossDoodad; kind: "doodads"; width: 330; model: ["Automatic", "None"].concat(dialog.doodadNames) }
-            Text { text: "Detail density (%)"; color: "#c9d1d9"; width: 130; height: 24; verticalAlignment: Text.AlignVCenter }
+            Text { text: qsTranslate("Studio", "Detail density (%)"); color: "#c9d1d9"; width: 130; height: 24; verticalAlignment: Text.AlignVCenter }
             DmeSpinBox { id: detailDensity; width: 330; from: 0; to: 30; value: 6 }
-            Text { text: "Map protection"; color: "#c9d1d9"; width: 130; height: 24; verticalAlignment: Text.AlignVCenter }
-            DmeCheckBox { id: protectExisting; width: 330; text: "Protect houses, spawns, creatures, zones, doors and containers"; checked: true }
+            Text { text: qsTranslate("Studio", "Map protection"); color: "#c9d1d9"; width: 130; height: 24; verticalAlignment: Text.AlignVCenter }
+            DmeCheckBox { id: protectExisting; width: 330; text: qsTranslate("Studio", "Protect houses, spawns, creatures, zones, doors and containers"); checked: true }
         }
         DmeButton {
             visible: dialog.caveMode
-            text: "Add selected decoration to cave"
+            text: qsTranslate("Studio", "Add selected decoration to cave")
             enabled: dialog.selectedDoodad(roomDoodad).length > 0
             onClicked: {
                 const name = dialog.selectedDoodad(roomDoodad);
@@ -359,9 +359,9 @@ DmeDialog {
             color: "#161b22"; border.color: "#30363d"
             Column {
                 id: brushInfo; x: 10; y: 10; width: parent.width - 20; spacing: 5
-                Text { text: "GROUND  ·  " + dialog.selectedBrush(); color: "#58a6ff"; font.bold: true; font.pixelSize: 11 }
+                Text { text: qsTranslate("Studio", "GROUND  ·  ") + dialog.selectedBrush(); color: "#58a6ff"; font.bold: true; font.pixelSize: 11 }
                 Text { width: parent.width; text: dialog.groundIdText; color: "#b1bac4"; font.pixelSize: 11; wrapMode: Text.WrapAnywhere }
-                Text { visible: !dialog.caveMode; text: "WALL  ·  " + dialog.selectedWallBrush(); color: "#bc8cff"; font.bold: true; font.pixelSize: 11 }
+                Text { visible: !dialog.caveMode; text: qsTranslate("Studio", "WALL  ·  ") + dialog.selectedWallBrush(); color: "#bc8cff"; font.bold: true; font.pixelSize: 11 }
                 Text { visible: !dialog.caveMode; width: parent.width; text: dialog.wallIdText; color: "#b1bac4"; font.pixelSize: 11; wrapMode: Text.WrapAnywhere }
             }
         }
@@ -371,16 +371,16 @@ DmeDialog {
         }
         Row {
             spacing: 7; anchors.horizontalCenter: parent.horizontalCenter
-            DmeButton { text: "Generate preview"; width: 135; variant: "primary"; enabled: dialog.brushNames.length > 0 && (dialog.caveMode || dialog.wallBrushNames.length > 0); onClicked: dialog.generatePreview() }
+            DmeButton { text: qsTranslate("Studio", "Generate preview"); width: 135; variant: "primary"; enabled: dialog.brushNames.length > 0 && (dialog.caveMode || dialog.wallBrushNames.length > 0); onClicked: dialog.generatePreview() }
             DmeButton {
-                text: "Retry"; width: 72; enabled: dialog.brushNames.length > 0 && (dialog.caveMode || dialog.wallBrushNames.length > 0)
+                text: qsTranslate("Studio", "Retry"); width: 72; enabled: dialog.brushNames.length > 0 && (dialog.caveMode || dialog.wallBrushNames.length > 0)
                 onClicked: {
                     seed.value = 1 + Math.floor(Math.random() * 2147483646);
                     dialog.generatePreview();
                 }
             }
             DmeButton {
-                text: "Apply"; width: 90; variant: "primary"; enabled: dialog.mapCtrl.dungeonPreviewActive
+                text: qsTranslate("Studio", "Apply"); width: 90; variant: "primary"; enabled: dialog.mapCtrl.dungeonPreviewActive
                 onClicked: {
                     const result = dialog.mapCtrl.applyDungeonPreview();
                     dialog.resultError = result.success !== true;
@@ -389,7 +389,7 @@ DmeDialog {
                           + result.decorationCount + " decorations.";
                 }
             }
-            DmeButton { text: "Close"; width: 90; onClicked: dialog.close() }
+            DmeButton { text: qsTranslate("Studio", "Close"); width: 90; onClicked: dialog.close() }
         }
         }
     }

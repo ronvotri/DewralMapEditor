@@ -29,7 +29,7 @@ DmeDialog {
                 settings: dialog.settings; settingsPrefix: dialog.settingsPrefix
                 description: dialog.settingsPrefix === "weather" ? "Local weather test on the editor map. Region definitions stay unchanged." : "Weather for In-game Preview only. Editor weather stays unchanged."
             }
-            DmeButton { text: "Close"; width: 100; anchors.right: parent.right; onClicked: dialog.close() }
+            DmeButton { text: qsTranslate("Studio", "Close"); width: 100; anchors.right: parent.right; onClicked: dialog.close() }
         }
     }
 }

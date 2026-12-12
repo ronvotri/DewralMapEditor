@@ -24,7 +24,7 @@ DmeDialog {
     readonly property var displayedUsage: locationsSearched ? locations : usage
     property int problemPositionIndex: 0
 
-    title: "Map Analyzer"
+    title: qsTranslate("Studio", "Map Analyzer")
     width: 820
     modal: false
     dim: false
@@ -162,14 +162,14 @@ DmeDialog {
                 objectName: "mapAnalyzerItemId"
                 width: 145
                 height: 30
-                placeholderText: "Enter item ID"
+                placeholderText: qsTranslate("Studio", "Enter item ID")
                 enabled: !dialog.loading
                 onTextChanged: dialog.clearLocationSearch()
                 onAccepted: dialog.runLocationSearch()
             }
             DmeButton {
                 objectName: "mapAnalyzerSearch"
-                text: "Search Map"
+                text: qsTranslate("Studio", "Search Map")
                 width: 110
                 height: 30
                 enabled: dialog.validItemId && !dialog.loading && !dialog.mapCtrl.queryBusy
@@ -178,7 +178,7 @@ DmeDialog {
             }
             DmeButton {
                 objectName: "mapAnalyzerClearSearch"
-                text: "Clear"
+                text: qsTranslate("Studio", "Clear")
                 width: 70
                 height: 30
                 enabled: !dialog.loading && (dialog.locationsSearched || itemIdField.text.length > 0)
@@ -248,12 +248,12 @@ DmeDialog {
                         }
                     }
 
-                    Text { text: "Per-floor usage"; color: "#d0d0d0"; font.pixelSize: 13; font.bold: true }
+                    Text { text: qsTranslate("Studio", "Per-floor usage"); color: "#d0d0d0"; font.pixelSize: 13; font.bold: true }
                     Repeater {
                         model: dialog.floors
                         delegate: Text {
                             required property var modelData
-                            text: "Floor " + modelData.z + ":  " + modelData.tiles
+                            text: qsTranslate("Studio", "Floor ") + modelData.z + ":  " + modelData.tiles
                                   + " tiles,  " + modelData.items + " top-level items"
                             color: "#aab2bd"
                             font.pixelSize: 12
@@ -310,7 +310,7 @@ DmeDialog {
                             Text {
                                 width: parent.width
                                 visible: !!usageRow.modelData.containerPath
-                                text: "Inside: " + (usageRow.modelData.containerPath || "")
+                                text: qsTranslate("Studio", "Inside: ") + (usageRow.modelData.containerPath || "")
                                 color: "#8b949e"; font.pixelSize: 10
                                 elide: Text.ElideRight
                             }
@@ -404,7 +404,7 @@ DmeDialog {
 
         Text {
             visible: dialog.page === 2 && dialog.report.problemsTruncated === true
-            text: "Showing the first " + dialog.problems.length + " of "
+            text: qsTranslate("Studio", "Showing the first ") + dialog.problems.length + " of "
                   + dialog.report.problemTotal + " problems."
             color: "#e3b341"
             font.pixelSize: 11
@@ -415,7 +415,7 @@ DmeDialog {
             anchors.horizontalCenter: parent.horizontalCenter
             DmeButton {
                 objectName: "mapAnalyzerGoTo"
-                text: "Go To"
+                text: qsTranslate("Studio", "Go To")
                 width: 90
                 enabled: (dialog.page === 1 && usageList.currentIndex >= 0)
                          || (dialog.page === 2 && problemList.currentIndex >= 0)
@@ -439,7 +439,7 @@ DmeDialog {
                                           : (dialog.page === 1 && dialog.locationsSearched
                                              ? dialog.runLocationSearch() : dialog.runAnalysis())
             }
-            DmeButton { text: "Close"; width: 90; onClicked: dialog.close() }
+            DmeButton { text: qsTranslate("Studio", "Close"); width: 90; onClicked: dialog.close() }
         }
     }
 }

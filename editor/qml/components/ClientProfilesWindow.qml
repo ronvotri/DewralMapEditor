@@ -12,7 +12,7 @@ Window {
     objectName: "clientProfilesWindow"
     required property var profiles
     width: 1000; height: 700; minimumWidth: 900; minimumHeight: 600
-    title: "Client profiles"; flags: Qt.Window | Qt.FramelessWindowHint; color: "#383838"
+    title: qsTranslate("Studio", "Client profiles"); flags: Qt.Window | Qt.FramelessWindowHint; color: "#383838"
     property var draft: ({})
     property bool dirty: false
     property bool changing: false
@@ -64,8 +64,8 @@ Window {
             Layout.preferredWidth:230;Layout.fillHeight:true
             ColumnLayout {
                 anchors.fill:parent;anchors.margins:10;spacing:8
-                Label { text:"Profiles";font.bold:true;font.pixelSize:13 }
-                DmeTextField { id:search;Layout.fillWidth:true;Layout.preferredHeight:28;placeholderText:"Search profiles…" }
+                Label { text:qsTranslate("Studio", "Profiles");font.bold:true;font.pixelSize:13 }
+                DmeTextField { id:search;Layout.fillWidth:true;Layout.preferredHeight:28;placeholderText:qsTranslate("Studio", "Search profiles…") }
                 ListView {
                     id:list;Layout.fillWidth:true;Layout.fillHeight:true;clip:true;spacing:2
                     model:root.keys
@@ -84,9 +84,9 @@ Window {
                     }
                     ScrollBar.vertical: ScrollBar {policy:ScrollBar.AlwaysOff}
                 }
-                DmeButton {Layout.fillWidth:true;Layout.preferredHeight:30;text:"+  Add profile";onClicked:root.add()}
-                DmeButton {Layout.fillWidth:true;Layout.preferredHeight:30;text:"Duplicate…";enabled:!!root.draft.id;onClicked:root.duplicate()}
-                DmeButton {Layout.fillWidth:true;Layout.preferredHeight:30;text:"Remove…";enabled:!!root.profiles.profileEntries[root.draft.id];onClicked:remove.open()}
+                DmeButton {Layout.fillWidth:true;Layout.preferredHeight:30;text:qsTranslate("Studio", "+  Add profile");onClicked:root.add()}
+                DmeButton {Layout.fillWidth:true;Layout.preferredHeight:30;text:qsTranslate("Studio", "Duplicate…");enabled:!!root.draft.id;onClicked:root.duplicate()}
+                DmeButton {Layout.fillWidth:true;Layout.preferredHeight:30;text:qsTranslate("Studio", "Remove…");enabled:!!root.profiles.profileEntries[root.draft.id];onClicked:remove.open()}
             }
             DmeScrollBar {x:list.x+list.width-2;y:list.y+10;height:list.height;flickable:list}
         }
@@ -97,12 +97,12 @@ Window {
                 clip:true;contentWidth:width;contentHeight:form.implicitHeight;boundsBehavior:Flickable.StopAtBounds
                 ColumnLayout {
                     id:form;width:formScroll.width;spacing:10;enabled:!!root.draft.id
-                    Label {text:"Profile settings";font.pixelSize:13;font.bold:true}
+                    Label {text:qsTranslate("Studio", "Profile settings");font.pixelSize:13;font.bold:true}
                     RowLayout {
                         Layout.fillWidth:true
-                        Label {text:"Name:";Layout.preferredWidth:82}
+                        Label {text:qsTranslate("Studio", "Name:");Layout.preferredWidth:82}
                         DmeTextField {objectName:"clientProfileName";Layout.fillWidth:true;Layout.preferredHeight:28;text:root.draft.name || "";onTextChanged:root.edit("name",text)}
-                        Label {text:"Version:"}
+                        Label {text:qsTranslate("Studio", "Version:")}
                         DmeComboBox {
                             Layout.preferredWidth:98;Layout.preferredHeight:28
                             model:root.profiles.knownVersions.map(v=>root.profiles.versionLabel(v))
@@ -112,13 +112,13 @@ Window {
                     }
                     RowLayout {
                         Layout.fillWidth:true
-                        Label {text:"Client folder:";Layout.preferredWidth:82}
+                        Label {text:qsTranslate("Studio", "Client folder:");Layout.preferredWidth:82}
                         DmeTextField {objectName:"clientProfileFolder";Layout.fillWidth:true;Layout.preferredHeight:28;text:root.draft.folder || "";onTextChanged:root.edit("folder",text)}
                         DmeButton {Layout.preferredWidth:32;Layout.preferredHeight:28;text:"…";onClicked:folder.open()}
                     }
                     DmeCheckBox {
                         objectName:"canaryProfileMode"
-                        text:"Canary (appearances, LZMA sprites and OTBM 5)"
+                        text:qsTranslate("Studio", "Canary (appearances, LZMA sprites and OTBM 5)")
                         checked:root.draft.canary===true
                         onClicked: {
                             const enabled = !checked;
@@ -127,19 +127,19 @@ Window {
                         }
                     }
                     RowLayout {
-                        DmeButton {text:"Detect files";Layout.preferredHeight:28;onClicked:root.refresh()}
-                        Label {text:"Automatic paths follow the folder and OTFI.";Layout.fillWidth:true}
+                        DmeButton {text:qsTranslate("Studio", "Detect files");Layout.preferredHeight:28;onClicked:root.refresh()}
+                        Label {text:qsTranslate("Studio", "Automatic paths follow the folder and OTFI.");Layout.fillWidth:true}
                     }
                     Skin.TibiaMenuBox {
                         Layout.fillWidth:true;Layout.preferredHeight:fileRows.implicitHeight+20
                         ColumnLayout {
                             id:fileRows;anchors.left:parent.left;anchors.right:parent.right;anchors.margins:10;y:10;spacing:8
-                            Label {text:"Client files";font.bold:true;font.pixelSize:12}
+                            Label {text:qsTranslate("Studio", "Client files");font.bold:true;font.pixelSize:12}
                             Repeater {
                                 // Tibia 13+/15.x: catalog-content.json replaces DAT, SPR and OTB.
                                 model:root.resolved.appearance
-                                    ? [{key:"catalog",label:"Catalog *"},{key:"xml",label:"items.xml"}]
-                                    : [{key:"dat",label:"DAT *"},{key:"spr",label:"SPR *"},{key:"otb",label:"OTB *"},{key:"xml",label:"items.xml"},{key:"otfi",label:"OTFI"}]
+                                    ? [{key:"catalog",label:qsTranslate("Studio", "Catalog *")},{key:"xml",label:qsTranslate("Studio", "items.xml")}]
+                                    : [{key:"dat",label:qsTranslate("Studio", "DAT *")},{key:"spr",label:qsTranslate("Studio", "SPR *")},{key:"otb",label:qsTranslate("Studio", "OTB *")},{key:"xml",label:qsTranslate("Studio", "items.xml")},{key:"otfi",label:qsTranslate("Studio", "OTFI")}]
                                 delegate:ColumnLayout {
                                     required property var modelData
                                     Layout.fillWidth:true;spacing:3
@@ -169,20 +169,20 @@ Window {
 
                                         }
                                         DmeButton {Layout.preferredWidth:34;Layout.preferredHeight:30;text:"…";onClicked:{root.fileTarget=modelData.key;file.open();}}
-                                        DmeButton {Layout.preferredWidth:46;Layout.preferredHeight:30;text:"Auto";onClicked:root.editFile(modelData.key,"")}
+                                        DmeButton {Layout.preferredWidth:46;Layout.preferredHeight:30;text:qsTranslate("Studio", "Auto");onClicked:root.editFile(modelData.key,"")}
                                         Item {
                                             Layout.preferredWidth:38;Layout.preferredHeight:30
-                                            DmeButton {anchors.fill:parent;text:"Off";visible:modelData.key==="xml" || modelData.key==="otfi";onClicked:root.editFile(modelData.key,"-")}
+                                            DmeButton {anchors.fill:parent;text:qsTranslate("Studio", "Off");visible:modelData.key==="xml" || modelData.key==="otfi";onClicked:root.editFile(modelData.key,"-")}
                                         }
                                     }
                                     Label {Layout.fillWidth:true;Layout.leftMargin:74;visible:!!root.resolved.errors[modelData.key];text:root.resolved.errors[modelData.key] || "";color:"#dfaf78"}
                                 }
                             }
-                            Label {text:"* Required. Blank = automatic; Off = optional file disabled.";color:"#aaa99f"}
+                            Label {text:qsTranslate("Studio", "* Required. Blank = automatic; Off = optional file disabled.");color:"#aaa99f"}
                             Label {
                                 Layout.fillWidth:true;wrapMode:Text.WordWrap;color:"#aaa99f"
                                 visible:!!root.resolved.appearance
-                                text:"Tibia 15 assets: appearances and sprite sheets are read from your own Tibia installation. Item properties come from the appearance flags; Canary maps use client ids, so no items.otb is needed."
+                                text:qsTranslate("Studio", "Tibia 15 assets: appearances and sprite sheets are read from your own Tibia installation. Item properties come from the appearance flags; Canary maps use client ids, so no items.otb is needed.")
                             }
                         }
                     }
@@ -190,7 +190,7 @@ Window {
                     ColumnLayout {
                         visible:root.advanced;Layout.fillWidth:true
                         Repeater {
-                            model:[{key:"extended",label:"Extended sprites"},{key:"alpha",label:"Alpha channel"},{key:"durations",label:"Frame durations"},{key:"groups",label:"Frame groups"}]
+                            model:[{key:"extended",label:qsTranslate("Studio", "Extended sprites")},{key:"alpha",label:qsTranslate("Studio", "Alpha channel")},{key:"durations",label:qsTranslate("Studio", "Frame durations")},{key:"groups",label:qsTranslate("Studio", "Frame groups")}]
                             RowLayout {
                                 required property var modelData
                                 Label {text:modelData.label;Layout.preferredWidth:160}
@@ -205,7 +205,7 @@ Window {
                     RowLayout {
                         Layout.fillWidth:true
                         Label {Layout.fillWidth:true;text:root.validationId ? "Checking files…" : root.validation && root.validation.success ? (root.resolved.appearance ? "✓  Tibia 15 assets validated" : "✓  DAT, SPR and OTB validated") : "Profile not validated";color:root.validation && root.validation.success ? "#83b77c" : "#c2b58b"}
-                        DmeButton {objectName:"validateClientProfile";text:"Validate files";Layout.preferredHeight:30;enabled:!root.validationId;onClicked:{root.message="";root.validationId=Backend.clientLoader.validateProfile(root.draft);}}
+                        DmeButton {objectName:"validateClientProfile";text:qsTranslate("Studio", "Validate files");Layout.preferredHeight:30;enabled:!root.validationId;onClicked:{root.message="";root.validationId=Backend.clientLoader.validateProfile(root.draft);}}
                     }
                     Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;elide:Text.ElideNone;text:root.message || (root.validation ? root.validation.error || "Profile ready to use" : "Save incomplete profiles now and finish them later.");color:"#bdbdb2"}
                 }
@@ -216,9 +216,9 @@ Window {
     RowLayout {
         anchors {left:parent.left;right:parent.right;bottom:parent.bottom;margins:12}
         height:32
-        Label {Layout.fillWidth:true;text:"Editing this profile does not reload open maps.";color:"#aaa99f"}
-        DmeButton {text:"Cancel";Layout.preferredWidth:100;Layout.preferredHeight:30;onClicked:root.closePanel()}
-        DmeButton {objectName:"saveClientProfile";text:"Save profile";Layout.preferredWidth:130;Layout.preferredHeight:30;enabled:!!root.draft.id;onClicked:root.save()}
+        Label {Layout.fillWidth:true;text:qsTranslate("Studio", "Editing this profile does not reload open maps.");color:"#aaa99f"}
+        DmeButton {text:qsTranslate("Studio", "Cancel");Layout.preferredWidth:100;Layout.preferredHeight:30;onClicked:root.closePanel()}
+        DmeButton {objectName:"saveClientProfile";text:qsTranslate("Studio", "Save profile");Layout.preferredWidth:130;Layout.preferredHeight:30;enabled:!!root.draft.id;onClicked:root.save()}
     }
     Connections {
         target:Backend.clientLoader
@@ -228,20 +228,20 @@ Window {
         }
     }
     FolderDialog {id:folder;parentWindow:root;onAccepted:root.edit("folder",Backend.fileTools.toLocalFile(selectedFolder))}
-    FileDialog {id:file;parentWindow:root;title:"Choose "+root.fileTarget.toUpperCase();onAccepted:root.editFile(root.fileTarget,Backend.fileTools.toLocalFile(selectedFile))}
+    FileDialog {id:file;parentWindow:root;title:qsTranslate("Studio", "Choose ")+root.fileTarget.toUpperCase();onAccepted:root.editFile(root.fileTarget,Backend.fileTools.toLocalFile(selectedFile))}
     DmeDialog {
-        id:unsaved;title:"Unsaved profile";width:430
+        id:unsaved;title:qsTranslate("Studio", "Unsaved profile");width:430
         contentItem:Column {
             spacing:12
-            Label {text:"Save the changes to this profile?"}
+            Label {text:qsTranslate("Studio", "Save the changes to this profile?")}
             Row {spacing:8
-                DmeButton {text:"Save";onClicked:{if(root.save()){unsaved.close();root.pendingAction();}}}
-                DmeButton {text:"Discard";onClicked:{root.dirty=false;unsaved.close();root.pendingAction();}}
-                DmeButton {text:"Cancel";onClicked:unsaved.close()}
+                DmeButton {text:qsTranslate("Studio", "Save");onClicked:{if(root.save()){unsaved.close();root.pendingAction();}}}
+                DmeButton {text:qsTranslate("Studio", "Discard");onClicked:{root.dirty=false;unsaved.close();root.pendingAction();}}
+                DmeButton {text:qsTranslate("Studio", "Cancel");onClicked:unsaved.close()}
             }
         }
     }
-    DmeConfirmDialog {id:remove;title:"Remove profile";message:"Remove this profile? Map files will be kept. Assigned maps will ask for a replacement profile.";onAccepted:{root.profiles.deleteProfile(root.draft.id);root.draft=({});root.dirty=false;root.validation=null;}}
+    DmeConfirmDialog {id:remove;title:qsTranslate("Studio", "Remove profile");message:"Remove this profile? Map files will be kept. Assigned maps will ask for a replacement profile.";onAccepted:{root.profiles.deleteProfile(root.draft.id);root.draft=({});root.dirty=false;root.validation=null;}}
     Repeater {model:[Qt.LeftEdge,Qt.RightEdge,Qt.TopEdge,Qt.BottomEdge];MouseArea {
         required property int modelData
         x:modelData===Qt.RightEdge ? root.width-4 : 0;y:modelData===Qt.BottomEdge ? root.height-4 : 0

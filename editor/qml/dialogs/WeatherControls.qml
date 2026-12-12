@@ -108,11 +108,11 @@ Item {
                 onActivated: index => { if (index > 0) dialog.preset(index - 1); }
             }
             Rectangle { width: parent.width; height: 1; color: "#414141" }
-            Text {text:"Efekty";color:dialog.foreground;font.bold:true}
+            Text {text:qsTranslate("Studio", "Efekty");color:dialog.foreground;font.bold:true}
             Repeater {
-                model: [{label:"Rain",key:"weatherRain"},{label:"Storm",key:"weatherStorm"},
-                        {label:"Snow",key:"weatherSnow"},{label:"Fog",key:"weatherFog"},
-                        {label:"Leaves",key:"weatherLeaves"},{label:"Fireflies",key:"weatherFireflies"}]
+                model: [{label:qsTranslate("Studio", "Rain"),key:"weatherRain"},{label:qsTranslate("Studio", "Storm"),key:"weatherStorm"},
+                        {label:qsTranslate("Studio", "Snow"),key:"weatherSnow"},{label:qsTranslate("Studio", "Fog"),key:"weatherFog"},
+                        {label:qsTranslate("Studio", "Leaves"),key:"weatherLeaves"},{label:qsTranslate("Studio", "Fireflies"),key:"weatherFireflies"}]
                 delegate: Row {
                     id: effect
                     required property var modelData
@@ -141,7 +141,7 @@ Item {
             }
             Row {
                 spacing: 12
-                Text { width: 75; anchors.verticalCenter: parent.verticalCenter; text: "Wind"; color: dialog.foreground; font.pixelSize: 12 }
+                Text { width: 75; anchors.verticalCenter: parent.verticalCenter; text: qsTranslate("Studio", "Wind"); color: dialog.foreground; font.pixelSize: 12 }
                 WeatherSlider {
                     objectName: "weatherWind"
                     width: Math.max(60, weatherControls.width - 185); height: 24; from: -160; to: 160; stepSize: 5
@@ -153,7 +153,7 @@ Item {
             }
             Row {
                 spacing: 12
-                Text { width: 75; anchors.verticalCenter: parent.verticalCenter; text: "Quality"; color: dialog.foreground; font.pixelSize: 12 }
+                Text { width: 75; anchors.verticalCenter: parent.verticalCenter; text: qsTranslate("Studio", "Quality"); color: dialog.foreground; font.pixelSize: 12 }
                 DmeComboBox {
                     objectName: "weatherQuality"
                     width: 200; model: ["Off", "Low", "Balanced", "High"]
@@ -161,15 +161,15 @@ Item {
                     onActivated: index => {dialog.settings[dialog.settingsPrefix + "Quality"] = index-1;dialog.mixChanged();}
                 }
             }
-            Text {text:"Mgła";color:dialog.foreground;font.bold:true}
+            Text {text:qsTranslate("Studio", "Mgła");color:dialog.foreground;font.bold:true}
             Repeater {
                 model:[{key:"fogOpacity",name:"Krycie mgły",lo:0,hi:dialog.advanced?200:100,step:1,unit:"%"},
                     {key:"fogScale",name:"Skala pasm",lo:0.25,hi:3,step:0.05,unit:"x"}]
                 delegate:VisualSlider { required property var modelData;spec:modelData }
             }
-            Text {text:"Opady";color:dialog.foreground;font.bold:true}
+            Text {text:qsTranslate("Studio", "Opady");color:dialog.foreground;font.bold:true}
             VisualSlider {spec:({key:"rainOpacity",name:"Krycie deszczu",lo:0,hi:100,step:1,unit:"%"})}
-            DmeCheckBox {text:"Zaawansowane";checked:dialog.advanced;onClicked:dialog.advanced=!checked}
+            DmeCheckBox {text:qsTranslate("Studio", "Zaawansowane");checked:dialog.advanced;onClicked:dialog.advanced=!checked}
             Column {
                 visible:dialog.advanced;width:parent.width;spacing:10
                 Repeater {
@@ -196,17 +196,17 @@ Item {
                     }
                 }
             }
-            Text {width:parent.width;wrapMode:Text.WordWrap;color:dialog.muted;text:"Fog określa ilość pasm. Krycie zmienia ich alfę. Wartości krycia powyżej 100% są wzmocnieniem, a nie procentem zasłoniętej mapy."}
+            Text {width:parent.width;wrapMode:Text.WordWrap;color:dialog.muted;text:qsTranslate("Studio", "Fog określa ilość pasm. Krycie zmienia ich alfę. Wartości krycia powyżej 100% są wzmocnieniem, a nie procentem zasłoniętej mapy.")}
             DmeCheckBox {
                 objectName: "weatherRoofs"
                 visible: dialog.showRoofs
-                text: "Outdoors only (respect roofs)"
+                text: qsTranslate("Studio", "Outdoors only (respect roofs)")
                 checked: dialog.settings[dialog.settingsPrefix + "RespectRoofs"]
                 onClicked: {dialog.settings[dialog.settingsPrefix + "RespectRoofs"] = !checked;dialog.mixChanged();}
             }
             Text {
                 width: parent.width
-                text: "Animation pauses in inactive windows. Effects are hidden below 25% zoom to keep overview maps responsive."
+                text: qsTranslate("Studio", "Animation pauses in inactive windows. Effects are hidden below 25% zoom to keep overview maps responsive.")
                 color: dialog.muted; font.pixelSize: 11; wrapMode: Text.WordWrap
             }        }
 }

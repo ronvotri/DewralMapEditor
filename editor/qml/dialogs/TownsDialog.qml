@@ -10,7 +10,7 @@ DmeDialog {
     required property var app
     required property var mapCtrl
 
-    title: "Edit Towns"
+    title: qsTranslate("Studio", "Edit Towns")
     width: Math.min(980, Overlay.overlay ? Overlay.overlay.width - 32 : 980)
     height: Math.min(650, Overlay.overlay ? Overlay.overlay.height - 32 : 650)
 
@@ -85,7 +85,7 @@ DmeDialog {
                     spacing: 8
 
                     Text {
-                        text: "TOWNS"
+                        text: qsTranslate("Studio", "TOWNS")
                         color: "#8B949E"
                         font { pixelSize: 10; bold: true; letterSpacing: 0.8 }
                     }
@@ -130,12 +130,12 @@ DmeDialog {
                     RowLayout {
                         Layout.fillWidth: true
                         DmeButton {
-                            text: "+ Add"
+                            text: qsTranslate("Studio", "+ Add")
                             Layout.fillWidth: true
                             onClicked: dialog.refresh(Backend.otbmReader.addTown())
                         }
                         DmeButton {
-                            text: "Remove"
+                            text: qsTranslate("Studio", "Remove")
                             Layout.fillWidth: true
                             enabled: dialog.selectedId >= 0
                             onClicked: {
@@ -157,7 +157,7 @@ DmeDialog {
                     spacing: 8
 
                     Text {
-                        text: "MAP PREVIEW"
+                        text: qsTranslate("Studio", "MAP PREVIEW")
                         color: "#8B949E"
                         font { pixelSize: 10; bold: true; letterSpacing: 0.8 }
                     }
@@ -205,11 +205,11 @@ DmeDialog {
                     enabled: dialog.selectedTown !== null
 
                     Text {
-                        text: "TOWN PROPERTIES"
+                        text: qsTranslate("Studio", "TOWN PROPERTIES")
                         color: "#8B949E"
                         font { pixelSize: 10; bold: true; letterSpacing: 0.8 }
                     }
-                    Text { text: "Name"; color: "#C9D1D9"; font.pixelSize: 11 }
+                    Text { text: qsTranslate("Studio", "Name"); color: "#C9D1D9"; font.pixelSize: 11 }
                     DmeTextField {
                         id: nameField
                         Layout.fillWidth: true
@@ -218,7 +218,7 @@ DmeDialog {
                             dialog.refresh(dialog.selectedId);
                         }
                     }
-                    Text { text: "ID"; color: "#8B949E"; font.pixelSize: 11 }
+                    Text { text: qsTranslate("Studio", "ID"); color: "#8B949E"; font.pixelSize: 11 }
                     Text {
                         text: dialog.selectedTown ? dialog.selectedTown.id : "—"
                         color: "#F0F3F6"
@@ -227,7 +227,7 @@ DmeDialog {
 
                     Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: "#30363D" }
                     Text {
-                        text: "TEMPLE POSITION"
+                        text: qsTranslate("Studio", "TEMPLE POSITION")
                         color: "#8B949E"
                         font { pixelSize: 10; bold: true; letterSpacing: 0.8 }
                     }
@@ -247,13 +247,13 @@ DmeDialog {
                     }
 
                     DmeButton {
-                        text: "Set temple position"
+                        text: qsTranslate("Studio", "Set temple position")
                         Layout.fillWidth: true
                         variant: "primary"
                         onClicked: dialog.applyTemple()
                     }
                     DmeButton {
-                        text: "Go to position"
+                        text: qsTranslate("Studio", "Go to position")
                         Layout.fillWidth: true
                         onClicked: {
                             dialog.mapCtrl.centerOnTile(xField.value, yField.value, zField.value);
@@ -269,7 +269,7 @@ DmeDialog {
             Layout.fillWidth: true
             Item { Layout.fillWidth: true }
             DmeButton {
-                text: "Close"
+                text: qsTranslate("Studio", "Close")
                 Layout.preferredWidth: 110
                 onClicked: {
                     dialog.commitName();

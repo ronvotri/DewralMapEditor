@@ -17,7 +17,7 @@ DmeDialog {
     property int caveSeedHistoryIndex: -1
     property bool changingCaveSeed: false
 
-    title: "Terrain Generator"
+    title: qsTranslate("Studio", "Terrain Generator")
     width: 690
     movable: true
 
@@ -207,7 +207,7 @@ DmeDialog {
 
     FileDialog {
         id: learnFileDialog
-        title: "Choose an OTBM map to learn from"
+        title: qsTranslate("Studio", "Choose an OTBM map to learn from")
         fileMode: FileDialog.OpenFile
         nameFilters: ["OpenTibia maps (*.otbm)", "All files (*)"]
         onAccepted: {
@@ -265,10 +265,10 @@ DmeDialog {
                 spacing: 7
                 Row {
                     spacing: 7
-                    Text { text: "Learned profile"; color: "#c9d1d9"; width: 105; height: 26; verticalAlignment: Text.AlignVCenter }
+                    Text { text: qsTranslate("Studio", "Learned profile"); color: "#c9d1d9"; width: 105; height: 26; verticalAlignment: Text.AlignVCenter }
                     DmeComboBox { id: learnedProfiles; width: 285; model: dialog.profileNames }
                     DmeButton {
-                        text: "Load"
+                        text: qsTranslate("Studio", "Load")
                         width: 75
                         enabled: learnedProfiles.currentIndex >= 0
                         onClicked: dialog.applyProfile(dialog.mapCtrl.terrainProfile(String(learnedProfiles.currentText)))
@@ -282,12 +282,12 @@ DmeDialog {
                 }
                 Row {
                     spacing: 7
-                    Text { text: "Profile name"; color: "#c9d1d9"; width: 105; height: 26; verticalAlignment: Text.AlignVCenter }
-                    DmeTextField { id: profileName; width: 487; placeholderText: "e.g. Canary continent style" }
+                    Text { text: qsTranslate("Studio", "Profile name"); color: "#c9d1d9"; width: 105; height: 26; verticalAlignment: Text.AlignVCenter }
+                    DmeTextField { id: profileName; width: 487; placeholderText: qsTranslate("Studio", "e.g. Canary continent style") }
                 }
                 Row {
                     spacing: 7
-                    Text { text: "Style candidates"; color: "#c9d1d9"; width: 105; height: 26; verticalAlignment: Text.AlignVCenter }
+                    Text { text: qsTranslate("Studio", "Style candidates"); color: "#c9d1d9"; width: 105; height: 26; verticalAlignment: Text.AlignVCenter }
                     DmeSpinBox { id: candidateCount; width: 100; from: 1; to: 48; value: 24 }
                     Text {
                         text: dialog.activeStyleProfile.metrics
@@ -306,7 +306,7 @@ DmeDialog {
             columnSpacing: 10
             rowSpacing: 7
 
-            Text { text: "Generator type"; color: "#c9d1d9"; width: 135; height: 24; verticalAlignment: Text.AlignVCenter }
+            Text { text: qsTranslate("Studio", "Generator type"); color: "#c9d1d9"; width: 135; height: 24; verticalAlignment: Text.AlignVCenter }
             DmeComboBox {
                 id: generatorType
                 width: 495
@@ -322,24 +322,24 @@ DmeDialog {
                 }
             }
 
-            Text { text: "Cave floor"; color: "#c9d1d9"; width: 135; height: 24; verticalAlignment: Text.AlignVCenter; visible: dialog.caveMode }
+            Text { text: qsTranslate("Studio", "Cave floor"); color: "#c9d1d9"; width: 135; height: 24; verticalAlignment: Text.AlignVCenter; visible: dialog.caveMode }
             DmeComboBox { id: caveFloorBrush; width: 495; model: dialog.brushNames; visible: dialog.caveMode; onActivated: dialog.scheduleCavePreview() }
-            Text { text: "Solid rock"; color: "#c9d1d9"; width: 135; height: 24; verticalAlignment: Text.AlignVCenter; visible: dialog.caveMode }
+            Text { text: qsTranslate("Studio", "Solid rock"); color: "#c9d1d9"; width: 135; height: 24; verticalAlignment: Text.AlignVCenter; visible: dialog.caveMode }
             DmeComboBox { id: solidRockBrush; width: 495; model: dialog.brushNames; visible: dialog.caveMode; onActivated: dialog.scheduleCavePreview() }
 
-            Text { text: "Land"; color: "#c9d1d9"; width: 135; height: 24; verticalAlignment: Text.AlignVCenter; visible: !dialog.caveMode }
+            Text { text: qsTranslate("Studio", "Land"); color: "#c9d1d9"; width: 135; height: 24; verticalAlignment: Text.AlignVCenter; visible: !dialog.caveMode }
             DmeComboBox { id: landBrush; width: 495; model: dialog.brushNames; visible: !dialog.caveMode }
-            Text { text: "Beach"; color: "#c9d1d9"; width: 115; height: 24; verticalAlignment: Text.AlignVCenter; visible: !dialog.caveMode }
+            Text { text: qsTranslate("Studio", "Beach"); color: "#c9d1d9"; width: 115; height: 24; verticalAlignment: Text.AlignVCenter; visible: !dialog.caveMode }
             DmeComboBox { id: beachBrush; width: 495; model: dialog.brushNames; visible: !dialog.caveMode }
-            Text { text: "Water"; color: "#c9d1d9"; width: 115; height: 24; verticalAlignment: Text.AlignVCenter; visible: !dialog.caveMode }
+            Text { text: qsTranslate("Studio", "Water"); color: "#c9d1d9"; width: 115; height: 24; verticalAlignment: Text.AlignVCenter; visible: !dialog.caveMode }
             DmeComboBox { id: waterBrush; width: 495; model: dialog.brushNames; visible: !dialog.caveMode }
-            Text { text: "Mountains"; color: "#c9d1d9"; width: 115; height: 24; verticalAlignment: Text.AlignVCenter; visible: !dialog.caveMode }
+            Text { text: qsTranslate("Studio", "Mountains"); color: "#c9d1d9"; width: 115; height: 24; verticalAlignment: Text.AlignVCenter; visible: !dialog.caveMode }
             DmeComboBox { id: mountainBrush; width: 495; model: dialog.brushNames; visible: !dialog.caveMode }
 
-            Text { text: "World shape"; color: "#c9d1d9"; width: 115; height: 24; verticalAlignment: Text.AlignVCenter; visible: !dialog.caveMode }
+            Text { text: qsTranslate("Studio", "World shape"); color: "#c9d1d9"; width: 115; height: 24; verticalAlignment: Text.AlignVCenter; visible: !dialog.caveMode }
             DmeComboBox { id: shape; width: 495; model: ["Continent", "Archipelago", "Inland region", "Fractured coast"]; visible: !dialog.caveMode }
 
-            Text { text: "Seed"; color: "#c9d1d9"; width: 115; height: 24; verticalAlignment: Text.AlignVCenter }
+            Text { text: qsTranslate("Studio", "Seed"); color: "#c9d1d9"; width: 115; height: 24; verticalAlignment: Text.AlignVCenter }
             Row {
                 spacing: 6
                 DmeSpinBox {
@@ -352,7 +352,7 @@ DmeDialog {
                 }
                 DmeButton {
                     width: 90
-                    text: "New seed"
+                    text: qsTranslate("Studio", "New seed")
                     onClicked: {
                         if (dialog.caveMode)
                             dialog.retryCavePreview();
@@ -361,34 +361,34 @@ DmeDialog {
                     }
                 }
             }
-            Text { text: "Passage width"; color: "#c9d1d9"; width: 115; height: 24; verticalAlignment: Text.AlignVCenter; visible: dialog.caveMode }
+            Text { text: qsTranslate("Studio", "Passage width"); color: "#c9d1d9"; width: 115; height: 24; verticalAlignment: Text.AlignVCenter; visible: dialog.caveMode }
             DmeSpinBox { id: passageWidth; width: 495; from: 2; to: 15; value: 5; visible: dialog.caveMode; onValueModified: dialog.scheduleCavePreview() }
-            Text { text: "Chambers"; color: "#c9d1d9"; width: 115; height: 24; verticalAlignment: Text.AlignVCenter; visible: dialog.caveMode }
+            Text { text: qsTranslate("Studio", "Chambers"); color: "#c9d1d9"; width: 115; height: 24; verticalAlignment: Text.AlignVCenter; visible: dialog.caveMode }
             DmeSpinBox { id: chamberCount; width: 495; from: 0; to: 12; value: 3; visible: dialog.caveMode; onValueModified: dialog.scheduleCavePreview() }
-            Text { text: "Chamber size"; color: "#c9d1d9"; width: 115; height: 24; verticalAlignment: Text.AlignVCenter; visible: dialog.caveMode }
+            Text { text: qsTranslate("Studio", "Chamber size"); color: "#c9d1d9"; width: 115; height: 24; verticalAlignment: Text.AlignVCenter; visible: dialog.caveMode }
             DmeSpinBox { id: chamberSize; width: 495; from: 3; to: 24; value: 8; visible: dialog.caveMode; onValueModified: dialog.scheduleCavePreview() }
-            Text { text: "Winding (%)"; color: "#c9d1d9"; width: 115; height: 24; verticalAlignment: Text.AlignVCenter; visible: dialog.caveMode }
+            Text { text: qsTranslate("Studio", "Winding (%)"); color: "#c9d1d9"; width: 115; height: 24; verticalAlignment: Text.AlignVCenter; visible: dialog.caveMode }
             DmeSpinBox { id: winding; width: 495; from: 0; to: 100; value: 55; visible: dialog.caveMode; onValueModified: dialog.scheduleCavePreview() }
 
-            Text { text: "Landmass size"; color: "#c9d1d9"; width: 115; height: 24; verticalAlignment: Text.AlignVCenter; visible: !dialog.caveMode }
+            Text { text: qsTranslate("Studio", "Landmass size"); color: "#c9d1d9"; width: 115; height: 24; verticalAlignment: Text.AlignVCenter; visible: !dialog.caveMode }
             DmeSpinBox { id: landmassSize; width: 495; from: 1; to: 40; value: 8; visible: !dialog.caveMode }
-            Text { text: "Water coverage (0 = auto)"; color: "#c9d1d9"; width: 135; height: 24; verticalAlignment: Text.AlignVCenter; visible: !dialog.caveMode }
+            Text { text: qsTranslate("Studio", "Water coverage (0 = auto)"); color: "#c9d1d9"; width: 135; height: 24; verticalAlignment: Text.AlignVCenter; visible: !dialog.caveMode }
             DmeSpinBox { id: waterLevel; width: 495; from: 0; to: 100; value: 0; visible: !dialog.caveMode }
-            Text { text: "Beach width (%)"; color: "#c9d1d9"; width: 115; height: 24; verticalAlignment: Text.AlignVCenter; visible: !dialog.caveMode }
+            Text { text: qsTranslate("Studio", "Beach width (%)"); color: "#c9d1d9"; width: 115; height: 24; verticalAlignment: Text.AlignVCenter; visible: !dialog.caveMode }
             DmeSpinBox { id: beachWidth; width: 495; from: 0; to: 30; value: 5; visible: !dialog.caveMode }
-            Text { text: "Mountain level (%)"; color: "#c9d1d9"; width: 115; height: 24; verticalAlignment: Text.AlignVCenter; visible: !dialog.caveMode }
+            Text { text: qsTranslate("Studio", "Mountain level (%)"); color: "#c9d1d9"; width: 115; height: 24; verticalAlignment: Text.AlignVCenter; visible: !dialog.caveMode }
             DmeSpinBox { id: mountainLevel; width: 495; from: 1; to: 100; value: 68; visible: !dialog.caveMode }
-            Text { text: "Noise octaves"; color: "#c9d1d9"; width: 115; height: 24; verticalAlignment: Text.AlignVCenter; visible: !dialog.caveMode }
+            Text { text: qsTranslate("Studio", "Noise octaves"); color: "#c9d1d9"; width: 115; height: 24; verticalAlignment: Text.AlignVCenter; visible: !dialog.caveMode }
             DmeSpinBox { id: octaves; width: 495; from: 1; to: 8; value: 5; visible: !dialog.caveMode }
-            Text { text: "Persistence (%)"; color: "#c9d1d9"; width: 115; height: 24; verticalAlignment: Text.AlignVCenter; visible: !dialog.caveMode }
+            Text { text: qsTranslate("Studio", "Persistence (%)"); color: "#c9d1d9"; width: 115; height: 24; verticalAlignment: Text.AlignVCenter; visible: !dialog.caveMode }
             DmeSpinBox { id: persistence; width: 495; from: 20; to: 85; value: 52; visible: !dialog.caveMode }
-            Text { text: "Coast detail (%)"; color: "#c9d1d9"; width: 115; height: 24; verticalAlignment: Text.AlignVCenter; visible: !dialog.caveMode }
+            Text { text: qsTranslate("Studio", "Coast detail (%)"); color: "#c9d1d9"; width: 115; height: 24; verticalAlignment: Text.AlignVCenter; visible: !dialog.caveMode }
             DmeSpinBox { id: coastDetail; width: 495; from: 0; to: 100; value: 55; visible: !dialog.caveMode }
-            Text { text: "Domain warp (%)"; color: "#c9d1d9"; width: 115; height: 24; verticalAlignment: Text.AlignVCenter; visible: !dialog.caveMode }
+            Text { text: qsTranslate("Studio", "Domain warp (%)"); color: "#c9d1d9"; width: 115; height: 24; verticalAlignment: Text.AlignVCenter; visible: !dialog.caveMode }
             DmeSpinBox { id: warpStrength; width: 495; from: 0; to: 100; value: 28; visible: !dialog.caveMode }
-            Text { text: "Edge falloff (%)"; color: "#c9d1d9"; width: 115; height: 24; verticalAlignment: Text.AlignVCenter; visible: !dialog.caveMode }
+            Text { text: qsTranslate("Studio", "Edge falloff (%)"); color: "#c9d1d9"; width: 115; height: 24; verticalAlignment: Text.AlignVCenter; visible: !dialog.caveMode }
             DmeSpinBox { id: edgeFalloff; width: 495; from: 0; to: 100; value: 72; visible: !dialog.caveMode }
-            Text { text: "Island count"; color: "#c9d1d9"; width: 115; height: 24; verticalAlignment: Text.AlignVCenter; visible: !dialog.caveMode }
+            Text { text: qsTranslate("Studio", "Island count"); color: "#c9d1d9"; width: 115; height: 24; verticalAlignment: Text.AlignVCenter; visible: !dialog.caveMode }
             DmeSpinBox { id: islandCount; width: 495; from: 1; to: 16; value: 5; enabled: shape.currentIndex === 1; visible: !dialog.caveMode }
         }
 
@@ -406,27 +406,27 @@ DmeDialog {
             anchors.horizontalCenter: parent.horizontalCenter
 
             DmeButton {
-                text: "Generate preview"
+                text: qsTranslate("Studio", "Generate preview")
                 width: 135
                 variant: "primary"
                 enabled: dialog.brushNames.length > 0
                 onClicked: dialog.generatePreview()
             }
             DmeButton {
-                text: "Back"
+                text: qsTranslate("Studio", "Back")
                 width: 75
                 visible: dialog.caveMode
                 enabled: dialog.caveSeedHistoryIndex > 0
                 onClicked: dialog.previousCavePreview()
             }
             DmeButton {
-                text: "Retry"
+                text: qsTranslate("Studio", "Retry")
                 width: 75
                 visible: dialog.caveMode
                 onClicked: dialog.retryCavePreview()
             }
             DmeButton {
-                text: "Apply"
+                text: qsTranslate("Studio", "Apply")
                 width: 90
                 variant: "primary"
                 enabled: dialog.mapCtrl.terrainPreviewActive
@@ -439,7 +439,7 @@ DmeDialog {
                               + result.decorationCount + " learned decoration group(s).";
                 }
             }
-            DmeButton { text: "Close"; width: 90; onClicked: dialog.close() }
+            DmeButton { text: qsTranslate("Studio", "Close"); width: 90; onClicked: dialog.close() }
         }
     }
 }

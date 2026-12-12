@@ -29,7 +29,7 @@ DmeDialog {
     readonly property real viewportWidth: Controls.Overlay.overlay ? Controls.Overlay.overlay.width : 1024
     readonly property real viewportHeight: Controls.Overlay.overlay ? Controls.Overlay.overlay.height : 800
 
-    title: "Search for Item"
+    title: qsTranslate("Studio", "Search for Item")
     width: Math.max(700, Math.min(920, viewportWidth - 32))
     height: Math.max(420, Math.min(680, viewportHeight - 32))
 
@@ -131,11 +131,11 @@ DmeDialog {
             spacing: 8
             Repeater {
                 model: [
-                    {mode: "server", label: "Server ID"},
-                    {mode: "client", label: "Client ID"},
-                    {mode: "name", label: "Name"},
-                    {mode: "type", label: "Types"},
-                    {mode: "properties", label: "Properties"}
+                    {mode: "server", label: qsTranslate("Studio", "Server ID")},
+                    {mode: "client", label: qsTranslate("Studio", "Client ID")},
+                    {mode: "name", label: qsTranslate("Studio", "Name")},
+                    {mode: "type", label: qsTranslate("Studio", "Types")},
+                    {mode: "properties", label: qsTranslate("Studio", "Properties")}
                 ]
                 delegate: ModeButton {
                     required property var modelData
@@ -159,7 +159,7 @@ DmeDialog {
                 Layout.preferredWidth: 1
                 Layout.alignment: Qt.AlignTop
                 spacing: 6
-                FieldLabel { text: "Server ID" }
+                FieldLabel { text: qsTranslate("Studio", "Server ID") }
                 DmeSpinBox {
                     id: serverIdField
                     objectName: "findItemServerId"
@@ -174,7 +174,7 @@ DmeDialog {
                     objectName: "findItemForceSelect"
                     Layout.fillWidth: true
                     Layout.preferredHeight: 18
-                    text: "Force select"
+                    text: qsTranslate("Studio", "Force select")
                     enabled: dialog.searchMode === "server"
                     opacity: enabled ? 1 : 0.6
                     onClicked: { checked = !checked; dialog.runSearch(); }
@@ -185,7 +185,7 @@ DmeDialog {
                 Layout.preferredWidth: 1
                 Layout.alignment: Qt.AlignTop
                 spacing: 6
-                FieldLabel { text: "Client ID" }
+                FieldLabel { text: qsTranslate("Studio", "Client ID") }
                 DmeSpinBox {
                     id: clientIdField
                     objectName: "findItemClientId"
@@ -201,14 +201,14 @@ DmeDialog {
                 Layout.preferredWidth: 1.45
                 Layout.alignment: Qt.AlignTop
                 spacing: 6
-                FieldLabel { text: "Name" }
+                FieldLabel { text: qsTranslate("Studio", "Name") }
                 DmeTextField {
                     id: nameField
                     objectName: "findItemName"
                     Layout.fillWidth: true
                     Layout.preferredHeight: 32
                     enabled: dialog.searchMode === "name"
-                    placeholderText: "At least 2 characters"
+                    placeholderText: qsTranslate("Studio", "At least 2 characters")
                     onTextChanged: dialog.scheduleSearch()
                 }
             }
@@ -227,7 +227,7 @@ DmeDialog {
                 ColumnLayout {
                     anchors { fill: parent; margins: 11 }
                     spacing: 9
-                    SectionLabel { text: "Types" }
+                    SectionLabel { text: qsTranslate("Studio", "Types") }
                     Separator {}
                     Flickable {
                         id: typesScroll
@@ -244,16 +244,16 @@ DmeDialog {
                             spacing: 2
                             Repeater {
                                 model: [
-                                    {key: "depot", label: "Depot"},
-                                    {key: "mailbox", label: "Mailbox"},
-                                    {key: "trashholder", label: "Trash Holder"},
-                                    {key: "container", label: "Container"},
-                                    {key: "door", label: "Door"},
-                                    {key: "magicfield", label: "Magic Field"},
-                                    {key: "teleport", label: "Teleport"},
-                                    {key: "bed", label: "Bed"},
-                                    {key: "key", label: "Key"},
-                                    {key: "podium", label: "Podium"}
+                                    {key: "depot", label: qsTranslate("Studio", "Depot")},
+                                    {key: "mailbox", label: qsTranslate("Studio", "Mailbox")},
+                                    {key: "trashholder", label: qsTranslate("Studio", "Trash Holder")},
+                                    {key: "container", label: qsTranslate("Studio", "Container")},
+                                    {key: "door", label: qsTranslate("Studio", "Door")},
+                                    {key: "magicfield", label: qsTranslate("Studio", "Magic Field")},
+                                    {key: "teleport", label: qsTranslate("Studio", "Teleport")},
+                                    {key: "bed", label: qsTranslate("Studio", "Bed")},
+                                    {key: "key", label: qsTranslate("Studio", "Key")},
+                                    {key: "podium", label: qsTranslate("Studio", "Podium")}
                                 ]
                                 delegate: TypeChoice {
                                     required property var modelData
@@ -276,7 +276,7 @@ DmeDialog {
                 ColumnLayout {
                     anchors { fill: parent; margins: 11 }
                     spacing: 9
-                    SectionLabel { text: "Properties" }
+                    SectionLabel { text: qsTranslate("Studio", "Properties") }
                     Separator {}
                     Flickable {
                         id: propertiesScroll
@@ -293,21 +293,21 @@ DmeDialog {
                             columns: 2
                             columnSpacing: 8
                             rowSpacing: 5
-                            PropertyCheck { id: unpassable; propertyKey: "unpassable"; text: "Unpassable" }
-                            PropertyCheck { id: unmovable; propertyKey: "unmovable"; text: "Unmovable" }
-                            PropertyCheck { id: blockMissiles; propertyKey: "blockmissiles"; text: "Block Missiles" }
-                            PropertyCheck { id: blockPathfinder; propertyKey: "blockpathfinder"; text: "Block Pathfinder" }
-                            PropertyCheck { id: readable; propertyKey: "readable"; text: "Readable" }
-                            PropertyCheck { id: writeable; propertyKey: "writeable"; text: "Writeable" }
-                            PropertyCheck { id: pickupable; propertyKey: "pickupable"; text: "Pickupable" }
-                            PropertyCheck { id: stackable; propertyKey: "stackable"; text: "Stackable" }
-                            PropertyCheck { id: rotatable; propertyKey: "rotatable"; text: "Rotatable" }
-                            PropertyCheck { id: hangable; propertyKey: "hangable"; text: "Hangable" }
-                            PropertyCheck { id: hookEast; propertyKey: "hookeast"; text: "Hook East" }
-                            PropertyCheck { id: hookSouth; propertyKey: "hooksouth"; text: "Hook South" }
-                            PropertyCheck { id: hasElevation; propertyKey: "haselevation"; text: "Has Elevation" }
-                            PropertyCheck { id: ignoreLook; propertyKey: "ignorelook"; text: "Ignore Look" }
-                            PropertyCheck { id: floorChange; propertyKey: "floorchange"; text: "Floor Change" }
+                            PropertyCheck { id: unpassable; propertyKey: "unpassable"; text: qsTranslate("Studio", "Unpassable") }
+                            PropertyCheck { id: unmovable; propertyKey: "unmovable"; text: qsTranslate("Studio", "Unmovable") }
+                            PropertyCheck { id: blockMissiles; propertyKey: "blockmissiles"; text: qsTranslate("Studio", "Block Missiles") }
+                            PropertyCheck { id: blockPathfinder; propertyKey: "blockpathfinder"; text: qsTranslate("Studio", "Block Pathfinder") }
+                            PropertyCheck { id: readable; propertyKey: "readable"; text: qsTranslate("Studio", "Readable") }
+                            PropertyCheck { id: writeable; propertyKey: "writeable"; text: qsTranslate("Studio", "Writeable") }
+                            PropertyCheck { id: pickupable; propertyKey: "pickupable"; text: qsTranslate("Studio", "Pickupable") }
+                            PropertyCheck { id: stackable; propertyKey: "stackable"; text: qsTranslate("Studio", "Stackable") }
+                            PropertyCheck { id: rotatable; propertyKey: "rotatable"; text: qsTranslate("Studio", "Rotatable") }
+                            PropertyCheck { id: hangable; propertyKey: "hangable"; text: qsTranslate("Studio", "Hangable") }
+                            PropertyCheck { id: hookEast; propertyKey: "hookeast"; text: qsTranslate("Studio", "Hook East") }
+                            PropertyCheck { id: hookSouth; propertyKey: "hooksouth"; text: qsTranslate("Studio", "Hook South") }
+                            PropertyCheck { id: hasElevation; propertyKey: "haselevation"; text: qsTranslate("Studio", "Has Elevation") }
+                            PropertyCheck { id: ignoreLook; propertyKey: "ignorelook"; text: qsTranslate("Studio", "Ignore Look") }
+                            PropertyCheck { id: floorChange; propertyKey: "floorchange"; text: qsTranslate("Studio", "Floor Change") }
                         }
                         DmeScrollBar { anchors { right: parent.right; top: parent.top; bottom: parent.bottom } flickable: propertiesScroll }
                     }
@@ -324,10 +324,10 @@ DmeDialog {
                     RowLayout {
                         Layout.fillWidth: true
                         Layout.leftMargin: 4; Layout.rightMargin: 4; Layout.topMargin: 4
-                        SectionLabel { text: "Result"; Layout.fillWidth: true }
+                        SectionLabel { text: qsTranslate("Studio", "Result"); Layout.fillWidth: true }
                         Text {
                             objectName: "findItemResultCount"
-                            text: dialog.total + (dialog.truncated ? "+ matches" : " match(es)")
+                            text: dialog.total + (dialog.truncated ? qsTranslate("Studio", "+ matches") : qsTranslate("Studio", " match(es)"))
                             color: dialog.truncated ? "#e3b341" : dialog.secondary
                             font.family: "Segoe UI"; font.pixelSize: 11
                         }
@@ -367,14 +367,14 @@ DmeDialog {
                                 spacing: 2
                                 Text {
                                     width: parent.width
-                                    text: resultRow.modelData.name || "Unknown item"
+                                    text: resultRow.modelData.name || qsTranslate("Studio", "Unknown item")
                                     color: dialog.foreground
                                     font.family: "Segoe UI"; font.pixelSize: 12; font.weight: Font.DemiBold
                                     elide: Text.ElideRight
                                 }
                                 Text {
                                     width: parent.width
-                                    text: "Server " + resultRow.modelData.serverId + "   Client " + resultRow.modelData.clientId
+                                    text: qsTranslate("Studio", "Server ") + resultRow.modelData.serverId + "   Client " + resultRow.modelData.clientId
                                     color: dialog.secondary
                                     font.family: "Segoe UI"; font.pixelSize: 11
                                     elide: Text.ElideRight
@@ -401,7 +401,7 @@ DmeDialog {
                             horizontalAlignment: Text.AlignHCenter
                             wrapMode: Text.WordWrap
                             visible: dialog.results.length === 0
-                            text: "No matches for your search."
+                            text: qsTranslate("Studio", "No matches for your search.")
                             color: dialog.secondary
                             font.family: "Segoe UI"; font.pixelSize: 12
                         }
@@ -418,7 +418,7 @@ DmeDialog {
             Item { Layout.fillWidth: true }
             DmeButton {
                 objectName: "findItemAccept"
-                text: "OK"
+                text: qsTranslate("Studio", "OK")
                 Layout.preferredWidth: 90; Layout.preferredHeight: 32
                 enabled: resultList.currentIndex >= 0
                 variant: "primary"
@@ -426,7 +426,7 @@ DmeDialog {
             }
             DmeButton {
                 objectName: "findItemCancel"
-                text: "Cancel"
+                text: qsTranslate("Studio", "Cancel")
                 Layout.preferredWidth: 90; Layout.preferredHeight: 32
                 onClicked: dialog.close()
             }
@@ -455,7 +455,7 @@ DmeDialog {
         id: modeButton
         property string mode: ""
         property string labelText: ""
-        text: "Find by " + labelText
+        text: qsTranslate("Studio", "Find by ") + labelText
         checked: dialog.searchMode === mode
         Accessible.name: text
         onClicked: dialog.chooseMode(mode)
@@ -475,7 +475,7 @@ DmeDialog {
             }
             Column {
                 Layout.fillWidth: true
-                Text { text: "Find by"; color: dialog.secondary; font.family: "Segoe UI"; font.pixelSize: 11 }
+                Text { text: qsTranslate("Studio", "Find by"); color: dialog.secondary; font.family: "Segoe UI"; font.pixelSize: 11 }
                 Text { width: parent.width; text: modeButton.labelText; color: dialog.foreground; font.family: "Segoe UI"; font.pixelSize: 12; elide: Text.ElideRight }
             }
         }

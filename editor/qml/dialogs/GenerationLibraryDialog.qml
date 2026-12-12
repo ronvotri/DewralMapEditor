@@ -67,7 +67,7 @@ DmeDialog {
     palette.highlightedText: Colors.c("text")
     font.family: "Segoe UI"
     font.pixelSize: 12
-    title: "Procedural Brush & Library"
+    title: qsTranslate("Studio", "Procedural Brush & Library")
     modal: false; dim: false
     width: Math.min(590, parent ? parent.width - 24 : 590)
     height: Math.min(730, parent ? parent.height - 24 : 730)
@@ -344,23 +344,23 @@ DmeDialog {
         spacing: 8
         RowLayout {
             Layout.fillWidth: true
-            DmeTextField { id: resourceName; Layout.fillWidth: true; placeholderText: "Resource name"; text: "My map style" }
-            DmeButton { text: "Close"; onClicked: dialog.close() }
+            DmeTextField { id: resourceName; Layout.fillWidth: true; placeholderText: qsTranslate("Studio", "Resource name"); text: qsTranslate("Studio", "My map style") }
+            DmeButton { text: qsTranslate("Studio", "Close"); onClicked: dialog.close() }
         }
         TabBar {
             id: tab; Layout.fillWidth: true
-            TabButton { text: "Examples" }
-            TabButton { text: "Styles" }
-            TabButton { text: "Brush" }
-            TabButton { text: "Prefabs" }
-            TabButton { text: "Legacy" }
-            TabButton { text: "Struktury" }
+            TabButton { text: qsTranslate("Studio", "Examples") }
+            TabButton { text: qsTranslate("Studio", "Styles") }
+            TabButton { text: qsTranslate("Studio", "Brush") }
+            TabButton { text: qsTranslate("Studio", "Prefabs") }
+            TabButton { text: qsTranslate("Studio", "Legacy") }
+            TabButton { text: qsTranslate("Studio", "Struktury") }
         }
         StackLayout {
             currentIndex: tab.currentIndex; enabled: dialog.profileReady; Layout.fillWidth: true; Layout.fillHeight: true
             ColumnLayout {
-                Label { text: "Select a finished map fragment, then save a copied example."; wrapMode: Text.WordWrap; Layout.fillWidth: true }
-                DmeButton { text: "Capture selected map fragment"; enabled: !dialog.library.busy && dialog.mapCtrl.selectionCount > 0
+                Label { text: qsTranslate("Studio", "Select a finished map fragment, then save a copied example."); wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                DmeButton { text: qsTranslate("Studio", "Capture selected map fragment"); enabled: !dialog.library.busy && dialog.mapCtrl.selectionCount > 0
                     onClicked: dialog.report(dialog.library.capture(resourceName.text, dialog.mapCtrl.generationExample())) }
                 ScrollView {
                     Layout.fillWidth: true; Layout.fillHeight: true; clip: true
@@ -376,28 +376,28 @@ DmeDialog {
                                     checked: dialog.selectedExamples.indexOf(modelData.id) >= 0
                                     onToggled: dialog.selectedExamples = dialog.toggle(dialog.selectedExamples, modelData.id, checked)
                                 }
-                                DmeButton { text: "Delete"; enabled: !dialog.library.busy; onClicked: dialog.report(dialog.library.remove(modelData.id)) }
+                                DmeButton { text: qsTranslate("Studio", "Delete"); enabled: !dialog.library.busy; onClicked: dialog.report(dialog.library.remove(modelData.id)) }
                             }
                         }
                     }
                 }
-                Label { text: "Import only a chosen OTBM fragment:" }
+                Label { text: qsTranslate("Studio", "Import only a chosen OTBM fragment:") }
                 RowLayout {
                     Label { text: "X" } SpinBox { id: importX; from: 0; to: 65535; value: 100; editable: true; Layout.preferredWidth: 100 }
                     Label { text: "Y" } SpinBox { id: importY; from: 0; to: 65535; value: 100; editable: true; Layout.preferredWidth: 100 }
                     Label { text: "Z" } SpinBox { id: importZ; from: 0; to: 15; value: 7; editable: true; Layout.preferredWidth: 85 }
                 }
                 RowLayout {
-                    Label { text: "Width" } SpinBox { id: importW; from: 3; to: 200; value: 32; editable: true; Layout.preferredWidth: 95 }
-                    Label { text: "Height" } SpinBox { id: importH; from: 3; to: 200; value: 32; editable: true; Layout.preferredWidth: 95 }
-                    Label { text: "Floors" } SpinBox { id: importFloors; from: 1; to: 16; value: 1; Layout.preferredWidth: 75 }
+                    Label { text: qsTranslate("Studio", "Width") } SpinBox { id: importW; from: 3; to: 200; value: 32; editable: true; Layout.preferredWidth: 95 }
+                    Label { text: qsTranslate("Studio", "Height") } SpinBox { id: importH; from: 3; to: 200; value: 32; editable: true; Layout.preferredWidth: 95 }
+                    Label { text: qsTranslate("Studio", "Floors") } SpinBox { id: importFloors; from: 1; to: 16; value: 1; Layout.preferredWidth: 75 }
                 }
-                DmeButton { text: "Choose OTBM and import fragment…"; enabled: !dialog.library.busy; onClicked: sourceFile.open() }
+                DmeButton { text: qsTranslate("Studio", "Choose OTBM and import fragment…"); enabled: !dialog.library.busy; onClicked: sourceFile.open() }
             }
             ColumnLayout {
-                Label { text: "Check examples and allowed prefabs, then learn a reusable local style. Buildings remain complete prefabs."; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                Label { text: qsTranslate("Studio", "Check examples and allowed prefabs, then learn a reusable local style. Buildings remain complete prefabs."); wrapMode: Text.WordWrap; Layout.fillWidth: true }
                 DmeButton {
-                    text: "Learn style from checked examples"; enabled: !dialog.library.busy && dialog.selectedExamples.length > 0
+                    text: qsTranslate("Studio", "Learn style from checked examples"); enabled: !dialog.library.busy && dialog.selectedExamples.length > 0
                     onClicked: {
                         const prefabs = dialog.prefabModel.filter(p => dialog.selectedPrefabs.indexOf(p.name) >= 0);
                         if (!dialog.library.learnStyle(resourceName.text, dialog.selectedExamples, prefabs, {procedural:true,recipes:dialog.recipes.map(r=>dialog.library.load(r.id).recipe)})) dialog.message = dialog.library.status;
@@ -408,78 +408,78 @@ DmeDialog {
                     delegate: RowLayout {
                         required property var modelData; width: ListView.view.width
                         Label { text: modelData.name; Layout.fillWidth: true }
-                        DmeButton { text: "Use"; onClicked: {dialog.mapCtrl.invalidateGeneration();styleChoice.currentIndex = dialog.styles.findIndex(e => e.id === modelData.id);const model=dialog.library.load(modelData.id).model;spacing.value=model ? model.decorationSpacing || 1 : 1;tab.currentIndex = 2;} }
-                        DmeButton { text: "Delete"; enabled: !dialog.library.busy; onClicked: dialog.report(dialog.library.remove(modelData.id)) }
+                        DmeButton { text: qsTranslate("Studio", "Use"); onClicked: {dialog.mapCtrl.invalidateGeneration();styleChoice.currentIndex = dialog.styles.findIndex(e => e.id === modelData.id);const model=dialog.library.load(modelData.id).model;spacing.value=model ? model.decorationSpacing || 1 : 1;tab.currentIndex = 2;} }
+                        DmeButton { text: qsTranslate("Studio", "Delete"); enabled: !dialog.library.busy; onClicked: dialog.report(dialog.library.remove(modelData.id)) }
                     }
                 }
-                Label { text: "Styles and samples belong to the loaded client profile. No internet or external generator is required."; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                Label { text: qsTranslate("Studio", "Styles and samples belong to the loaded client profile. No internet or external generator is required."); wrapMode: Text.WordWrap; Layout.fillWidth: true }
             }
             ScrollView {
                 Layout.fillWidth: true; Layout.fillHeight: true; clip: true
                 ColumnLayout {
                     width: dialog.availableWidth - 16; spacing: 8
-                    Label { text: "Choose a style, paint corridors or rooms, then Apply. Prefabs and saved plans use the same preview."; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                    Label { text: qsTranslate("Studio", "Choose a style, paint corridors or rooms, then Apply. Prefabs and saved plans use the same preview."); wrapMode: Text.WordWrap; Layout.fillWidth: true }
                     ComboBox { id: styleChoice; Layout.fillWidth: true; model: dialog.styles; textRole: "name"; onActivated: {dialog.mapCtrl.invalidateGeneration();const model=dialog.library.load(dialog.styleId).model;spacing.value=model ? model.decorationSpacing || 1 : 1;dialog.queueLivePreview();} }
                     RowLayout {
-                        DmeButton { objectName: "proceduralCorridor"; text: "Corridor"; checked: dialog.mapCtrl.generationPaintMode === 3; enabled: !!dialog.styleId; onClicked: dialog.armBrush(checked?0:3) }
-                        DmeButton { objectName: "proceduralRoom"; text: "Room"; checked: dialog.mapCtrl.generationPaintMode === 4; enabled: !!dialog.styleId; onClicked: {if(!checked&&brushWidth.value<11)brushWidth.value=17;dialog.armBrush(checked?0:4);} }
-                        DmeButton { text: "Prefab"; checked: dialog.mapCtrl.generationPaintMode === 5; enabled: dialog.brushPrefabs.length>0; onClicked: dialog.armBrush(checked?0:5) }
-                        DmeButton { text: "Stop"; onClicked: dialog.mapCtrl.generationPaintMode=0 }
+                        DmeButton { objectName: "proceduralCorridor"; text: qsTranslate("Studio", "Corridor"); checked: dialog.mapCtrl.generationPaintMode === 3; enabled: !!dialog.styleId; onClicked: dialog.armBrush(checked?0:3) }
+                        DmeButton { objectName: "proceduralRoom"; text: qsTranslate("Studio", "Room"); checked: dialog.mapCtrl.generationPaintMode === 4; enabled: !!dialog.styleId; onClicked: {if(!checked&&brushWidth.value<11)brushWidth.value=17;dialog.armBrush(checked?0:4);} }
+                        DmeButton { text: qsTranslate("Studio", "Prefab"); checked: dialog.mapCtrl.generationPaintMode === 5; enabled: dialog.brushPrefabs.length>0; onClicked: dialog.armBrush(checked?0:5) }
+                        DmeButton { text: qsTranslate("Studio", "Stop"); onClicked: dialog.mapCtrl.generationPaintMode=0 }
                     }
                     RowLayout {
-                        Label { text: "Brush width" }
+                        Label { text: qsTranslate("Studio", "Brush width") }
                         SpinBox { id: brushWidth; objectName: "proceduralWidth"; from: 3; to: 63; value: 7; editable: true; onValueModified: dialog.mapCtrl.generationBrushWidth=value }
-                        Label { text: "Irregularity" }
+                        Label { text: qsTranslate("Studio", "Irregularity") }
                         SpinBox { id: roughness; from: 0; to: 100; value: 35; editable: true; onValueModified: dialog.mapCtrl.generationBrushRoughness=value }
                     }
-                    CheckBox { id: livePreview; objectName: "proceduralLivePreview"; text: "Update preview while painting"; checked: true; onToggled: {if(checked)dialog.queueLivePreview();else{liveTimer.stop();dialog.previewDirty=false;}} }
-                    CheckBox { id: connectRooms; text: "Connect new rooms to the pending area"; checked: true; onToggled: dialog.mapCtrl.generationConnectRooms=checked }
+                    CheckBox { id: livePreview; objectName: "proceduralLivePreview"; text: qsTranslate("Studio", "Update preview while painting"); checked: true; onToggled: {if(checked)dialog.queueLivePreview();else{liveTimer.stop();dialog.previewDirty=false;}} }
+                    CheckBox { id: connectRooms; text: qsTranslate("Studio", "Connect new rooms to the pending area"); checked: true; onToggled: dialog.mapCtrl.generationConnectRooms=checked }
                     ComboBox { id: stampPrefabChoice; Layout.fillWidth: true; visible: dialog.brushPrefabs.length>0; model: dialog.brushPrefabs; textRole: "name" }
-                    CheckBox { id: advanced; objectName: "proceduralAdvanced"; text: "Area editing and saved plans" }
+                    CheckBox { id: advanced; objectName: "proceduralAdvanced"; text: qsTranslate("Studio", "Area editing and saved plans") }
                     RowLayout {
                         visible: advanced.checked
-                        DmeButton { text: "Paint mask"; checked: dialog.mapCtrl.generationPaintMode === 1; onClicked: dialog.mapCtrl.generationPaintMode = checked ? 0 : 1 }
-                        DmeButton { text: "Paint path"; checked: dialog.mapCtrl.generationPaintMode === 2; onClicked: dialog.mapCtrl.generationPaintMode = checked ? 0 : 2 }
-                        DmeButton { text: "Stop"; onClicked: dialog.mapCtrl.generationPaintMode = 0 }
+                        DmeButton { text: qsTranslate("Studio", "Paint mask"); checked: dialog.mapCtrl.generationPaintMode === 1; onClicked: dialog.mapCtrl.generationPaintMode = checked ? 0 : 1 }
+                        DmeButton { text: qsTranslate("Studio", "Paint path"); checked: dialog.mapCtrl.generationPaintMode === 2; onClicked: dialog.mapCtrl.generationPaintMode = checked ? 0 : 2 }
+                        DmeButton { text: qsTranslate("Studio", "Stop"); onClicked: dialog.mapCtrl.generationPaintMode = 0 }
                     }
                     Label { text: dialog.mapCtrl.generationMask.length + " cells · " + dialog.mapCtrl.generationPaths.length + " path cells. Left drag adds; right drag erases."; wrapMode: Text.WordWrap; Layout.fillWidth: true }
                     RowLayout {
                         visible: advanced.checked
-                        DmeButton { text: "Mask from selection"; onClicked: dialog.mapCtrl.generationMaskFromSelection(false) }
-                        DmeButton { text: "Extend with selection"; onClicked: dialog.mapCtrl.generationMaskFromSelection(true) }
-                        DmeButton { text: "Clear"; onClicked: { dialog.mapCtrl.setGenerationMask([], []); dialog.pins = []; } }
+                        DmeButton { text: qsTranslate("Studio", "Mask from selection"); onClicked: dialog.mapCtrl.generationMaskFromSelection(false) }
+                        DmeButton { text: qsTranslate("Studio", "Extend with selection"); onClicked: dialog.mapCtrl.generationMaskFromSelection(true) }
+                        DmeButton { text: qsTranslate("Studio", "Clear"); onClicked: { dialog.mapCtrl.setGenerationMask([], []); dialog.pins = []; } }
                     }
                     RowLayout {
-                        Label { text: "Seed" } SpinBox { id: seed; from: 1; to: 2147483646; value: 1; editable: true; Layout.preferredWidth: 175; onValueModified: {dialog.mapCtrl.generationBrushSeed=value;dialog.mapCtrl.invalidateGeneration();dialog.queueLivePreview();} }
-                        Label { text: "Decor spacing" } SpinBox { id: spacing; from: 0; to: 16; value: 1; onValueModified: {dialog.mapCtrl.invalidateGeneration();dialog.queueLivePreview();} }
+                        Label { text: qsTranslate("Studio", "Seed") } SpinBox { id: seed; from: 1; to: 2147483646; value: 1; editable: true; Layout.preferredWidth: 175; onValueModified: {dialog.mapCtrl.generationBrushSeed=value;dialog.mapCtrl.invalidateGeneration();dialog.queueLivePreview();} }
+                        Label { text: qsTranslate("Studio", "Decor spacing") } SpinBox { id: spacing; from: 0; to: 16; value: 1; onValueModified: {dialog.mapCtrl.invalidateGeneration();dialog.queueLivePreview();} }
                     }
-                    CheckBox { id: replace; text: "Replace contents inside the mask (default: preserve)"; onToggled: {dialog.mapCtrl.invalidateGeneration();dialog.queueLivePreview();} }
-                    CheckBox { id: monsters; text: "Include learned monsters and spawns · NPCs stay manual"; onToggled: {dialog.mapCtrl.invalidateGeneration();dialog.queueLivePreview();} }
+                    CheckBox { id: replace; text: qsTranslate("Studio", "Replace contents inside the mask (default: preserve)"); onToggled: {dialog.mapCtrl.invalidateGeneration();dialog.queueLivePreview();} }
+                    CheckBox { id: monsters; text: qsTranslate("Studio", "Include learned monsters and spawns · NPCs stay manual"); onToggled: {dialog.mapCtrl.invalidateGeneration();dialog.queueLivePreview();} }
                     RowLayout {
-                        DmeButton { text: "Preview"; enabled: !dialog.library.busy && !!dialog.styleId; onClicked: dialog.generate() }
-                        DmeButton { text: "New variant"; enabled: !dialog.library.busy && !!dialog.styleId; onClicked: {seed.value = seed.value >= seed.to ? 1 : seed.value + 1; dialog.generate();} }
-                        DmeButton { text: "Apply"; enabled: !dialog.library.busy && dialog.mapCtrl.generationPreviewActive; onClicked: dialog.applyPending() }
-                        DmeButton { text: "Discard"; onClicked: dialog.discardPending() }
+                        DmeButton { text: qsTranslate("Studio", "Preview"); enabled: !dialog.library.busy && !!dialog.styleId; onClicked: dialog.generate() }
+                        DmeButton { text: qsTranslate("Studio", "New variant"); enabled: !dialog.library.busy && !!dialog.styleId; onClicked: {seed.value = seed.value >= seed.to ? 1 : seed.value + 1; dialog.generate();} }
+                        DmeButton { text: qsTranslate("Studio", "Apply"); enabled: !dialog.library.busy && dialog.mapCtrl.generationPreviewActive; onClicked: dialog.applyPending() }
+                        DmeButton { text: qsTranslate("Studio", "Discard"); onClicked: dialog.discardPending() }
                     }
-                    DmeButton { visible: advanced.checked; text: "Regenerate selected part of preview"; enabled: !dialog.library.busy && dialog.mapCtrl.generationPreviewActive && dialog.mapCtrl.selectionCount > 0; onClicked: {seed.value = seed.value >= seed.to ? 1 : seed.value + 1; dialog.generate(true);} }
+                    DmeButton { visible: advanced.checked; text: qsTranslate("Studio", "Regenerate selected part of preview"); enabled: !dialog.library.busy && dialog.mapCtrl.generationPreviewActive && dialog.mapCtrl.selectionCount > 0; onClicked: {seed.value = seed.value >= seed.to ? 1 : seed.value + 1; dialog.generate(true);} }
                     RowLayout {
                         visible: advanced.checked
                         DmeButton { text: dialog.blueprintId ? "Update saved plan" : "Save plan"; enabled: !dialog.library.busy; onClicked: dialog.report(dialog.library.saveBlueprint(resourceName.text, dialog.blueprint(), dialog.blueprintId)) }
-                        DmeButton { text: "Save as new"; enabled: !dialog.library.busy; onClicked: {dialog.blueprintId="";dialog.report(dialog.library.saveBlueprint(resourceName.text, dialog.blueprint()));} }
+                        DmeButton { text: qsTranslate("Studio", "Save as new"); enabled: !dialog.library.busy; onClicked: {dialog.blueprintId="";dialog.report(dialog.library.saveBlueprint(resourceName.text, dialog.blueprint()));} }
                     }
                     Repeater {
                         model: advanced.checked ? dialog.blueprints : []
                         delegate: RowLayout {
                             required property var modelData; Layout.fillWidth: true
                             DmeButton { text: modelData.name; Layout.fillWidth: true; onClicked: dialog.loadBlueprint(modelData) }
-                            DmeButton { text: "Delete"; enabled: !dialog.library.busy; onClicked: dialog.report(dialog.library.remove(modelData.id)) }
+                            DmeButton { text: qsTranslate("Studio", "Delete"); enabled: !dialog.library.busy; onClicked: dialog.report(dialog.library.remove(modelData.id)) }
                         }
                     }
                 }
             }
             ColumnLayout {
-                Label { text: "Select an entire building across its floors to save a prefab. Check which prefabs the style may use; exact matches in examples teach their frequency."; wrapMode: Text.WordWrap; Layout.fillWidth: true }
-                DmeButton { text: "Save selection as prefab"; enabled: !dialog.library.busy && dialog.mapCtrl.selectionCount > 0; onClicked: dialog.report(dialog.mapCtrl.saveSelectionAsPrefab(resourceName.text, "Generation Library")) }
+                Label { text: qsTranslate("Studio", "Select an entire building across its floors to save a prefab. Check which prefabs the style may use; exact matches in examples teach their frequency."); wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                DmeButton { text: qsTranslate("Studio", "Save selection as prefab"); enabled: !dialog.library.busy && dialog.mapCtrl.selectionCount > 0; onClicked: dialog.report(dialog.mapCtrl.saveSelectionAsPrefab(resourceName.text, "Generation Library")) }
                 ScrollView {
                     Layout.fillWidth: true; Layout.fillHeight: true; clip: true
                     Column {
@@ -495,44 +495,44 @@ DmeDialog {
                         }
                     }
                 }
-                Label { text: "Pin a prefab at an exact position in the blueprint:" }
+                Label { text: qsTranslate("Studio", "Pin a prefab at an exact position in the blueprint:") }
                 ComboBox { id: pinPrefab; Layout.fillWidth: true; model: dialog.prefabModel; textRole: "name" }
                 RowLayout {
                     SpinBox { id: pinX; from: 0; to: 65535; value: Math.max(0, dialog.mapCtrl.hoverX); editable: true; Layout.preferredWidth: 125 }
                     SpinBox { id: pinY; from: 0; to: 65535; value: Math.max(0, dialog.mapCtrl.hoverY); editable: true; Layout.preferredWidth: 125 }
                     SpinBox { id: pinZ; from: 0; to: 15; value: dialog.mapCtrl.floor; editable: true; Layout.preferredWidth: 85 }
-                    DmeButton { text: "Pin"; enabled: pinPrefab.currentIndex >= 0; onClicked: { dialog.pins = dialog.pins.concat([{name:dialog.prefabModel[pinPrefab.currentIndex].name,x:pinX.value,y:pinY.value,z:pinZ.value}]); dialog.mapCtrl.invalidateGeneration(); } }
+                    DmeButton { text: qsTranslate("Studio", "Pin"); enabled: pinPrefab.currentIndex >= 0; onClicked: { dialog.pins = dialog.pins.concat([{name:dialog.prefabModel[pinPrefab.currentIndex].name,x:pinX.value,y:pinY.value,z:pinZ.value}]); dialog.mapCtrl.invalidateGeneration(); } }
                 }
                 Repeater {
                     model: dialog.pins
                     delegate: RowLayout {
                         required property var modelData; required property int index
                         Label { text: modelData.name + " @ " + modelData.x + ", " + modelData.y + ", " + modelData.z; Layout.fillWidth: true }
-                        DmeButton { text: "Unpin"; onClicked: { dialog.pins = dialog.pins.filter((p,i) => i !== index); dialog.mapCtrl.invalidateGeneration(); } }
+                        DmeButton { text: qsTranslate("Studio", "Unpin"); onClicked: { dialog.pins = dialog.pins.filter((p,i) => i !== index); dialog.mapCtrl.invalidateGeneration(); } }
                     }
                 }
             }
             ColumnLayout {
-                Label { text: "Existing Tile Map Generator recipes and AI blueprints retain their original format and engine."; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                Label { text: qsTranslate("Studio", "Existing Tile Map Generator recipes and AI blueprints retain their original format and engine."); wrapMode: Text.WordWrap; Layout.fillWidth: true }
                 ListView {
                     Layout.fillWidth: true; Layout.fillHeight: true; clip: true; model: Backend.tileMapGenProfiles.profiles
-                    delegate: Label { required property var modelData; width: ListView.view.width; text: "Legacy · " + modelData.name }
+                    delegate: Label { required property var modelData; width: ListView.view.width; text: qsTranslate("Studio", "Legacy · ") + modelData.name }
                 }
-                DmeButton { text: "Open legacy Tile Map Generator…"; onClicked: dialog.legacyRequested() }
+                DmeButton { text: qsTranslate("Studio", "Open legacy Tile Map Generator…"); onClicked: dialog.legacyRequested() }
             }
             ColumnLayout {
-                Label {Layout.fillWidth: true;wrapMode: Text.WordWrap;text: "Zbuduj strukturę z całych prefabów. Przesunięcia liczymy od miejsca kliknięcia."}
+                Label {Layout.fillWidth: true;wrapMode: Text.WordWrap;text: qsTranslate("Studio", "Zbuduj strukturę z całych prefabów. Przesunięcia liczymy od miejsca kliknięcia.")}
                 ComboBox {id: recipePrefab;Layout.fillWidth: true;model: dialog.prefabModel;textRole: "name"}
                 RowLayout {
                     Label {text: "X"} SpinBox {id: partX;from: -1024;to: 1024;editable: true;Layout.preferredWidth: 90}
                     Label {text: "Y"} SpinBox {id: partY;from: -1024;to: 1024;editable: true;Layout.preferredWidth: 90}
-                    Label {text: "Piętro"} SpinBox {id: partZ;from: -15;to: 15;editable: true;Layout.preferredWidth: 85}
+                    Label {text: qsTranslate("Studio", "Piętro")} SpinBox {id: partZ;from: -15;to: 15;editable: true;Layout.preferredWidth: 85}
                 }
                 ComboBox {id: repeatPart;Layout.fillWidth: true;model: ["Stała część", "Powtarzany odcinek mostu", "Końcowa część przesuwana z mostem"]}
                 RowLayout {
-                    Label {text: "Krok X"} SpinBox {id: stepX;from: -64;to: 64;value: 1;editable: true;Layout.preferredWidth: 85}
-                    Label {text: "Krok Y"} SpinBox {id: stepY;from: -64;to: 64;editable: true;Layout.preferredWidth: 85}
-                    DmeButton {objectName: "recipePartAdd";text: "Dodaj część";enabled: recipePrefab.currentIndex>=0;onClicked: {
+                    Label {text: qsTranslate("Studio", "Krok X")} SpinBox {id: stepX;from: -64;to: 64;value: 1;editable: true;Layout.preferredWidth: 85}
+                    Label {text: qsTranslate("Studio", "Krok Y")} SpinBox {id: stepY;from: -64;to: 64;editable: true;Layout.preferredWidth: 85}
+                    DmeButton {objectName: "recipePartAdd";text: qsTranslate("Studio", "Dodaj część");enabled: recipePrefab.currentIndex>=0;onClicked: {
                         dialog.recipeParts=dialog.recipeParts.concat([{prefab:dialog.prefabModel[recipePrefab.currentIndex].name,dx:partX.value,dy:partY.value,dz:partZ.value,repeat:repeatPart.currentIndex===1,afterSpan:repeatPart.currentIndex===2,stepX:stepX.value,stepY:stepY.value,stepZ:0}]);
                     }}
                 }
@@ -541,46 +541,46 @@ DmeDialog {
                         Repeater {model: dialog.recipeParts
                             delegate: RowLayout {required property var modelData;required property int index;width: parent.width
                                 Label {Layout.fillWidth: true;text: modelData.prefab+" · "+modelData.dx+", "+modelData.dy+", "+modelData.dz+(modelData.repeat?" · odcinek":modelData.afterSpan?" · koniec":"")}
-                                DmeButton {text: "Usuń";onClicked: dialog.recipeParts=dialog.recipeParts.filter((p,i)=>i!==index)}
+                                DmeButton {text: qsTranslate("Studio", "Usuń");onClicked: dialog.recipeParts=dialog.recipeParts.filter((p,i)=>i!==index)}
                             }
                         }
                     }
                 }
-                CheckBox {id: showConnections;text: "Sprawdzaj połączenia przejść"}
+                CheckBox {id: showConnections;text: qsTranslate("Studio", "Sprawdzaj połączenia przejść")}
                 GridLayout {visible: showConnections.checked;columns: 4
-                    Label {text: "Wejście"}
+                    Label {text: qsTranslate("Studio", "Wejście")}
                     SpinBox {id: portAX;from: -1024;to: 1024;editable: true;Layout.preferredWidth: 85}
                     SpinBox {id: portAY;from: -1024;to: 1024;editable: true;Layout.preferredWidth: 85}
                     SpinBox {id: portAZ;from: -15;to: 15;editable: true;Layout.preferredWidth: 85}
-                    Label {text: "Wyjście"}
+                    Label {text: qsTranslate("Studio", "Wyjście")}
                     SpinBox {id: portBX;from: -1024;to: 1024;editable: true;Layout.preferredWidth: 85}
                     SpinBox {id: portBY;from: -1024;to: 1024;editable: true;Layout.preferredWidth: 85}
                     SpinBox {id: portBZ;from: -15;to: 15;editable: true;Layout.preferredWidth: 85}
-                    DmeButton {Layout.columnSpan: 4;text: "Dodaj połączenie ("+dialog.recipeConnections.length+")";onClicked: dialog.recipeConnections=dialog.recipeConnections.concat([{from:{dx:portAX.value,dy:portAY.value,dz:portAZ.value},to:{dx:portBX.value,dy:portBY.value,dz:portBZ.value}}])}
+                    DmeButton {Layout.columnSpan: 4;text: qsTranslate("Studio", "Dodaj połączenie (")+dialog.recipeConnections.length+")";onClicked: dialog.recipeConnections=dialog.recipeConnections.concat([{from:{dx:portAX.value,dy:portAY.value,dz:portAZ.value},to:{dx:portBX.value,dy:portBY.value,dz:portBZ.value}}])}
                 }
-                DmeButton {objectName: "recipeSave";text: "Zapisz strukturę i dodaj do wzorca";enabled: !!dialog.styleId&&dialog.recipeParts.length>0&&!dialog.library.busy;onClicked: {
+                DmeButton {objectName: "recipeSave";text: qsTranslate("Studio", "Zapisz strukturę i dodaj do wzorca");enabled: !!dialog.styleId&&dialog.recipeParts.length>0&&!dialog.library.busy;onClicked: {
                     const saved=dialog.library.saveRecipe(resourceName.text,{parts:dialog.recipeParts,connections:dialog.recipeConnections});
                     if(!saved.success){dialog.message=saved.error;return;}
                     const attached=dialog.library.attachRecipe(dialog.styleId,saved.id,dialog.prefabModel);
                     if(attached.success){dialog.chooseStyle(dialog.styles.findIndex(s=>s.id===attached.id));dialog.recipeParts=[];dialog.recipeConnections=[];dialog.message="Struktura zapisana. Wybierz tryb Struktura w topbarze.";}else dialog.message=attached.error;
                 }}
                 RowLayout {
-                    DmeButton {text: "Eksportuj bibliotekę…";onClicked: packageExport.open()}
-                    DmeButton {text: "Importuj bibliotekę…";onClicked: packageImport.open()}
+                    DmeButton {text: qsTranslate("Studio", "Eksportuj bibliotekę…");onClicked: packageExport.open()}
+                    DmeButton {text: qsTranslate("Studio", "Importuj bibliotekę…");onClicked: packageImport.open()}
                 }
             }
         }
         ProgressBar { Layout.fillWidth: true; visible: dialog.library.busy; value: dialog.library.progress / 100 }
         RowLayout {
             Label { Layout.fillWidth: true; text: dialog.library.busy ? dialog.library.status : dialog.message; wrapMode: Text.WordWrap; maximumLineCount: 5 }
-            DmeButton { text: "Cancel"; visible: dialog.library.busy; onClicked: {dialog.waitingForPreview=false;dialog.library.cancel();} }
+            DmeButton { text: qsTranslate("Studio", "Cancel"); visible: dialog.library.busy; onClicked: {dialog.waitingForPreview=false;dialog.library.cancel();} }
         }
     }
     signal legacyRequested()
-    FileDialog {id: packageExport;title: "Eksport biblioteki proceduralnej";fileMode: FileDialog.SaveFile;nameFilters: ["Biblioteka DME (*.json)"];onAccepted: dialog.report(dialog.library.exportPackage(selectedFile.toString()))}
-    FileDialog {id: packageImport;title: "Import biblioteki proceduralnej";nameFilters: ["Biblioteka DME (*.json)"];onAccepted: dialog.report(dialog.library.importPackage(selectedFile.toString()))}
+    FileDialog {id: packageExport;title: qsTranslate("Studio", "Eksport biblioteki proceduralnej");fileMode: FileDialog.SaveFile;nameFilters: ["Biblioteka DME (*.json)"];onAccepted: dialog.report(dialog.library.exportPackage(selectedFile.toString()))}
+    FileDialog {id: packageImport;title: qsTranslate("Studio", "Import biblioteki proceduralnej");nameFilters: ["Biblioteka DME (*.json)"];onAccepted: dialog.report(dialog.library.importPackage(selectedFile.toString()))}
     FileDialog {
-        id: sourceFile; title: "Import a map example"; nameFilters: ["Tibia maps (*.otbm)"]
+        id: sourceFile; title: qsTranslate("Studio", "Import a map example"); nameFilters: ["Tibia maps (*.otbm)"]
         onAccepted: {
             const materials = dialog.mapCtrl.generationContext();
             if (!materials.success) { dialog.message = materials.error; return; }

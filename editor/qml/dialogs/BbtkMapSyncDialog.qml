@@ -9,7 +9,7 @@ import "../themes/fluent/Colors.js" as FluentColors
 DmeDialog {
     id: dialog
     required property var settings
-    title: "BBTK Map Sync"
+    title: qsTranslate("Studio", "BBTK Map Sync")
     movable: false
     // LazyToolHost deliberately has zero size. Use the window overlay rather
     // than that loader parent, otherwise the real dialog collapses to zero.
@@ -80,48 +80,48 @@ DmeDialog {
             spacing: 8
             Text {
                 width: parent.width; wrapMode: Text.Wrap; color: FluentColors.c("text")
-                text: "Original Source stays read-only. Save, analysis and backup are separate actions; nothing deploys automatically."
+                text: qsTranslate("Studio", "Original Source stays read-only. Save, analysis and backup are separate actions; nothing deploys automatically.")
             }
-            Text { text: "BBTK repository"; color: FluentColors.c("text") }
+            Text { text: qsTranslate("Studio", "BBTK repository"); color: FluentColors.c("text") }
             Row {
                 width: parent.width; spacing: 6
                 DmeTextField { id: repositoryField; objectName: "bbtkSyncRepository"; width: parent.width - 76; enabled: !dialog.service.busy }
-                DmeButton { text: "Browse"; width: 70; enabled: !dialog.service.busy; onClicked: dialog.choose("repository") }
+                DmeButton { text: qsTranslate("Studio", "Browse"); width: 70; enabled: !dialog.service.busy; onClicked: dialog.choose("repository") }
             }
-            Text { text: "Original Source (server folder)"; color: FluentColors.c("text") }
+            Text { text: qsTranslate("Studio", "Original Source (server folder)"); color: FluentColors.c("text") }
             Row {
                 width: parent.width; spacing: 6
                 DmeTextField { id: sourceField; objectName: "bbtkSyncSource"; width: parent.width - 76; enabled: !dialog.service.busy }
-                DmeButton { text: "Browse"; width: 70; enabled: !dialog.service.busy; onClicked: dialog.choose("source") }
+                DmeButton { text: qsTranslate("Studio", "Browse"); width: 70; enabled: !dialog.service.busy; onClicked: dialog.choose("source") }
             }
-            Text { text: "Immutable backups"; color: FluentColors.c("text") }
+            Text { text: qsTranslate("Studio", "Immutable backups"); color: FluentColors.c("text") }
             Row {
                 width: parent.width; spacing: 6
                 DmeTextField { id: backupField; width: parent.width - 76; enabled: !dialog.service.busy }
-                DmeButton { text: "Browse"; width: 70; enabled: !dialog.service.busy; onClicked: dialog.choose("backups") }
+                DmeButton { text: qsTranslate("Studio", "Browse"); width: 70; enabled: !dialog.service.busy; onClicked: dialog.choose("backups") }
             }
-            Text { text: "Analysis / test candidates folder"; color: FluentColors.c("text") }
+            Text { text: qsTranslate("Studio", "Analysis / test candidates folder"); color: FluentColors.c("text") }
             Row {
                 width: parent.width; spacing: 6
                 DmeTextField { id: analysisField; width: parent.width - 76; enabled: !dialog.service.busy }
-                DmeButton { text: "Browse"; width: 70; enabled: !dialog.service.busy; onClicked: dialog.choose("analysis") }
+                DmeButton { text: qsTranslate("Studio", "Browse"); width: 70; enabled: !dialog.service.busy; onClicked: dialog.choose("analysis") }
             }
-            Text { text: "Baseline OTBM (keep its read-only folder separate from Editable World)"; color: FluentColors.c("text") }
+            Text { text: qsTranslate("Studio", "Baseline OTBM (keep its read-only folder separate from Editable World)"); color: FluentColors.c("text") }
             Row {
                 width: parent.width; spacing: 6
                 DmeTextField { id: baselineField; width: parent.width - 76; enabled: !dialog.service.busy }
-                DmeButton { text: "Browse"; width: 70; enabled: !dialog.service.busy; onClicked: baselinePicker.open() }
+                DmeButton { text: qsTranslate("Studio", "Browse"); width: 70; enabled: !dialog.service.busy; onClicked: baselinePicker.open() }
             }
             Row {
                 width: parent.width; spacing: 8
-                Text { text: "Python 3"; color: FluentColors.c("text"); anchors.verticalCenter: parent.verticalCenter }
+                Text { text: qsTranslate("Studio", "Python 3"); color: FluentColors.c("text"); anchors.verticalCenter: parent.verticalCenter }
                 DmeTextField { id: pythonField; width: Math.max(160, parent.width - 100); enabled: !dialog.service.busy }
             }
             Text {
                 width: parent.width; wrapMode: Text.Wrap; color: FluentColors.c("text")
-                text: "Editable World: " + (Backend.otbmReader.filePath || "Open a map copy first")
+                text: qsTranslate("Studio", "Editable World: ") + (Backend.otbmReader.filePath || "Open a map copy first")
             }
-            Text { text: "Build Test import policy"; color: FluentColors.c("text") }
+            Text { text: qsTranslate("Studio", "Build Test import policy"); color: FluentColors.c("text") }
             DmeComboBox {
                 id: policyField; objectName: "bbtkImportPolicy"
                 width: parent.width; enabled: !dialog.service.busy
@@ -130,39 +130,39 @@ DmeDialog {
             }
             Flow {
                 width: parent.width; spacing: 6
-                DmeButton { text: "Save Map"; enabled: !dialog.service.busy; onClicked: { dialog.remember(); dialog.service.saveEditableMap(dialog.configuration()); } }
-                DmeButton { text: "Backup Map"; enabled: !dialog.service.busy; onClicked: { dialog.remember(); dialog.service.start("backup",dialog.configuration()); } }
-                DmeButton { text: "Analyze Changes"; objectName: "bbtkAnalyzeChanges"; enabled: !dialog.service.busy; onClicked: { dialog.remember(); dialog.service.start("analyze",dialog.configuration()); } }
-                DmeButton { text: "Build Test"; objectName: "bbtkBuildTest"; enabled: !dialog.service.busy; onClicked: { dialog.remember(); dialog.service.start("build-test",dialog.configuration()); } }
-                DmeButton { text: "Cancel job"; enabled: dialog.service.busy; onClicked: dialog.service.cancel() }
-                DmeButton { text: "Open Change Report"; enabled: dialog.service.reportPath.length > 0; onClicked: dialog.service.openReport() }
+                DmeButton { text: qsTranslate("Studio", "Save Map"); enabled: !dialog.service.busy; onClicked: { dialog.remember(); dialog.service.saveEditableMap(dialog.configuration()); } }
+                DmeButton { text: qsTranslate("Studio", "Backup Map"); enabled: !dialog.service.busy; onClicked: { dialog.remember(); dialog.service.start("backup",dialog.configuration()); } }
+                DmeButton { text: qsTranslate("Studio", "Analyze Changes"); objectName: "bbtkAnalyzeChanges"; enabled: !dialog.service.busy; onClicked: { dialog.remember(); dialog.service.start("analyze",dialog.configuration()); } }
+                DmeButton { text: qsTranslate("Studio", "Build Test"); objectName: "bbtkBuildTest"; enabled: !dialog.service.busy; onClicked: { dialog.remember(); dialog.service.start("build-test",dialog.configuration()); } }
+                DmeButton { text: qsTranslate("Studio", "Cancel job"); enabled: dialog.service.busy; onClicked: dialog.service.cancel() }
+                DmeButton { text: qsTranslate("Studio", "Open Change Report"); enabled: dialog.service.reportPath.length > 0; onClicked: dialog.service.openReport() }
             }
             CheckBox {
                 id: autoBuildField; objectName: "bbtkAutoBuild"
-                text: "Build a separate test candidate after Save (slow; no publish)"
+                text: qsTranslate("Studio", "Build a separate test candidate after Save (slow; no publish)")
                 enabled: !dialog.service.busy
                 onToggled: dialog.remember()
             }
-            Text { text: "Managed LOCAL test folder (NEW folder for initialization)"; color: FluentColors.c("text") }
+            Text { text: qsTranslate("Studio", "Managed LOCAL test folder (NEW folder for initialization)"); color: FluentColors.c("text") }
             DmeTextField { id: runtimeField; objectName: "bbtkTestRuntime"; width: parent.width; enabled: !dialog.service.busy }
             Flow {
                 width: parent.width; spacing: 6
-                DmeButton { text: "Initialize test folder"; enabled: !dialog.service.busy; onClicked: { dialog.remember(); dialog.service.start("init-runtime",dialog.configuration()); } }
-                DmeButton { text: "Use verified build"; enabled: !dialog.service.busy && dialog.service.lastBuild.length > 0; onClicked: { dialog.remember(); dialog.service.start("activate-build",dialog.configuration()); } }
-                DmeButton { text: "Previous test build"; enabled: !dialog.service.busy; onClicked: { dialog.remember(); dialog.service.start("rollback-runtime",dialog.configuration()); } }
-                DmeButton { text: "Recover interrupted update"; enabled: !dialog.service.busy; onClicked: { dialog.remember(); dialog.service.start("recover-runtime",dialog.configuration()); } }
-                DmeButton { text: "Open test game"; enabled: !dialog.service.busy && dialog.service.testEntry.length > 0; onClicked: dialog.service.openTestGame() }
+                DmeButton { text: qsTranslate("Studio", "Initialize test folder"); enabled: !dialog.service.busy; onClicked: { dialog.remember(); dialog.service.start("init-runtime",dialog.configuration()); } }
+                DmeButton { text: qsTranslate("Studio", "Use verified build"); enabled: !dialog.service.busy && dialog.service.lastBuild.length > 0; onClicked: { dialog.remember(); dialog.service.start("activate-build",dialog.configuration()); } }
+                DmeButton { text: qsTranslate("Studio", "Previous test build"); enabled: !dialog.service.busy; onClicked: { dialog.remember(); dialog.service.start("rollback-runtime",dialog.configuration()); } }
+                DmeButton { text: qsTranslate("Studio", "Recover interrupted update"); enabled: !dialog.service.busy; onClicked: { dialog.remember(); dialog.service.start("recover-runtime",dialog.configuration()); } }
+                DmeButton { text: qsTranslate("Studio", "Open test game"); enabled: !dialog.service.busy && dialog.service.testEntry.length > 0; onClicked: dialog.service.openTestGame() }
             }
             CheckBox {
                 id: autoActivateField; objectName: "bbtkAutoActivate"
-                text: "After verified Build Test, update this local test game (never publish)"
+                text: qsTranslate("Studio", "After verified Build Test, update this local test game (never publish)")
                 enabled: !dialog.service.busy
                 onToggled: dialog.remember()
             }
             Text { width: parent.width; wrapMode: Text.Wrap; color: FluentColors.c("accent"); text: dialog.service.status }
             Text {
                 width: parent.width; wrapMode: Text.Wrap; color: FluentColors.c("muted")
-                text: "Lossless: no content changes. Pokémon: move existing members inside the same Spawn/floor. Ground: add bare walkable ground of existing art types; preserve every old tile and actor, avoid overlay search areas. Source copies may add/remove existing source Pokémon/Spawn with unchanged level/timer/metadata prototypes and validated parent bounds. Studio 2.0 additionally accepts validated existing-species level variants, explicit timers/radii and source NPC placements. Its editable Source copy may receive backed-up exact registry/level XML additions. Original D: sources remain separate. Studio 3 validates native terrain pixels/collision and rebuilds PC, depot, stair, teleport and known UID bindings from the saved map. It preserves original quest rewards and checks outbound/return routes; unknown scripts, incomplete rewards and invalid destinations are reported instead of guessed. All modes run full logic/browser checks in a NEW runtime. Requires matching BBTK tools, Python 3, Pillow, Node/npm and a first-time browser download. Only the explicitly initialized local test folder may be updated. Original map, online game and existing saves are untouched. The page is never forcibly reloaded."
+                text: qsTranslate("Studio", "Lossless: no content changes. Pokémon: move existing members inside the same Spawn/floor. Ground: add bare walkable ground of existing art types; preserve every old tile and actor, avoid overlay search areas. Source copies may add/remove existing source Pokémon/Spawn with unchanged level/timer/metadata prototypes and validated parent bounds. Studio 2.0 additionally accepts validated existing-species level variants, explicit timers/radii and source NPC placements. Its editable Source copy may receive backed-up exact registry/level XML additions. Original D: sources remain separate. Studio 3 validates native terrain pixels/collision and rebuilds PC, depot, stair, teleport and known UID bindings from the saved map. It preserves original quest rewards and checks outbound/return routes; unknown scripts, incomplete rewards and invalid destinations are reported instead of guessed. All modes run full logic/browser checks in a NEW runtime. Requires matching BBTK tools, Python 3, Pillow, Node/npm and a first-time browser download. Only the explicitly initialized local test folder may be updated. Original map, online game and existing saves are untouched. The page is never forcibly reloaded.")
             }
             TextArea {
                 objectName: "bbtkSyncLog"; width: parent.width; height: 130

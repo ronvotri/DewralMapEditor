@@ -6,7 +6,7 @@ DmeDialog {
     id: dialog
     objectName: "saveProgressDialog"
     property string fileName: ""
-    title: "Saving map…"
+    title: qsTranslate("Studio", "Saving map…")
     width: 400
     movable: false
     closePolicy: Popup.NoAutoClose
@@ -26,7 +26,7 @@ DmeDialog {
         }
         Text {
             width: parent.width
-            text: "Please wait until saving is complete."
+            text: qsTranslate("Studio", "Please wait until saving is complete.")
             wrapMode: Text.WordWrap
             color: "#aaaaaa"
             font.family: dialog.tibiaTheme ? "Verdana" : Qt.application.font.family

@@ -13,7 +13,7 @@ DmeDialog {
     property string resultText: ""
     property bool resultError: false
 
-    title: "Export Minimap"
+    title: qsTranslate("Studio", "Export Minimap")
     width: 490
 
     function modeName() {
@@ -31,7 +31,7 @@ DmeDialog {
 
     FileDialog {
         id: outputDialog
-        title: "Export minimap as PNG"
+        title: qsTranslate("Studio", "Export minimap as PNG")
         fileMode: FileDialog.SaveFile
         nameFilters: ["PNG images (*.png)"]
         defaultSuffix: "png"
@@ -42,7 +42,7 @@ DmeDialog {
         spacing: 10
 
         Text {
-            text: "Output file"
+            text: qsTranslate("Studio", "Output file")
             color: "#999"
             font.pixelSize: 11
         }
@@ -53,19 +53,19 @@ DmeDialog {
             DmeTextField {
                 width: 360
                 text: dialog.outputPath
-                placeholderText: "Choose the destination .png file"
+                placeholderText: qsTranslate("Studio", "Choose the destination .png file")
                 onEditingFinished: dialog.outputPath = text
             }
 
             DmeButton {
-                text: "Browse..."
+                text: qsTranslate("Studio", "Browse...")
                 width: 90
                 onClicked: outputDialog.open()
             }
         }
 
         Text {
-            text: "Area"
+            text: qsTranslate("Studio", "Area")
             color: "#999"
             font.pixelSize: 11
         }
@@ -122,7 +122,7 @@ DmeDialog {
             anchors.horizontalCenter: parent.horizontalCenter
 
             DmeButton {
-                text: "Export"
+                text: qsTranslate("Studio", "Export")
                 width: 100
                 enabled: dialog.outputPath.length > 0
                          && (areaMode.currentIndex !== 4
@@ -145,7 +145,7 @@ DmeDialog {
             }
 
             DmeButton {
-                text: "Close"
+                text: qsTranslate("Studio", "Close")
                 width: 90
                 onClicked: dialog.close()
             }

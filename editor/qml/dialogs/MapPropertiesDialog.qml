@@ -9,7 +9,7 @@ DmeDialog {
     property var h: ({})
     property string errorText: ""
 
-    title: "Map Properties"
+    title: qsTranslate("Studio", "Map Properties")
     width: 520
 
     onAboutToShow: {
@@ -42,7 +42,7 @@ DmeDialog {
         spacing: 8
 
         Text {
-            text: "Description"
+            text: qsTranslate("Studio", "Description")
             color: "#999"
             font.pixelSize: 11
         }
@@ -66,14 +66,14 @@ DmeDialog {
         }
 
         Text {
-            text: "Map dimensions"
+            text: qsTranslate("Studio", "Map dimensions")
             color: "#999"
             font.pixelSize: 11
         }
         Row {
             spacing: 8
             Text {
-                text: "Width"
+                text: qsTranslate("Studio", "Width")
                 color: "#c0c0c0"
                 anchors.verticalCenter: parent.verticalCenter
             }
@@ -84,7 +84,7 @@ DmeDialog {
                 to: 65535
             }
             Text {
-                text: "Height"
+                text: qsTranslate("Studio", "Height")
                 color: "#c0c0c0"
                 anchors.verticalCenter: parent.verticalCenter
             }
@@ -97,7 +97,7 @@ DmeDialog {
         }
 
         Text {
-            text: "External files (relative to the map)"
+            text: qsTranslate("Studio", "External files (relative to the map)")
             color: "#999"
             font.pixelSize: 11
         }
@@ -107,29 +107,29 @@ DmeDialog {
             columnSpacing: 8
 
             Text {
-                text: "Spawns"
+                text: qsTranslate("Studio", "Spawns")
                 color: "#c0c0c0"
             }
             DmeTextField {
                 id: spawnField
                 width: 400
-                placeholderText: "Optional, e.g. map-spawn.xml"
+                placeholderText: qsTranslate("Studio", "Optional, e.g. map-spawn.xml")
             }
             Text {
-                text: "Houses"
+                text: qsTranslate("Studio", "Houses")
                 color: "#c0c0c0"
             }
             DmeTextField {
                 id: houseField
                 width: 400
-                placeholderText: "Optional, e.g. map-house.xml"
+                placeholderText: qsTranslate("Studio", "Optional, e.g. map-house.xml")
             }
         }
 
         DmeCheckBox {
             id: numberedZones
             objectName: "numberedZonesEnabled"
-            text: "Save numbered zones (RME-ZONES)"
+            text: qsTranslate("Studio", "Save numbered zones (RME-ZONES)")
             onClicked: checked = !checked
         }
         Text {
@@ -146,16 +146,16 @@ DmeDialog {
             columns: 2
             rowSpacing: 4
             columnSpacing: 16
-            Text { text: "OTBM version"; color: "#777"; font.pixelSize: 11 }
+            Text { text: qsTranslate("Studio", "OTBM version"); color: "#777"; font.pixelSize: 11 }
             Text { text: "" + dialog.h.otbmVersion; color: "#aaa"; font.pixelSize: 11 }
-            Text { text: "Client profile"; color: "#777"; font.pixelSize: 11 }
+            Text { text: qsTranslate("Studio", "Client profile"); color: "#777"; font.pixelSize: 11 }
             Text {
                 text: dialog.app.loadedClientKey !== ""
                       ? dialog.app.profileLabel(dialog.app.loadedClientKey) : "?"
                 color: "#aaa"
                 font.pixelSize: 11
             }
-            Text { text: "Items (OTB)"; color: "#777"; font.pixelSize: 11 }
+            Text { text: qsTranslate("Studio", "Items (OTB)"); color: "#777"; font.pixelSize: 11 }
             Text {
                 text: dialog.h.otbItemsMajorVersion + "."
                       + dialog.h.otbItemsMinorVersion
@@ -177,13 +177,13 @@ DmeDialog {
             spacing: 6
             anchors.horizontalCenter: parent.horizontalCenter
             DmeButton {
-                text: "OK"
+                text: qsTranslate("Studio", "OK")
                 width: 90
                 variant: "primary"
                 onClicked: dialog.applyProperties()
             }
             DmeButton {
-                text: "Cancel"
+                text: qsTranslate("Studio", "Cancel")
                 width: 90
                 onClicked: dialog.close()
             }

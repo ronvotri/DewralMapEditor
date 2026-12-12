@@ -223,7 +223,7 @@ DmeWindow {
     height: profileWindowSize.height>0 ? profileWindowSize.height : 680
     minimumWidth: 720
     minimumHeight: 480
-    title: "Dewral Map Editor — BBTK Edition  -  " + (Backend.otbmReader.filePath !== "" ? Backend.fileTools.fileName(Backend.otbmReader.filePath) : "(no map)") + (Backend.otbmReader.dirty ? "  *" : "")
+    title: qsTranslate("Studio", "Dewral Map Editor — BBTK Edition  -  ") + (Backend.otbmReader.filePath !== "" ? Backend.fileTools.fileName(Backend.otbmReader.filePath) : "(no map)") + (Backend.otbmReader.dirty ? "  *" : "")
 
     flags: Qt.FramelessWindowHint | Qt.Window
     roundedCorners: !root.tibiaUi
@@ -444,14 +444,14 @@ DmeWindow {
             checkChip.visible = false
         }
         function onSaveCheckStarted() {
-            checkChip.text = "Đang kiểm tra cầu thang…"
+            checkChip.text = Qt.binding(() => qsTranslate("Studio", "Checking map…"))
             checkChip.enabled = false
             checkChip.visible = true
         }
         function onSaveCheckFinished(message, issues, passed) {
             stairReport.rows = issues
             stairReport.summary = message
-            checkChip.text = passed ? "✓ Cầu thang đạt" : "Xem kiểm tra cầu thang"
+            checkChip.text = Qt.binding(() => passed ? qsTranslate("Studio", "✓ Map checks passed") : qsTranslate("Studio", "View map checks"))
             checkChip.enabled = true
             checkChip.visible = true
             if (!passed) stairReport.open()
@@ -471,7 +471,7 @@ DmeWindow {
         id: stairReport
         property var rows: []
         property string summary: ""
-        title: "Kiểm tra cầu thang · Bản vừa lưu"
+        title: qsTranslate("Studio", "Map checks · Last save")
         modal: false
         focus: false
         dim: false
@@ -482,7 +482,7 @@ DmeWindow {
             Text {
                 id: checkSummary
                 width: parent.width
-                text: stairReport.summary
+                text: Qt.uiLanguage === "en" && stairReport.rows.length && stairReport.rows[0].summaryEn ? stairReport.rows[0].summaryEn : stairReport.summary
                 textFormat: Text.PlainText
                 font.pixelSize: 16
                 color: FluentColors.c("text")
@@ -501,7 +501,7 @@ DmeWindow {
                     width: ListView.view.width - 16
                     spacing: 6
                     Text {
-                        text: pair.modelData.reason
+                        text: Qt.uiLanguage === "en" && pair.modelData.reasonEn ? pair.modelData.reasonEn : pair.modelData.reason
                         width: parent.width
                         wrapMode: Text.Wrap
                         font.pixelSize: 15
@@ -520,7 +520,7 @@ DmeWindow {
                                 spacing: 5
                                 DmeButton {
                                     width: parent.width
-                                    text: point.modelData.label
+                                    text: Qt.uiLanguage === "en" && point.modelData.labelEn ? point.modelData.labelEn : point.modelData.label
                                     enabled: point.modelData.valid
                                     onClicked: {
                                         const pos = point.modelData.pos
@@ -646,13 +646,13 @@ DmeWindow {
 
     DmeConfirmDialog {
         id: borderizeMapConfirm
-        title: "Borderize Map"
+        title: qsTranslate("Studio", "Borderize Map")
         message: "Recalculate auto-borders on the entire current floor?"
         onAccepted: workspace.mapView.borderizeMap()
     }
     DmeConfirmDialog {
         id: randomizeMapConfirm
-        title: "Randomize Map"
+        title: qsTranslate("Studio", "Randomize Map")
         message: "Randomize ground variants on the entire current floor?"
         onAccepted: workspace.mapView.randomizeMap()
     }
@@ -962,7 +962,7 @@ DmeWindow {
 
     DmeDialog {
         id: appCloseConfirm
-        title: "Unsaved maps"
+        title: qsTranslate("Studio", "Unsaved maps")
         property string message: ""
         width: 460
 
@@ -979,7 +979,7 @@ DmeWindow {
                 spacing: 6
                 anchors.horizontalCenter: parent.horizontalCenter
                 DmeButton {
-                    text: "Save all"
+                    text: qsTranslate("Studio", "Save all")
                     width: 130
                     variant: "primary"
                     onClicked: {
@@ -988,7 +988,7 @@ DmeWindow {
                     }
                 }
                 DmeButton {
-                    text: "Discard all"
+                    text: qsTranslate("Studio", "Discard all")
                     width: 110
                     variant: "danger"
                     onClicked: {
@@ -997,7 +997,7 @@ DmeWindow {
                     }
                 }
                 DmeButton {
-                    text: "Cancel"
+                    text: qsTranslate("Studio", "Cancel")
                     width: 90
                     onClicked: appCloseConfirm.close()
                 }
@@ -1053,13 +1053,13 @@ DmeWindow {
 
     FolderDialog {
         id: versionFolderDialogMain
-        title: "Select client folder for " + app.profileLabel(app.pendingKey) + " (Tibia.dat / Tibia.spr / items.otb)"
+        title: qsTranslate("Studio", "Select client folder for ") + app.profileLabel(app.pendingKey) + " (Tibia.dat / Tibia.spr / items.otb)"
         onAccepted: app.onVersionFolderPicked(selectedFolder)
     }
 
     FileDialog {
         id: saveDialog
-        title: "Save map as .otbm"
+        title: qsTranslate("Studio", "Save map as .otbm")
         fileMode: FileDialog.SaveFile
         nameFilters: ["OTBM maps (*.otbm)", "All files (*)"]
         defaultSuffix: "otbm"

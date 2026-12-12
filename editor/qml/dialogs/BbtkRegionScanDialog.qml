@@ -9,7 +9,7 @@ import "../themes/fluent/Colors.js" as FluentColors
 DmeDialog {
     id: dialog
     required property var settings
-    title: "Source OT Manager / Smart Region Scan"
+    title: qsTranslate("Studio", "Source OT Manager / Smart Region Scan")
     movable: false
     readonly property real viewportWidth: Overlay.overlay ? Overlay.overlay.width : 1024
     readonly property real viewportHeight: Overlay.overlay ? Overlay.overlay.height : 800
@@ -121,7 +121,7 @@ DmeDialog {
     }
     DmeDialog {
         id: previewDialog
-        title: zoneTarget ? "Saved target map — select zone" : "Source map — read-only preview"
+        title: zoneTarget ? qsTranslate("Studio", "Saved target map — select zone") : qsTranslate("Studio", "Source map — read-only preview")
         property bool zoneTarget: false
         movable: false
         width: Math.min(820, Math.max(1, dialog.viewportWidth-20))
@@ -178,7 +178,7 @@ DmeDialog {
             spacing: 7
             Text {
                 width: parent.width; wrapMode: Text.WordWrap; color: FluentColors.c("text")
-                text: "Browse one floor at a time. Drag a rectangle to set X/Y, then choose the full Z range in the manager. Static source art; pink marks unresolved objects."
+                text: qsTranslate("Studio", "Browse one floor at a time. Drag a rectangle to set X/Y, then choose the full Z range in the manager. Static source art; pink marks unresolved objects.")
             }
             Flow {
                 width: parent.width; spacing: 6
@@ -193,7 +193,7 @@ DmeDialog {
                     enabled: !dialog.service.busy
                     onActivated: i => { previewDialog.side=[16,32,48,64][i]; previewDialog.refresh() }
                 }
-                DmeButton { text: "Go / Refresh"; enabled: !dialog.service.busy; onClicked: previewDialog.refresh() }
+                DmeButton { text: qsTranslate("Studio", "Go / Refresh"); enabled: !dialog.service.busy; onClicked: previewDialog.refresh() }
             }
             Flow {
                 width: parent.width; spacing: 6
@@ -202,7 +202,7 @@ DmeDialog {
                 DmeButton { text: "↓"; enabled: !dialog.service.busy; onClicked: previewDialog.pan(0,previewDialog.side/2) }
                 DmeButton { text: "→"; enabled: !dialog.service.busy; onClicked: previewDialog.pan(previewDialog.side/2,0) }
                 DmeButton {
-                    text: "Floor start"; enabled: !dialog.service.busy && dialog.service.previewBounds.length===4
+                    text: qsTranslate("Studio", "Floor start"); enabled: !dialog.service.busy && dialog.service.previewBounds.length===4
                     onClicked: {
                         previewDialog.viewX=dialog.service.previewBounds[0]; previewDialog.viewY=dialog.service.previewBounds[1];
                         previewDialog.refresh();
@@ -210,7 +210,7 @@ DmeDialog {
                 }
                 DmeComboBox {
                     width: Math.min(250,previewForm.width)
-                    model: ["Jump to Town..."].concat(dialog.service.previewTowns.map(t=>t.name+" (Z"+t.z+")"))
+                    model: [qsTranslate("Studio", "Jump to Town...")].concat(dialog.service.previewTowns.map(t=>t.name+" (Z"+t.z+")"))
                     currentIndex: 0
                     enabled: !dialog.service.busy && dialog.service.previewTowns.length>0
                     onActivated: i => {
@@ -230,18 +230,18 @@ DmeDialog {
             Flow {
                 visible: previewDialog.zoneTarget
                 width: parent.width;spacing: 6
-                DmeCheckBox { text:"Zone Brush";checked:previewDialog.brushMode;enabled:!dialog.service.busy
+                DmeCheckBox { text:qsTranslate("Studio", "Zone Brush");checked:previewDialog.brushMode;enabled:!dialog.service.busy
                     onClicked:{previewDialog.brushMode=!previewDialog.brushMode;previewDialog.picked=[];previewDialog.strokeLast=null}
                 }
                 DmeComboBox { width:85;model:["1 x 1","3 x 3","5 x 5"];enabled:previewDialog.brushMode
                     onActivated:i=>previewDialog.brushSize=[1,3,5][i] }
-                DmeCheckBox { text:"Eraser";checked:previewDialog.brushErase;enabled:previewDialog.brushMode
+                DmeCheckBox { text:qsTranslate("Studio", "Eraser");checked:previewDialog.brushErase;enabled:previewDialog.brushMode
                     onClicked:previewDialog.brushErase=!previewDialog.brushErase }
-                DmeButton { text:"Undo stroke";enabled:previewDialog.brushMode&&zoneDialog.brushHistory.length>0
+                DmeButton { text:qsTranslate("Studio", "Undo stroke");enabled:previewDialog.brushMode&&zoneDialog.brushHistory.length>0
                     onClicked:zoneDialog.undoBrush() }
-                DmeButton { text:"Clear brush";enabled:previewDialog.brushMode&&zoneDialog.brushRuns.length>0
+                DmeButton { text:qsTranslate("Studio", "Clear brush");enabled:previewDialog.brushMode&&zoneDialog.brushRuns.length>0
                     onClicked:zoneDialog.setBrush([]) }
-                Text { color:FluentColors.c("text");text:zoneDialog.brushCellCount+" painted cells" }
+                Text { color:FluentColors.c("text");text:zoneDialog.brushCellCount+qsTranslate("Studio", " painted cells") }
             }
             Rectangle {
                 id: previewFrame
@@ -312,12 +312,12 @@ DmeDialog {
             Flow {
                 width: parent.width; spacing: 6
                 DmeButton {
-                    text:"Use painted cells";visible:previewDialog.zoneTarget&&previewDialog.brushMode
+                    text:qsTranslate("Studio", "Use painted cells");visible:previewDialog.zoneTarget&&previewDialog.brushMode
                     enabled:!dialog.service.busy&&zoneDialog.brushRuns.length>0
                     onClicked:{zoneDialog.viewFloor=zoneDialog.floors.includes(previewDialog.viewZ)?previewDialog.viewZ:zoneDialog.floors[0];previewDialog.close()}
                 }
                 DmeButton {
-                    text: "Use selected rectangle"
+                    text: qsTranslate("Studio", "Use selected rectangle")
                     visible:!previewDialog.zoneTarget||!previewDialog.brushMode
                     enabled: previewDialog.current && previewDialog.picked.length===4
                     onClicked: {
@@ -339,14 +339,14 @@ DmeDialog {
                         previewDialog.close();
                     }
                 }
-                DmeButton { text: "Cancel job"; enabled: dialog.service.busy; onClicked: dialog.service.cancel() }
-                DmeButton { text: "Close preview"; onClicked: previewDialog.close() }
+                DmeButton { text: qsTranslate("Studio", "Cancel job"); enabled: dialog.service.busy; onClicked: dialog.service.cancel() }
+                DmeButton { text: qsTranslate("Studio", "Close preview"); onClicked: previewDialog.close() }
             }
         }
     }
     DmeDialog {
         id: zoneDialog
-        title: "Zone Editor — Protection / Arena / No Landing"
+        title: qsTranslate("Studio", "Zone Editor — Protection / Arena / No Landing")
         movable: false
         width: Math.min(850,Math.max(1,dialog.viewportWidth-24))
         height: Math.min(800,Math.max(1,dialog.viewportHeight-24))
@@ -453,18 +453,18 @@ DmeDialog {
         }
         FileDialog {
             id: zoneLibraryPicker
-            title: "Choose saved Zone Library"
+            title: qsTranslate("Studio", "Choose saved Zone Library")
             nameFilters: ["Zone library (*.json)"]
             onAccepted: zoneLibraryFile.text=selectedFile.toString()
         }
         FolderDialog {
             id: zoneLibraryScratchPicker
-            title: "Choose a separate existing Zone Library scratch directory"
+            title: qsTranslate("Studio", "Choose a separate existing Zone Library scratch directory")
             onAccepted: zoneLibraryScratch.text=selectedFolder.toString()
         }
         FolderDialog {
             id: zoneScratchPicker
-            title: "Choose a separate existing map scratch directory"
+            title: qsTranslate("Studio", "Choose a separate existing map scratch directory")
             onAccepted: zoneScratch.text=selectedFolder.toString()
         }
         contentItem: ScrollView {
@@ -476,10 +476,10 @@ DmeDialog {
                 spacing: 8
                 Text {
                     width: parent.width; wrapMode: Text.WordWrap; color: FluentColors.c("text"); textFormat: Text.PlainText
-                    text: "Saved target: "+targetMap.text+"\nReview a rectangle. Protection edits create a scratch map copy. Arena / No Landing use a separate candidate library. Unsaved map edits are not included."
+                    text: qsTranslate("Studio", "Saved target: ")+targetMap.text+"\nReview a rectangle. Protection edits create a scratch map copy. Arena / No Landing use a separate candidate library. Unsaved map edits are not included."
                 }
                 DmeButton {
-                    text: "Browse saved target map / drag rectangle"
+                    text: qsTranslate("Studio", "Browse saved target map / drag rectangle")
                     enabled: !dialog.service.busy && targetProfile.text.trim().length>0
                     onClicked: {
                         previewDialog.zoneTarget=true;
@@ -488,10 +488,10 @@ DmeDialog {
                     }
                 }
                 DmeButton {
-                    text:"Clear brush / return to rectangle";visible:zoneDialog.brushActive;enabled:!dialog.service.busy
+                    text:qsTranslate("Studio", "Clear brush / return to rectangle");visible:zoneDialog.brushActive;enabled:!dialog.service.busy
                     onClicked:zoneDialog.clearBrush()
                 }
-                Text { text: "Rectangle (inclusive X1, Y1, X2, Y2)"; color: FluentColors.c("text"); font.bold: true }
+                Text { text: qsTranslate("Studio", "Rectangle (inclusive X1, Y1, X2, Y2)"); color: FluentColors.c("text"); font.bold: true }
                 Flow {
                     width: parent.width; spacing: 6
                     Repeater {
@@ -510,7 +510,7 @@ DmeDialog {
                         }
                     }
                 }
-                Text { text: "Exact floors (non-contiguous selection allowed)"; color: FluentColors.c("text"); font.bold: true }
+                Text { text: qsTranslate("Studio", "Exact floors (non-contiguous selection allowed)"); color: FluentColors.c("text"); font.bold: true }
                 Flow {
                     width: parent.width; spacing: 5
                     Repeater {
@@ -526,15 +526,15 @@ DmeDialog {
                 }
                 Text {
                     width: parent.width;wrapMode: Text.WordWrap;color: FluentColors.c("text")
-                    text: (zoneDialog.brushActive?"Brush: ":"Selected: ")+zoneDialog.cellCount+" / 65536 cells · floors "+zoneDialog.floors.join(", ")+(zoneDialog.brushActive?" · exact painted cells.":"")
+                    text: (zoneDialog.brushActive?qsTranslate("Studio", "Brush: "):qsTranslate("Studio", "Selected: "))+zoneDialog.cellCount+qsTranslate("Studio", " / 65536 cells · floors ")+zoneDialog.floors.join(", ")+(zoneDialog.brushActive?qsTranslate("Studio", " · exact painted cells."):"")
                 }
                 Flow {
                     width: parent.width;spacing: 6
-                    DmeComboBox { id: zoneKind;width: 180;model: ["Inspect native flags","Protection Zone","Arena","No Landing"];enabled: !dialog.service.busy }
-                    DmeComboBox { id: zoneOperation;width: 112;model: ["Add","Remove"];visible: zoneDialog.kind==="protection";enabled: !dialog.service.busy }
-                    DmeTextField { id: zoneKey;width: 180;placeholderText: "stable-zone-key";visible: zoneDialog.kind!=="";enabled: !dialog.service.busy }
+                    DmeComboBox { id: zoneKind;width: 180;model: [qsTranslate("Studio", "Inspect native flags"),qsTranslate("Studio", "Protection Zone"),qsTranslate("Studio", "Arena"),qsTranslate("Studio", "No Landing")];enabled: !dialog.service.busy }
+                    DmeComboBox { id: zoneOperation;width: 112;model: [qsTranslate("Studio", "Add"),qsTranslate("Studio", "Remove")];visible: zoneDialog.kind==="protection";enabled: !dialog.service.busy }
+                    DmeTextField { id: zoneKey;width: 180;placeholderText: qsTranslate("Studio", "stable-zone-key");visible: zoneDialog.kind!=="";enabled: !dialog.service.busy }
                     DmeButton {
-                        text: zoneDialog.kind?"Review zone draft":"Inspect zones"
+                        text: zoneDialog.kind?qsTranslate("Studio", "Review zone draft"):qsTranslate("Studio", "Inspect zones")
                         enabled: !dialog.service.busy && zoneDialog.cellCount>0 && zoneDialog.cellCount<=65536
                             && zoneDialog.boundingCells<=65536
                             && zoneDialog.rect[0]<=zoneDialog.rect[2] && zoneDialog.rect[1]<=zoneDialog.rect[3]
@@ -544,28 +544,28 @@ DmeDialog {
                             dialog.service.startZoneReview(zoneDialog.configuration);
                         }
                     }
-                    DmeButton { text: "Cancel scan";enabled: dialog.service.busy;onClicked: dialog.service.cancel() }
+                    DmeButton { text: qsTranslate("Studio", "Cancel scan");enabled: dialog.service.busy;onClicked: dialog.service.cancel() }
                 }
                 Text {
                     width: parent.width;wrapMode: Text.WordWrap;color: FluentColors.c("text")
-                    text: zoneDialog.kind==="no-landing"?"Draft: block ending Fly in this zone, not walking or flying over.":
-                        zoneDialog.kind==="arena"?"Draft only: no PvP enabled. Native PZ is a conflict, not erased.":
-                        "Native legacy PZ bit only. Unknown flags, houses and missing tiles are not silently changed."
+                    text: zoneDialog.kind==="no-landing"?qsTranslate("Studio", "Draft: block ending Fly in this zone, not walking or flying over."):
+                        zoneDialog.kind==="arena"?qsTranslate("Studio", "Draft only: no PvP enabled. Native PZ is a conflict, not erased."):
+                        qsTranslate("Studio", "Native legacy PZ bit only. Unknown flags, houses and missing tiles are not silently changed.")
                 }
                 Text {
                     width: parent.width;wrapMode: Text.WordWrap;color: FluentColors.c("text");textFormat: Text.PlainText
-                    text: dialog.service.status+"\n"+(zoneDialog.current||dialog.service.zoneCandidateMap.length?dialog.service.summary:"Review the current selection after changing inputs.")
+                    text: dialog.service.status+"\n"+(zoneDialog.current||dialog.service.zoneCandidateMap.length?dialog.service.summary:qsTranslate("Studio", "Review the current selection after changing inputs."))
                 }
                 Flow {
                     visible: zoneDialog.current;width: parent.width;spacing: 6
-                    Text { text: "Evidence floor:";color: FluentColors.c("text");anchors.verticalCenter: parent.verticalCenter }
+                    Text { text: qsTranslate("Studio", "Evidence floor:");color: FluentColors.c("text");anchors.verticalCenter: parent.verticalCenter }
                     DmeComboBox {
                         width: 95;model: zoneDialog.floors.map(z=>"Z"+z)
                         currentIndex: Math.max(0,zoneDialog.floors.indexOf(zoneDialog.viewFloor))
                         onActivated: i => {zoneDialog.viewFloor=zoneDialog.floors[i];currentIndex=Qt.binding(()=>Math.max(0,zoneDialog.floors.indexOf(zoneDialog.viewFloor)));}
                     }
                     DmeButton {
-                        text: "Copy inert zone report";enabled: zoneDialog.current
+                        text: qsTranslate("Studio", "Copy inert zone report");enabled: zoneDialog.current
                         onClicked: zoneDialog.notice=dialog.service.copyZoneReview(zoneDialog.configuration)?"Report copied. No activation.":"Review changed."
                     }
                 }
@@ -614,7 +614,7 @@ DmeDialog {
                 }
                 Text {
                     visible: zoneDialog.current;width: parent.width;wrapMode: Text.WordWrap;color: FluentColors.c("text")
-                    text: "Schematic evidence (not map art) · Green: PZ · Orange: Arena · Purple: no landing · Blue: PZ removal · Red: blocked/unknown · Gray: ordinary · Dark: void"
+                    text: qsTranslate("Studio", "Schematic evidence (not map art) · Green: PZ · Orange: Arena · Purple: no landing · Blue: PZ removal · Red: blocked/unknown · Gray: ordinary · Dark: void")
                 }
                 Text {
                     visible: zoneDialog.current;width: parent.width;wrapMode: Text.WordWrap;color: FluentColors.c("text");textFormat: Text.PlainText
@@ -623,28 +623,28 @@ DmeDialog {
                 }
                 Text { width: parent.width;wrapMode: Text.WordWrap;color: FluentColors.c("text");textFormat: Text.PlainText;text: zoneDialog.notice }
                 Rectangle { width: parent.width;height: 1;color: "#50565e" }
-                Text { text: "Apply Protection Zone / Restore";color: FluentColors.c("text");font.bold: true }
+                Text { text: qsTranslate("Studio", "Apply Protection Zone / Restore");color: FluentColors.c("text");font.bold: true }
                 Text {
                     width: parent.width;wrapMode: Text.WordWrap;color: FluentColors.c("text")
-                    text: "Requires an exact, unblocked PZ review with actual changes. Creates backup and candidate in a separate scratch folder. No overwrite or automatic activation. Arena / No Landing use the separate library below."
+                    text: qsTranslate("Studio", "Requires an exact, unblocked PZ review with actual changes. Creates backup and candidate in a separate scratch folder. No overwrite or automatic activation. Arena / No Landing use the separate library below.")
                 }
                 Row {
                     width: parent.width;spacing: 6
                     DmeTextField {
                         id: zoneScratch;width: parent.width-76;enabled: !dialog.service.busy
-                        placeholderText: "Existing isolated PZ scratch directory"
+                        placeholderText: qsTranslate("Studio", "Existing isolated PZ scratch directory")
                         onTextChanged: zoneApplyConfirm.checked=false
                     }
-                    DmeButton { text: "Browse";width: 70;enabled: !dialog.service.busy;onClicked: zoneScratchPicker.open() }
+                    DmeButton { text: qsTranslate("Studio", "Browse");width: 70;enabled: !dialog.service.busy;onClicked: zoneScratchPicker.open() }
                 }
                 DmeCheckBox {
                     id: zoneApplyConfirm
-                    text: "Apply PZ only to a new backup/candidate pair."
+                    text: qsTranslate("Studio", "Apply PZ only to a new backup/candidate pair.")
                     enabled: zoneDialog.canApply
                     onClicked: checked=!checked
                 }
                 DmeButton {
-                    text: "Apply PZ to scratch copy"
+                    text: qsTranslate("Studio", "Apply PZ to scratch copy")
                     enabled: zoneDialog.canApply&&zoneApplyConfirm.checked&&zoneScratch.text.trim().length>0
                     onClicked: {
                         zoneApplyConfirm.checked=false;zoneRestoreConfirm.checked=false;zoneDialog.notice="";
@@ -655,16 +655,16 @@ DmeDialog {
                 Text {
                     visible: dialog.service.zoneCandidateMap.length>0
                     width: parent.width;wrapMode: Text.WrapAnywhere;color: FluentColors.c("text");textFormat: Text.PlainText
-                    text: "Candidate (NOT activated): "+dialog.service.zoneCandidateMap
+                    text: qsTranslate("Studio", "Candidate (NOT activated): ")+dialog.service.zoneCandidateMap
                 }
                 DmeCheckBox {
                     id: zoneRestoreConfirm
-                    text: "Restore last verified PZ backup as a new copy."
+                    text: qsTranslate("Studio", "Restore last verified PZ backup as a new copy.")
                     enabled: dialog.service.canRestoreZone
                     onClicked: checked=!checked
                 }
                 DmeButton {
-                    text: "Restore PZ backup (Undo copy)"
+                    text: qsTranslate("Studio", "Restore PZ backup (Undo copy)")
                     enabled: dialog.service.canRestoreZone&&zoneRestoreConfirm.checked
                     onClicked: {
                         zoneRestoreConfirm.checked=false;zoneDialog.notice="";
@@ -674,34 +674,34 @@ DmeDialog {
                 Text {
                     visible: dialog.service.zoneRestoredMap.length>0
                     width: parent.width;wrapMode: Text.WrapAnywhere;color: FluentColors.c("text");textFormat: Text.PlainText
-                    text: "Restored copy (NOT activated): "+dialog.service.zoneRestoredMap
+                    text: qsTranslate("Studio", "Restored copy (NOT activated): ")+dialog.service.zoneRestoredMap
                 }
                 Text {
                     width: parent.width;wrapMode: Text.WordWrap;color: FluentColors.c("text")
-                    text: "Restore refers to the last verified PZ transaction in this session, not the current form. Starting another analysis clears the session reference, not files. Check scratch output after cancellation."
+                    text: qsTranslate("Studio", "Restore refers to the last verified PZ transaction in this session, not the current form. Starting another analysis clears the session reference, not files. Check scratch output after cancellation.")
                 }
                 Rectangle { width: parent.width;height: 1;color: "#50565e" }
-                Text { text: "Zone Library — reviewed candidates";color: FluentColors.c("text");font.bold: true }
+                Text { text: qsTranslate("Studio", "Zone Library — reviewed candidates");color: FluentColors.c("text");font.bold: true }
                 Text {
                     width: parent.width;wrapMode: Text.WordWrap;color: FluentColors.c("text")
-                    text: "Load and inspect a prior JSON library, or leave blank to start a new one. Each add/remove returns a new file. Export No Landing alone, or explicitly opt into Arena NPC practice in the isolated game test. No PvP or publication."
+                    text: qsTranslate("Studio", "Load and inspect a prior JSON library, or leave blank to start a new one. Each add/remove returns a new file. Export No Landing alone, or explicitly opt into Arena NPC practice in the isolated game test. No PvP or publication.")
                 }
                 Row {
                     width: parent.width;spacing: 6
                     DmeTextField {
                         id: zoneLibraryFile;width: Math.max(1,parent.width-152);enabled: !dialog.service.busy
-                        placeholderText: "Existing Zone Library JSON (optional for new)"
+                        placeholderText: qsTranslate("Studio", "Existing Zone Library JSON (optional for new)")
                         onTextChanged: {zoneDialog.librarySha="";zoneLibraryConfirm.checked=false}
                     }
-                    DmeButton { text: "Browse";width: 70;enabled: !dialog.service.busy;onClicked: zoneLibraryPicker.open() }
-                    DmeButton { text: "New";width: 70;enabled: !dialog.service.busy;onClicked: {zoneLibraryFile.text="";zoneDialog.librarySha=""} }
+                    DmeButton { text: qsTranslate("Studio", "Browse");width: 70;enabled: !dialog.service.busy;onClicked: zoneLibraryPicker.open() }
+                    DmeButton { text: qsTranslate("Studio", "New");width: 70;enabled: !dialog.service.busy;onClicked: {zoneLibraryFile.text="";zoneDialog.librarySha=""} }
                 }
                 Text {
                     width: parent.width;wrapMode: Text.WrapAnywhere;color: FluentColors.c("text");textFormat: Text.PlainText
-                    text: zoneDialog.librarySha?"Inspected library SHA: "+zoneDialog.librarySha:"No prior library verified for these inputs."
+                    text: zoneDialog.librarySha?qsTranslate("Studio", "Inspected library SHA: ")+zoneDialog.librarySha:qsTranslate("Studio", "No prior library verified for these inputs.")
                 }
                 DmeButton {
-                    text: "Inspect saved library";enabled: !dialog.service.busy&&zoneLibraryFile.text.trim().length>0
+                    text: qsTranslate("Studio", "Inspect saved library");enabled: !dialog.service.busy&&zoneLibraryFile.text.trim().length>0
                     onClicked: {
                         zoneDialog.inspectingLibrary=true;zoneDialog.librarySha="";
                         if(!dialog.service.startZoneLibraryJob(zoneDialog.configuration,"inspect",zoneLibraryFile.text,"","",false)){
@@ -710,13 +710,13 @@ DmeDialog {
                     }
                 }
                 DmeCheckBox {
-                    id: zoneLibraryConfirm;text: "Prepare a new candidate only (no activation)."
+                    id: zoneLibraryConfirm;text: qsTranslate("Studio", "Prepare a new candidate only (no activation).")
                     enabled: !dialog.service.busy;onClicked: checked=!checked
                 }
                 Flow {
                     width: parent.width;spacing: 6
                     DmeButton {
-                        text: "Add reviewed zone"
+                        text: qsTranslate("Studio", "Add reviewed zone")
                         enabled: zoneDialog.canAddOverlay&&!dialog.service.busy&&zoneLibraryConfirm.checked
                             &&(!zoneLibraryFile.text.trim().length||zoneDialog.librarySha.length===64)
                         onClicked: {
@@ -725,9 +725,9 @@ DmeDialog {
                                 zoneDialog.notice="Review the overlay again; check the selected library and key."
                         }
                     }
-                    DmeTextField { id: zoneRemoveKey;width: 160;placeholderText: "Key to remove";enabled: !dialog.service.busy }
+                    DmeTextField { id: zoneRemoveKey;width: 160;placeholderText: qsTranslate("Studio", "Key to remove");enabled: !dialog.service.busy }
                     DmeButton {
-                        text: "Remove key"
+                        text: qsTranslate("Studio", "Remove key")
                         enabled: !dialog.service.busy&&zoneLibraryConfirm.checked&&zoneDialog.librarySha.length===64
                             &&/^[a-z0-9][a-z0-9-]{0,47}$/.test(zoneRemoveKey.text.trim())
                         onClicked: {
@@ -737,7 +737,7 @@ DmeDialog {
                         }
                     }
                     DmeButton {
-                        text: "Export No Landing test"
+                        text: qsTranslate("Studio", "Export No Landing test")
                         enabled: !dialog.service.busy&&zoneLibraryConfirm.checked&&zoneDialog.librarySha.length===64
                         onClicked: {
                             zoneLibraryConfirm.checked=false;
@@ -746,7 +746,7 @@ DmeDialog {
                         }
                     }
                     DmeButton {
-                        text: "Export Zone + Arena test"
+                        text: qsTranslate("Studio", "Export Zone + Arena test")
                         enabled: !dialog.service.busy&&zoneLibraryConfirm.checked&&zoneDialog.librarySha.length===64
                         onClicked: {
                             zoneLibraryConfirm.checked=false;
@@ -770,21 +770,21 @@ DmeDialog {
                         width: parent.width;spacing: 6
                         Text {
                             width: Math.max(1,parent.width-76);wrapMode: Text.WrapAnywhere;color: FluentColors.c("text");textFormat: Text.PlainText
-                            text: modelData.key+" · "+modelData.kind+" · ["+modelData.rect.join(", ")+"] · Z "+modelData.floors.join(", ")+(modelData.brushRuns?" · Brush "+modelData.brushRuns.reduce((s,r)=>s+r[3]-r[2]+1,0)+" cells":"")
+                            text: modelData.key+" · "+modelData.kind+" · ["+modelData.rect.join(", ")+"] · Z "+modelData.floors.join(", ")+(modelData.brushRuns?qsTranslate("Studio", " · Brush ")+modelData.brushRuns.reduce((s,r)=>s+r[3]-r[2]+1,0)+" cells":"")
                         }
                         DmeButton {
-                            text: "Select";width: 70;enabled: !dialog.service.busy
+                            text: qsTranslate("Studio", "Select");width: 70;enabled: !dialog.service.busy
                             onClicked: {zoneRemoveKey.text=modelData.key.substring("bbtk.zone.".length)}
                         }
                     }
                 }
                 Row {
                     width: parent.width;spacing: 6
-                    DmeTextField { id: zoneLibraryScratch;width: Math.max(1,parent.width-76);placeholderText: "Separate existing Zone scratch directory";enabled: !dialog.service.busy }
-                    DmeButton { text: "Browse";width: 70;enabled: !dialog.service.busy;onClicked: zoneLibraryScratchPicker.open() }
+                    DmeTextField { id: zoneLibraryScratch;width: Math.max(1,parent.width-76);placeholderText: qsTranslate("Studio", "Separate existing Zone scratch directory");enabled: !dialog.service.busy }
+                    DmeButton { text: qsTranslate("Studio", "Browse");width: 70;enabled: !dialog.service.busy;onClicked: zoneLibraryScratchPicker.open() }
                 }
                 DmeButton {
-                    text: dialog.service.zoneArtifactIsLibrary?"Save new library JSON":"Save test candidate JSON"
+                    text: dialog.service.zoneArtifactIsLibrary?qsTranslate("Studio", "Save new library JSON"):qsTranslate("Studio", "Save test candidate JSON")
                     enabled: dialog.service.hasZoneArtifact&&zoneLibraryScratch.text.trim().length>0
                     onClicked: {
                         const isLibrary=dialog.service.zoneArtifactIsLibrary,sha=dialog.service.zoneArtifactSha;
@@ -794,7 +794,7 @@ DmeDialog {
                         zoneDialog.notice="Saved (NOT activated): "+file;
                     }
                 }
-                DmeButton { text: "Close Zone Editor";onClicked: zoneDialog.close() }
+                DmeButton { text: qsTranslate("Studio", "Close Zone Editor");onClicked: zoneDialog.close() }
             }
         }
     }
@@ -812,7 +812,7 @@ DmeDialog {
     }
     DmeDialog {
         id: questViewer
-        title: "Quest Reference Manager"
+        title: qsTranslate("Studio", "Quest Reference Manager")
         movable: false
         width: Math.min(860, Math.max(1, dialog.viewportWidth-20))
         height: Math.min(710, Math.max(1, dialog.viewportHeight-20))
@@ -832,15 +832,15 @@ DmeDialog {
             spacing: 6
             Text {
                 width: parent.width; wrapMode: Text.WordWrap; color: FluentColors.c("text"); textFormat: Text.PlainText
-                text: "REFERENCE ONLY — no scripts executed or quests activated. AID/UID belong to source; destination coordinates are proposals."
+                text: qsTranslate("Studio", "REFERENCE ONLY — no scripts executed or quests activated. AID/UID belong to source; destination coordinates are proposals.")
             }
             DmeTextField {
                 id: questSearch; width: parent.width
-                placeholderText: "Search name, UID:55000, AID:20, SID:100, position or script..."
+                placeholderText: qsTranslate("Studio", "Search name, UID:55000, AID:20, SID:100, position or script...")
             }
             DmeComboBox {
                 id: questFilter; width: parent.width
-                model: ["All references","Has UID","Has AID","ID conflicts / reuse"]
+                model: [qsTranslate("Studio", "All references"),qsTranslate("Studio", "Has UID"),qsTranslate("Studio", "Has AID"),qsTranslate("Studio", "ID conflicts / reuse")]
             }
             Text {
                 width: parent.width; color: FluentColors.c("text")
@@ -890,19 +890,19 @@ DmeDialog {
             Flow {
                 width: parent.width; spacing: 6
                 DmeButton {
-                    text: "Copy source XYZ"; enabled: questViewer.selectedId.length>0 && dialog.service.hasQuestReport
+                    text: qsTranslate("Studio", "Copy source XYZ"); enabled: questViewer.selectedId.length>0 && dialog.service.hasQuestReport
                     onClicked: dialog.notice=dialog.service.copyQuestPosition(questViewer.selectedId,false) ? "Source X,Y,Z copied." : "No position copied."
                 }
                 DmeButton {
-                    text: "Copy candidate XYZ"; enabled: questViewer.selectedId.length>0 && dialog.service.hasQuestReport
+                    text: qsTranslate("Studio", "Copy candidate XYZ"); enabled: questViewer.selectedId.length>0 && dialog.service.hasQuestReport
                     onClicked: dialog.notice=dialog.service.copyQuestPosition(questViewer.selectedId,true) ? "Candidate X,Y,Z copied (not activated)." : "No position copied."
                 }
                 DmeButton {
-                    text: "Copy full JSON"; enabled: dialog.service.hasQuestReport
+                    text: qsTranslate("Studio", "Copy full JSON"); enabled: dialog.service.hasQuestReport
                     onClicked: dialog.notice=dialog.service.copyReport() ? "Reference JSON copied." : "No report copied."
                 }
                 DmeButton {
-                    text: "Draft a quest from reference"
+                    text: qsTranslate("Studio", "Draft a quest from reference")
                     enabled: questViewer.selectedId.length>0 && dialog.service.hasQuestReport
                     onClicked: {
                         const reference=questViewer.selectedId;
@@ -910,7 +910,7 @@ DmeDialog {
                         dialog.openQuestBuilder(reference);
                     }
                 }
-                DmeButton { text: "Close"; onClicked: questViewer.close() }
+                DmeButton { text: qsTranslate("Studio", "Close"); onClicked: questViewer.close() }
             }
             Text {
                 width: parent.width; color: FluentColors.c("text"); wrapMode: Text.WordWrap; textFormat: Text.PlainText
@@ -930,43 +930,43 @@ DmeDialog {
             spacing: 8
             Text {
                 width: parent.width; wrapMode: Text.WordWrap; color: FluentColors.c("text")
-                text: "Source and target use separate explicit JSON profiles (legacy 854 RGB/16-bit). Scan and preview are read-only. Asset Sync may create a separately confirmed scratch candidate; it never changes the active map or client."
+                text: qsTranslate("Studio", "Source and target use separate explicit JSON profiles (legacy 854 RGB/16-bit). Scan and preview are read-only. Asset Sync may create a separately confirmed scratch candidate; it never changes the active map or client.")
             }
-            Text { text: "Trusted local BBTK checkout (contains tools/smart-region-scan.py)"; color: FluentColors.c("text"); width: parent.width; wrapMode: Text.WordWrap }
+            Text { text: qsTranslate("Studio", "Trusted local BBTK checkout (contains tools/smart-region-scan.py)"); color: FluentColors.c("text"); width: parent.width; wrapMode: Text.WordWrap }
             Row {
                 width: parent.width; spacing: 6
                 DmeTextField { id: repoField; width: parent.width-76; enabled: !dialog.service.busy; onTextChanged: { dialog.service.clearReport(); dialog.service.clearPreview() } }
-                DmeButton { text: "Browse"; width: 70; enabled: !dialog.service.busy; onClicked: repoPicker.open() }
+                DmeButton { text: qsTranslate("Studio", "Browse"); width: 70; enabled: !dialog.service.busy; onClicked: repoPicker.open() }
             }
             Row {
                 width: parent.width; spacing: 6
-                Text { text: "Python"; width: 65; color: FluentColors.c("text"); anchors.verticalCenter: parent.verticalCenter }
+                Text { text: qsTranslate("Studio", "Python"); width: 65; color: FluentColors.c("text"); anchors.verticalCenter: parent.verticalCenter }
                 DmeTextField { id: pythonField; width: parent.width-71; enabled: !dialog.service.busy; onTextChanged: { dialog.service.clearReport(); dialog.service.clearPreview() } }
             }
-            Text { text: "Saved source OT"; color: FluentColors.c("text") }
+            Text { text: qsTranslate("Studio", "Saved source OT"); color: FluentColors.c("text") }
             DmeComboBox {
                 id: sourceList; width: parent.width; enabled: !dialog.service.busy
                 model: ["New source..."].concat(dialog.sources.map(s=>s.name))
                 onActivated: index => dialog.selectSource(index-1)
             }
-            DmeTextField { id: sourceName; width: parent.width; placeholderText: "Source name"; enabled: !dialog.service.busy }
-            Text { text: "Source map (.otbm)"; color: FluentColors.c("text") }
+            DmeTextField { id: sourceName; width: parent.width; placeholderText: qsTranslate("Studio", "Source name"); enabled: !dialog.service.busy }
+            Text { text: qsTranslate("Studio", "Source map (.otbm)"); color: FluentColors.c("text") }
             Row {
                 width: parent.width; spacing: 6
                 DmeTextField { id: sourceMap; width: parent.width-76; enabled: !dialog.service.busy; onTextChanged: { dialog.service.clearPreview(); dialog.service.clearReport() } }
-                DmeButton { text: "Browse"; width: 70; enabled: !dialog.service.busy; onClicked: {filePicker.destination=0;filePicker.open()} }
+                DmeButton { text: qsTranslate("Studio", "Browse"); width: 70; enabled: !dialog.service.busy; onClicked: {filePicker.destination=0;filePicker.open()} }
             }
-            Text { text: "Source catalogue profile (.json)"; color: FluentColors.c("text") }
+            Text { text: qsTranslate("Studio", "Source catalogue profile (.json)"); color: FluentColors.c("text") }
             Row {
                 width: parent.width; spacing: 6
                 DmeTextField { id: sourceProfile; width: parent.width-76; enabled: !dialog.service.busy; onTextChanged: { dialog.service.clearPreview(); dialog.service.clearReport() } }
-                DmeButton { text: "Browse"; width: 70; enabled: !dialog.service.busy; onClicked: {filePicker.destination=1;filePicker.open()} }
+                DmeButton { text: qsTranslate("Studio", "Browse"); width: 70; enabled: !dialog.service.busy; onClicked: {filePicker.destination=1;filePicker.open()} }
             }
             Flow {
                 width: parent.width; spacing: 6
-                DmeButton { text: "Save source"; enabled: !dialog.service.busy; onClicked: dialog.storeSource() }
+                DmeButton { text: qsTranslate("Studio", "Save source"); enabled: !dialog.service.busy; onClicked: dialog.storeSource() }
                 DmeButton {
-                    text: "Remove saved reference"; enabled: !dialog.service.busy && dialog.selected >= 0
+                    text: qsTranslate("Studio", "Remove saved reference"); enabled: !dialog.service.busy && dialog.selected >= 0
                     onClicked: {
                         dialog.sources = dialog.sources.filter((s,i)=>i!==dialog.selected);
                         dialog.selectSource(-1); dialog.remember();
@@ -974,50 +974,50 @@ DmeDialog {
                     }
                 }
             }
-            Text { text: "BBTK target catalogue profile (.json)"; color: FluentColors.c("text") }
+            Text { text: qsTranslate("Studio", "BBTK target catalogue profile (.json)"); color: FluentColors.c("text") }
             Row {
                 width: parent.width; spacing: 6
                 DmeTextField { id: targetProfile; width: parent.width-76; enabled: !dialog.service.busy; onTextChanged: dialog.service.clearPlan() }
-                DmeButton { text: "Browse"; width: 70; enabled: !dialog.service.busy; onClicked: {filePicker.destination=2;filePicker.open()} }
+                DmeButton { text: qsTranslate("Studio", "Browse"); width: 70; enabled: !dialog.service.busy; onClicked: {filePicker.destination=2;filePicker.open()} }
             }
             Text {
                 width: parent.width; wrapMode: Text.WordWrap; color: FluentColors.c("text")
-                text: "Source rectangle (inclusive world coordinates; same X/Y on each floor)."
+                text: qsTranslate("Studio", "Source rectangle (inclusive world coordinates; same X/Y on each floor).")
             }
             Flow {
                 width: parent.width; spacing: 8
                 Column {
                     spacing: 3
-                    Text { text: "X1"; color: FluentColors.c("text") }
+                    Text { text: qsTranslate("Studio", "X1"); color: FluentColors.c("text") }
                     DmeSpinBox { id: x1; width: 110; from: 0; to: 65535; enabled: !dialog.service.busy; onValueChanged: dialog.service.clearReport() }
                 }
                 Column {
                     spacing: 3
-                    Text { text: "Y1"; color: FluentColors.c("text") }
+                    Text { text: qsTranslate("Studio", "Y1"); color: FluentColors.c("text") }
                     DmeSpinBox { id: y1; width: 110; from: 0; to: 65535; enabled: !dialog.service.busy; onValueChanged: dialog.service.clearReport() }
                 }
                 Column {
                     spacing: 3
-                    Text { text: "X2"; color: FluentColors.c("text") }
+                    Text { text: qsTranslate("Studio", "X2"); color: FluentColors.c("text") }
                     DmeSpinBox { id: x2; width: 110; from: 0; to: 65535; enabled: !dialog.service.busy; onValueChanged: dialog.service.clearReport() }
                 }
                 Column {
                     spacing: 3
-                    Text { text: "Y2"; color: FluentColors.c("text") }
+                    Text { text: qsTranslate("Studio", "Y2"); color: FluentColors.c("text") }
                     DmeSpinBox { id: y2; width: 110; from: 0; to: 65535; enabled: !dialog.service.busy; onValueChanged: dialog.service.clearReport() }
                 }
             }
             Row {
                 spacing: 8
-                Text { text: "Z Start"; color: FluentColors.c("text"); anchors.verticalCenter: parent.verticalCenter }
+                Text { text: qsTranslate("Studio", "Z Start"); color: FluentColors.c("text"); anchors.verticalCenter: parent.verticalCenter }
                 DmeSpinBox { id: topField; from: 0; to: 15; value: 7; width: 70; enabled: !dialog.service.busy; onValueChanged: dialog.service.clearReport() }
-                Text { text: "Z End"; color: FluentColors.c("text"); anchors.verticalCenter: parent.verticalCenter }
+                Text { text: qsTranslate("Studio", "Z End"); color: FluentColors.c("text"); anchors.verticalCenter: parent.verticalCenter }
                 DmeSpinBox { id: bottomField; from: 0; to: 15; value: 7; width: 70; enabled: !dialog.service.busy; onValueChanged: dialog.service.clearReport() }
             }
             Flow {
                 width: parent.width; spacing: 6
                 DmeButton {
-                    text: "View source map..."; enabled: !dialog.service.busy && sourceMap.text.length>0 && sourceProfile.text.length>0
+                    text: qsTranslate("Studio", "View source map..."); enabled: !dialog.service.busy && sourceMap.text.length>0 && sourceProfile.text.length>0
                     onClicked: {
                         previewDialog.zoneTarget = false;
                         previewDialog.viewX = x1.value;
@@ -1027,7 +1027,7 @@ DmeDialog {
                     }
                 }
                 DmeButton {
-                    text: "Scan region"; enabled: !dialog.service.busy && topField.value <= bottomField.value
+                    text: qsTranslate("Studio", "Scan region"); enabled: !dialog.service.busy && topField.value <= bottomField.value
                     onClicked: {
                         dialog.remember();
                         dialog.notice = "";
@@ -1037,7 +1037,7 @@ DmeDialog {
                     }
                 }
                 DmeButton {
-                    text: "Smart Copy — prepare package";
+                    text: qsTranslate("Studio", "Smart Copy — prepare package");
                     enabled: !dialog.service.busy && sourceMap.text.length>0 && sourceProfile.text.length>0
                         && topField.value<=bottomField.value && x1.value<=x2.value && y1.value<=y2.value
                     onClicked: {
@@ -1049,15 +1049,15 @@ DmeDialog {
                     }
                 }
                 DmeButton {
-                    text: "Copy package JSON";
+                    text: qsTranslate("Studio", "Copy package JSON");
                     enabled: dialog.service.hasPackage && !dialog.service.busy
                     onClicked: dialog.notice=dialog.service.copyPackage()
                         ? "Inert package copied to OS clipboard. No map pasted."
                         : "No package copied."
                 }
-                DmeButton { text: "Cancel job"; enabled: dialog.service.busy; onClicked: dialog.service.cancel() }
+                DmeButton { text: qsTranslate("Studio", "Cancel job"); enabled: dialog.service.busy; onClicked: dialog.service.cancel() }
                 DmeButton {
-                    text: dialog.service.hasPlan ? "Copy paste plan JSON" : dialog.service.hasAssetPlan ? "Copy asset plan JSON" : dialog.service.hasQuestReport ? "Copy quest reference JSON" : "Copy full JSON report"; enabled: dialog.service.hasReport && !dialog.service.busy
+                    text: dialog.service.hasPlan ? qsTranslate("Studio", "Copy paste plan JSON") : dialog.service.hasAssetPlan ? qsTranslate("Studio", "Copy asset plan JSON") : dialog.service.hasQuestReport ? qsTranslate("Studio", "Copy quest reference JSON") : qsTranslate("Studio", "Copy full JSON report"); enabled: dialog.service.hasReport && !dialog.service.busy
                     onClicked: dialog.notice = dialog.service.copyReport() ? "Report copied." : "No report copied."
                 }
             }
@@ -1067,45 +1067,45 @@ DmeDialog {
             Text {
                 width: parent.width; wrapMode: Text.WordWrap; color: FluentColors.c("text")
                 font.bold: true
-                text: "Smart Paste Preview — saved destination only"
+                text: qsTranslate("Studio", "Smart Paste Preview — saved destination only")
             }
             Text {
                 width: parent.width; wrapMode: Text.WordWrap; color: FluentColors.c("text")
-                text: "Choose a separate saved copy of the BBTK map. The preview reads the disk version; unsaved editor changes are not included. No map or assets will be written."
+                text: qsTranslate("Studio", "Choose a separate saved copy of the BBTK map. The preview reads the disk version; unsaved editor changes are not included. No map or assets will be written.")
             }
             Row {
                 width: parent.width; spacing: 6
                 DmeTextField {
                     id: targetMap; width: parent.width-76; enabled: !dialog.service.busy
-                    placeholderText: "Saved destination map (.otbm)"
+                    placeholderText: qsTranslate("Studio", "Saved destination map (.otbm)")
                     onTextChanged: dialog.service.clearPlan()
                 }
-                DmeButton { text: "Browse"; width: 70; enabled: !dialog.service.busy; onClicked: {filePicker.destination=3;filePicker.open()} }
+                DmeButton { text: qsTranslate("Studio", "Browse"); width: 70; enabled: !dialog.service.busy; onClicked: {filePicker.destination=3;filePicker.open()} }
             }
             Flow {
                 width: parent.width; spacing: 8
                 Column {
                     spacing: 3
-                    Text { text: "Target X"; color: FluentColors.c("text") }
+                    Text { text: qsTranslate("Studio", "Target X"); color: FluentColors.c("text") }
                     DmeSpinBox { id: destX; width: 110; from: 0; to: 65535; enabled: !dialog.service.busy; onValueChanged: dialog.service.clearPlan() }
                 }
                 Column {
                     spacing: 3
-                    Text { text: "Target Y"; color: FluentColors.c("text") }
+                    Text { text: qsTranslate("Studio", "Target Y"); color: FluentColors.c("text") }
                     DmeSpinBox { id: destY; width: 110; from: 0; to: 65535; enabled: !dialog.service.busy; onValueChanged: dialog.service.clearPlan() }
                 }
                 Column {
                     spacing: 3
-                    Text { text: "Target top Z"; color: FluentColors.c("text") }
+                    Text { text: qsTranslate("Studio", "Target top Z"); color: FluentColors.c("text") }
                     DmeSpinBox { id: destZ; width: 110; from: 0; to: 15; value: 7; enabled: !dialog.service.busy; onValueChanged: dialog.service.clearPlan() }
                 }
             }
             Text {
                 width: parent.width; wrapMode: Text.WordWrap; color: FluentColors.c("text")
-                text: "Policy: EMPTY_ONLY. Existing tiles are not overwritten. Prepare Smart Copy first. Adjust destination and run the plan again as needed."
+                text: qsTranslate("Studio", "Policy: EMPTY_ONLY. Existing tiles are not overwritten. Prepare Smart Copy first. Adjust destination and run the plan again as needed.")
             }
             DmeButton {
-                text: "Smart Paste Preview — check destination"
+                text: qsTranslate("Studio", "Smart Paste Preview — check destination")
                 enabled: !dialog.service.busy && dialog.service.hasPackage
                     && targetMap.text.length>0 && targetProfile.text.length>0
                 onClicked: {
@@ -1124,34 +1124,34 @@ DmeDialog {
             Text {
                 width: parent.width; wrapMode: Text.WordWrap; color: FluentColors.c("text")
                 font.bold: true
-                text: "Quest Reference Manager"
+                text: qsTranslate("Studio", "Quest Reference Manager")
             }
             Text {
                 width: parent.width; wrapMode: Text.WordWrap; color: FluentColors.c("text")
-                text: "Optional local OT roots: only actions.xml, quests.xml and matched Lua hashes are read. Without roots, inspect map IDs and coordinates only. Source roots can be saved with the OT reference above."
+                text: qsTranslate("Studio", "Optional local OT roots: only actions.xml, quests.xml and matched Lua hashes are read. Without roots, inspect map IDs and coordinates only. Source roots can be saved with the OT reference above.")
             }
             Row {
                 width: parent.width; spacing: 6
                 DmeTextField {
                     id: questSourceRoot; width: parent.width-76; enabled: !dialog.service.busy
-                    placeholderText: "Optional source OT root"
+                    placeholderText: qsTranslate("Studio", "Optional source OT root")
                     onTextChanged: dialog.service.clearPlan()
                 }
-                DmeButton { text: "Browse"; width: 70; enabled: !dialog.service.busy; onClicked: {questRootPicker.targetRoot=false;questRootPicker.open()} }
+                DmeButton { text: qsTranslate("Studio", "Browse"); width: 70; enabled: !dialog.service.busy; onClicked: {questRootPicker.targetRoot=false;questRootPicker.open()} }
             }
             Row {
                 width: parent.width; spacing: 6
                 DmeTextField {
                     id: questTargetRoot; width: parent.width-76; enabled: !dialog.service.busy
-                    placeholderText: "Optional target OT root"
+                    placeholderText: qsTranslate("Studio", "Optional target OT root")
                     onTextChanged: dialog.service.clearPlan()
                 }
-                DmeButton { text: "Browse"; width: 70; enabled: !dialog.service.busy; onClicked: {questRootPicker.targetRoot=true;questRootPicker.open()} }
+                DmeButton { text: qsTranslate("Studio", "Browse"); width: 70; enabled: !dialog.service.busy; onClicked: {questRootPicker.targetRoot=true;questRootPicker.open()} }
             }
             Flow {
                 width: parent.width; spacing: 6
                 DmeButton {
-                    text: "Scan quest references"
+                    text: qsTranslate("Studio", "Scan quest references")
                     enabled: !dialog.service.busy && dialog.service.hasPackage && targetMap.text.length>0 && targetProfile.text.length>0
                     onClicked: {
                         const config=dialog.geometryConfiguration();
@@ -1162,18 +1162,18 @@ DmeDialog {
                     }
                 }
                 DmeButton {
-                    text: "Open reference viewer ("+dialog.service.questReferenceCount+")"
+                    text: qsTranslate("Studio", "Open reference viewer (")+dialog.service.questReferenceCount+")"
                     enabled: !dialog.service.busy && dialog.service.hasQuestReport
                     onClicked: {dialog.notice="";questViewer.open()}
                 }
             }
             DmeButton {
-                text: "Open Quest Builder — draft authoring"
+                text: qsTranslate("Studio", "Open Quest Builder — draft authoring")
                 enabled: !dialog.service.busy && targetMap.text.trim().length>0
                 onClicked: dialog.openQuestBuilder("")
             }
             DmeButton {
-                text: "Open Zone Editor"
+                text: qsTranslate("Studio", "Open Zone Editor")
                 enabled: !dialog.service.busy && targetMap.text.trim().length>0
                 onClicked: {
                     zoneDialog.rect=[destX.value,destY.value,Math.min(65535,destX.value+15),Math.min(65535,destY.value+15)];
@@ -1185,35 +1185,35 @@ DmeDialog {
             Text {
                 width: parent.width; wrapMode: Text.WordWrap; color: FluentColors.c("text")
                 font.bold: true
-                text: "Smart Paste Transaction — disposable map"
+                text: qsTranslate("Studio", "Smart Paste Transaction — disposable map")
             }
             Text {
                 width: parent.width; wrapMode: Text.WordWrap; color: FluentColors.c("text")
-                text: "Requires a fresh destination plan without overlaps, missing assets or pending metadata. Static geometry only. Select a separate map scratch directory (not the asset candidate input directory). No live map editing."
+                text: qsTranslate("Studio", "Requires a fresh destination plan without overlaps, missing assets or pending metadata. Static geometry only. Select a separate map scratch directory (not the asset candidate input directory). No live map editing.")
             }
             Row {
                 width: parent.width; spacing: 6
                 DmeTextField {
                     id: geometryScratchField; width: parent.width-76; enabled: !dialog.service.busy
-                    placeholderText: "Existing isolated MAP scratch directory"
+                    placeholderText: qsTranslate("Studio", "Existing isolated MAP scratch directory")
                     onTextChanged: geometryConfirm.checked=false
                 }
-                DmeButton { text: "Browse"; width: 70; enabled: !dialog.service.busy; onClicked: geometryScratchPicker.open() }
+                DmeButton { text: qsTranslate("Studio", "Browse"); width: 70; enabled: !dialog.service.busy; onClicked: geometryScratchPicker.open() }
             }
             DmeCheckBox {
                 id: geometryConfirm
-                text: "Confirm rights and disposable geometry-only paste."
+                text: qsTranslate("Studio", "Confirm rights and disposable geometry-only paste.")
                 enabled: dialog.service.canStageGeometry
                 onClicked: checked=!checked
             }
             DmeCheckBox {
                 id: remapConfirm
-                text: "Allow verified equivalent cross-profile static IDs."
+                text: qsTranslate("Studio", "Allow verified equivalent cross-profile static IDs.")
                 enabled: dialog.service.canStageGeometry
                 onClicked: checked=!checked
             }
             DmeButton {
-                text: "Create map backup + candidate"
+                text: qsTranslate("Studio", "Create map backup + candidate")
                 enabled: dialog.service.canStageGeometry && geometryConfirm.checked && geometryScratchField.text.trim().length>0
                 onClicked: {
                     const config=dialog.geometryConfiguration();
@@ -1225,12 +1225,12 @@ DmeDialog {
             }
             DmeCheckBox {
                 id: restoreConfirm
-                text: "Create a separate restored copy; keep candidate."
+                text: qsTranslate("Studio", "Create a separate restored copy; keep candidate.")
                 enabled: dialog.service.canRestoreGeometry
                 onClicked: checked=!checked
             }
             DmeButton {
-                text: "Restore verified backup copy"
+                text: qsTranslate("Studio", "Restore verified backup copy")
                 enabled: dialog.service.canRestoreGeometry && restoreConfirm.checked
                 onClicked: {
                     restoreConfirm.checked=false;
@@ -1240,20 +1240,20 @@ DmeDialog {
             }
             Text {
                 width: parent.width; wrapMode: Text.WordWrap; color: FluentColors.c("text")
-                text: "Restore applies to the last verified map transaction in this session. Changing inputs or starting another job clears its reference, not its files. Never activate interrupted or unverified output."
+                text: qsTranslate("Studio", "Restore applies to the last verified map transaction in this session. Changing inputs or starting another job clears its reference, not its files. Never activate interrupted or unverified output.")
             }
             Rectangle { width: parent.width; height: 1; color: "#50565e" }
             Text {
                 width: parent.width; wrapMode: Text.WordWrap; color: FluentColors.c("text")
                 font.bold: true
-                text: "Asset Sync Manager — disposable catalogue"
+                text: qsTranslate("Studio", "Asset Sync Manager — disposable catalogue")
             }
             Text {
                 width: parent.width; wrapMode: Text.WordWrap; color: FluentColors.c("text")
-                text: "Preview missing static assets using the current Smart Copy package and saved destination. Existing IDs stay unchanged. Stage only to a separate scratch directory, never Working-World."
+                text: qsTranslate("Studio", "Preview missing static assets using the current Smart Copy package and saved destination. Existing IDs stay unchanged. Stage only to a separate scratch directory, never Working-World.")
             }
             DmeButton {
-                text: "Preview asset sync"
+                text: qsTranslate("Studio", "Preview asset sync")
                 enabled: !dialog.service.busy && dialog.service.hasPackage && targetMap.text.length>0 && targetProfile.text.length>0
                 onClicked: {
                     assetConfirm.checked=false;
@@ -1265,19 +1265,19 @@ DmeDialog {
                 width: parent.width; spacing: 6
                 DmeTextField {
                     id: scratchField; width: parent.width-76; enabled: !dialog.service.busy
-                    placeholderText: "Existing isolated scratch directory"
+                    placeholderText: qsTranslate("Studio", "Existing isolated scratch directory")
                     onTextChanged: assetConfirm.checked=false
                 }
-                DmeButton { text: "Browse"; width: 70; enabled: !dialog.service.busy; onClicked: assetScratchPicker.open() }
+                DmeButton { text: qsTranslate("Studio", "Browse"); width: 70; enabled: !dialog.service.busy; onClicked: assetScratchPicker.open() }
             }
             DmeCheckBox {
                 id: assetConfirm
-                text: "I confirm source rights and disposable output only."
+                text: qsTranslate("Studio", "I confirm source rights and disposable output only.")
                 enabled: dialog.service.canStageAssets
                 onClicked: checked=!checked
             }
             DmeButton {
-                text: "Create asset backup + candidate"
+                text: qsTranslate("Studio", "Create asset backup + candidate")
                 enabled: dialog.service.canStageAssets && assetConfirm.checked && scratchField.text.trim().length>0
                 onClicked: {
                     const config=dialog.assetConfiguration();
@@ -1287,7 +1287,7 @@ DmeDialog {
                 }
             }
             DmeButton {
-                text: "Use candidate profile for next preview"
+                text: qsTranslate("Studio", "Use candidate profile for next preview")
                 enabled: !dialog.service.busy && dialog.service.candidateProfile.length>0
                 onClicked: {
                     const candidate=dialog.service.candidateProfile;
@@ -1297,7 +1297,7 @@ DmeDialog {
             }
             Text {
                 width: parent.width; wrapMode: Text.WordWrap; color: FluentColors.c("text")
-                text: "No automatic activation. A stopped stage may leave isolated scratch output; inspect it before reuse."
+                text: qsTranslate("Studio", "No automatic activation. A stopped stage may leave isolated scratch output; inspect it before reuse.")
             }
             Text {
                 width: parent.width; wrapMode: Text.WordWrap; color: FluentColors.c("text")
@@ -1312,7 +1312,7 @@ DmeDialog {
                 width: parent.width; wrapMode: Text.WordWrap; color: FluentColors.c("text")
                 text: dialog.service.summary
             }
-            DmeButton { text: "Close"; enabled: !dialog.service.busy; onClicked: dialog.close() }
+            DmeButton { text: qsTranslate("Studio", "Close"); enabled: !dialog.service.busy; onClicked: dialog.close() }
         }
     }
 }

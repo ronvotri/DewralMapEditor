@@ -45,7 +45,7 @@ Rectangle {
                 verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
                 MouseArea { anchors.fill: parent; onClicked: root.activated() }
             }
-            DmeButton { text: "+ Add"; width: 64; enabled: root.editable; onClicked: { root.activated(); root.addRequested(0); } }
+            DmeButton { text: qsTranslate("Studio", "+ Add"); width: 64; enabled: root.editable; onClicked: { root.activated(); root.addRequested(0); } }
         }
         Column {
             id: rows

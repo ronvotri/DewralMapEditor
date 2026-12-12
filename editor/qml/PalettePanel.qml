@@ -258,7 +258,7 @@ Rectangle {
             movable: true
             floating: paletteRoot.floating
             closeToolTip: "Close palette (Ctrl+B)"
-            caption: "Palette"
+            caption: qsTranslate("Studio", "Palette")
             centerCaption: true
             showLockButton: true
             locked: paletteRoot.positionLocked
@@ -474,7 +474,7 @@ Rectangle {
 
             Item {
                 visible: !paletteRoot.tibiaUi; width: parent.width; height: visible ? 22 : 0
-                Text { anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: -4; text: "Palette"; color: FluentColors.c("heading"); font.family: "Segoe UI"; font.pixelSize: 13; font.weight: Font.DemiBold }
+                Text { anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: -4; text: qsTranslate("Studio", "Palette"); color: FluentColors.c("heading"); font.family: "Segoe UI"; font.pixelSize: 13; font.weight: Font.DemiBold }
                 MouseArea {
                     anchors.fill: parent; anchors.rightMargin: 52
                     cursorShape: paletteRoot.positionLocked ? Qt.ArrowCursor : Qt.SizeAllCursor
@@ -540,7 +540,7 @@ Rectangle {
                     Accessible.name: "Close palette"
                     ToolTip.visible: hovered
                     ToolTip.delay: 550
-                    ToolTip.text: "Close palette (Ctrl+B)"
+                    ToolTip.text: qsTranslate("Studio", "Close palette (Ctrl+B)")
                 }
             }
             DmeComboBox {
@@ -556,8 +556,8 @@ Rectangle {
 
             Text {
                 visible: paletteCol.showSub || paletteCol.creatureMode
-                text: paletteCol.creatureMode ? "Type:"
-                      : (paletteCol.currentKind === "My Palettes" ? "Palette" : "Tileset:")
+                text: paletteCol.creatureMode ? qsTranslate("Studio", "Type:")
+                      : (paletteCol.currentKind === "My Palettes" ? qsTranslate("Studio", "Palette") : qsTranslate("Studio", "Tileset:"))
                 color: "#D8DADD"
                 font.pixelSize: paletteRoot.tibiaUi ? 12 : 10
                 font.family: (FluentColors.family())
@@ -570,7 +570,7 @@ Rectangle {
                 width: parent.width
                 height: paletteRoot.tibiaUi ? 28 : 23
                 model: paletteCol.creatureMode
-                       ? ["All creatures", "Monsters", "NPCs"] : paletteCol.subNames
+                       ? [qsTranslate("Studio", "All creatures"), qsTranslate("Studio", "Monsters"), "NPCs"] : paletteCol.subNames
                 currentIndex: paletteCol.creatureMode
                               ? (paletteCol.creatureFilterType === "monster" ? 1
                                  : (paletteCol.creatureFilterType === "npc" ? 2 : 0))
@@ -593,7 +593,7 @@ Rectangle {
                     id: palSearch
                     width: (parent.width - 36)
                     height: 29
-                    placeholderText: paletteCol.showingCreatures ? "Search creatures…" : "Search items or ID…"
+                    placeholderText: paletteCol.showingCreatures ? qsTranslate("Studio", "Search creatures…") : qsTranslate("Studio", "Search items or ID…")
                     onTextChanged: paletteCol.queueSearch(text)
                 }
                 ToolButton {
@@ -623,19 +623,19 @@ Rectangle {
                         objectName: "fluentFilterMenu"
                         DmeMenuItem {
                             objectName: "fluentHideInvisibleSprites"
-                            text: "Hide invisible sprites"; checkable: true
+                            text: qsTranslate("Studio", "Hide invisible sprites"); checkable: true
                             checked: paletteRoot.app.settings.hideInvisibleSprites
                             onTriggered: paletteRoot.app.settings.hideInvisibleSprites = checked
                         }
                         DmeMenuItem {
                             objectName: "fluentHidePortraitItems"
-                            text: "Hide portraits"; checkable: true
+                            text: qsTranslate("Studio", "Hide portraits"); checkable: true
                             checked: paletteRoot.app.settings.hidePortraitItems === true
                             onTriggered: paletteRoot.app.settings.hidePortraitItems = checked
                         }
                         DmeMenuItem {
                             objectName: "fluentHideNamedItems"
-                            text: "Hide named items"; checkable: true
+                            text: qsTranslate("Studio", "Hide named items"); checkable: true
                             checked: paletteRoot.app.settings.hideNamedItems
                             onTriggered: paletteRoot.app.settings.hideNamedItems = checked
                         }
@@ -651,14 +651,14 @@ Rectangle {
                 DmeButton {
                     objectName: "collectionItemsTab"
                     width: (parent.width - parent.spacing) / 2
-                    text: "Items"
+                    text: qsTranslate("Studio", "Items")
                     checked: !paletteCol.showingCollectionMonsters
                     onClicked: paletteCol.collectionMonstersSelected = false
                 }
                 DmeButton {
                     objectName: "collectionMonstersTab"
                     width: (parent.width - parent.spacing) / 2
-                    text: "Monsters"
+                    text: qsTranslate("Studio", "Monsters")
                     checked: paletteCol.showingCollectionMonsters
                     onClicked: paletteCol.collectionMonstersSelected = true
                 }
@@ -831,7 +831,7 @@ Rectangle {
             currentFolder = StandardPaths.writableLocation(StandardPaths.DownloadLocation);
             selectedFile = Backend.spriteExportUrl(serverId);
         }
-        title: "Export sprite as PNG"
+        title: qsTranslate("Studio", "Export sprite as PNG")
         fileMode: Dialogs.FileDialog.SaveFile
         nameFilters: ["PNG images (*.png)"]
         defaultSuffix: "png"
@@ -846,7 +846,7 @@ Rectangle {
 
     Dialogs.MessageDialog {
         id: spriteExportError
-        title: "Export sprite failed"
+        title: qsTranslate("Studio", "Export sprite failed")
         buttons: Dialogs.MessageDialog.Ok
     }
 
@@ -854,7 +854,7 @@ Rectangle {
         id: obdExportDialog
         objectName: "obdExportDialog"
         property int serverId: 0
-        title: "Export item as OBD (v2)"
+        title: qsTranslate("Studio", "Export item as OBD (v2)")
         fileMode: Dialogs.FileDialog.SaveFile
         nameFilters: ["ObjectBuilder data (*.obd)"]
         defaultSuffix: "obd"
@@ -869,13 +869,13 @@ Rectangle {
 
     Dialogs.MessageDialog {
         id: obdExportError
-        title: "Export item failed"
+        title: qsTranslate("Studio", "Export item failed")
         buttons: Dialogs.MessageDialog.Ok
     }
 
     Dialogs.MessageDialog {
         id: collectionError
-        title: "Could not update collection"
+        title: qsTranslate("Studio", "Could not update collection")
         buttons: Dialogs.MessageDialog.Ok
     }
 
@@ -892,7 +892,7 @@ Rectangle {
 
         DmeMenu {
             id: addMonsterMenu
-            title: "Add to Collection"
+            title: qsTranslate("Studio", "Add to Collection")
             readonly property var collections: {
                 const revision = Backend.tilesetStore.revision;
                 return Backend.tilesetStore.namesFor("collection");
@@ -916,7 +916,7 @@ Rectangle {
                 visible: addMonsterMenu.collections.length > 0
             }
             DmeMenuItem {
-                text: "New collection..."
+                text: qsTranslate("Studio", "New collection...")
                 onTriggered: {
                     newPaletteDialog.pendingMonster = monsterMenu.monster;
                     newPaletteDialog.open();
@@ -925,7 +925,7 @@ Rectangle {
         }
 
         DmeMenuItem {
-            text: "Remove from Collection"
+            text: qsTranslate("Studio", "Remove from Collection")
             visible: monsterMenu.sourceCollection !== ""
             height: visible ? implicitHeight : 0
             onTriggered: {
@@ -950,12 +950,12 @@ Rectangle {
         }
 
         DmeMenuItem {
-            text: "Copy Server ID"
+            text: qsTranslate("Studio", "Copy Server ID")
             enabled: palItemMenu.sid > 0
             onTriggered: Backend.fileTools.setClipboard(String(palItemMenu.sid))
         }
         DmeMenuItem {
-            text: "Export sprite..."
+            text: qsTranslate("Studio", "Export sprite...")
             enabled: palItemMenu.sid > 0
             onTriggered: {
                 spriteExportDialog.prepare(palItemMenu.sid, palItemMenu.doodad);
@@ -964,7 +964,7 @@ Rectangle {
         }
         DmeMenuItem {
             objectName: "exportItemObdAction"
-            text: "Export item as OBD..."
+            text: qsTranslate("Studio", "Export item as OBD...")
             enabled: palItemMenu.sid > 0
             onTriggered: {
                 obdExportDialog.serverId = palItemMenu.sid;
@@ -977,32 +977,32 @@ Rectangle {
 
         CategoryAddMenu {
             category: "terrain"
-            label: "Terrain Palette"
+            label: qsTranslate("Studio", "Terrain Palette")
         }
         CategoryAddMenu {
             category: "doodad"
-            label: "Doodad Palette"
+            label: qsTranslate("Studio", "Doodad Palette")
         }
         CategoryAddMenu {
             category: "item"
-            label: "Item Palette"
+            label: qsTranslate("Studio", "Item Palette")
         }
         CategoryAddMenu {
             category: "collection"
-            label: "Collection Palette"
+            label: qsTranslate("Studio", "Collection Palette")
         }
         CategoryAddMenu {
             category: "door"
-            label: "Door Palette"
+            label: qsTranslate("Studio", "Door Palette")
         }
         CategoryAddMenu {
             category: "raw"
-            label: "RAW Palette"
+            label: qsTranslate("Studio", "RAW Palette")
         }
 
         DmeMenu {
             id: addToMenu
-            title: "My Palettes"
+            title: qsTranslate("Studio", "My Palettes")
             Instantiator {
                 model: app.customPaletteNames
                 delegate: DmeMenuItem {
@@ -1016,7 +1016,7 @@ Rectangle {
                 visible: app.customPaletteNames.length > 0
             }
             DmeMenuItem {
-                text: "New palette..."
+                text: qsTranslate("Studio", "New palette...")
                 onTriggered: {
                     newPaletteField.text = "";
                     newPaletteDialog.pendingServerIds = palItemMenu.serverIds.slice();
@@ -1044,7 +1044,7 @@ Rectangle {
             }
         }
         DmeMenuItem {
-            text: "Clear Recent"
+            text: qsTranslate("Studio", "Clear Recent")
             visible: paletteCol.currentKind === "Recent"
             height: visible ? implicitHeight : 0
             onTriggered: app.clearRecentBrushes()
@@ -1093,7 +1093,7 @@ Rectangle {
             }
         }
         DmeMenuItem {
-            text: "New tileset..."
+            text: qsTranslate("Studio", "New tileset...")
             onTriggered: {
                 newPaletteField.text = "";
                 newPaletteDialog.pendingServerIds = palItemMenu.serverIds.slice();
@@ -1110,7 +1110,7 @@ Rectangle {
         property string targetCategory: ""
         property string pendingMonster: ""
         property string errorText: ""
-        title: pendingMonster !== "" ? "New collection"
+        title: pendingMonster !== "" ? qsTranslate("Studio", "New collection")
                : targetCategory === "" ? "New palette" : "New tileset"
 
         function commit() {
@@ -1153,7 +1153,7 @@ Rectangle {
                 id: newPaletteField
                 objectName: "newPaletteName"
                 width: 220
-                placeholderText: newPaletteDialog.pendingMonster !== "" ? "Collection name"
+                placeholderText: newPaletteDialog.pendingMonster !== "" ? qsTranslate("Studio", "Collection name")
                                  : newPaletteDialog.targetCategory === "" ? "Palette name" : "Tileset name"
                 onAccepted: newPaletteDialog.commit()
             }
@@ -1168,12 +1168,12 @@ Rectangle {
                 spacing: 6
                 anchors.horizontalCenter: parent.horizontalCenter
                 DmeButton {
-                    text: "OK"
+                    text: qsTranslate("Studio", "OK")
                     width: 90
                     onClicked: newPaletteDialog.commit()
                 }
                 DmeButton {
-                    text: "Cancel"
+                    text: qsTranslate("Studio", "Cancel")
                     width: 90
                     onClicked: newPaletteDialog.close()
                 }

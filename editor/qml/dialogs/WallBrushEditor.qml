@@ -19,23 +19,23 @@ Item {
     property string status: ""
     property var pendingAction: null
     readonly property var shapes: [
-        {slot: 0, label: "Single post", symbol: "•"},
-        {slot: 6, label: "Horizontal", symbol: "─"},
-        {slot: 9, label: "Vertical", symbol: "│"},
-        {slot: 3, label: "Corner N + W", symbol: "┘"},
-        {slot: 5, label: "Corner N + E", symbol: "└"},
-        {slot: 10, label: "Corner W + S", symbol: "┐"},
-        {slot: 12, label: "Corner E + S", symbol: "┌"},
-        {slot: 1, label: "North end", symbol: "╵"},
-        {slot: 2, label: "West end", symbol: "╴"},
-        {slot: 4, label: "East end", symbol: "╶"},
-        {slot: 8, label: "South end", symbol: "╷"},
-        {slot: 7, label: "Junction N/W/E", symbol: "┴"},
-        {slot: 11, label: "Junction N/W/S", symbol: "┤"},
-        {slot: 13, label: "Junction N/E/S", symbol: "├"},
-        {slot: 14, label: "Junction W/E/S", symbol: "┬"},
-        {slot: 15, label: "Crossing", symbol: "┼"},
-        {slot: 16, label: "Special piece", symbol: "✦"}
+        {slot: 0, label: qsTranslate("Studio", "Single post"), symbol: "•"},
+        {slot: 6, label: qsTranslate("Studio", "Horizontal"), symbol: "─"},
+        {slot: 9, label: qsTranslate("Studio", "Vertical"), symbol: "│"},
+        {slot: 3, label: qsTranslate("Studio", "Corner N + W"), symbol: "┘"},
+        {slot: 5, label: qsTranslate("Studio", "Corner N + E"), symbol: "└"},
+        {slot: 10, label: qsTranslate("Studio", "Corner W + S"), symbol: "┐"},
+        {slot: 12, label: qsTranslate("Studio", "Corner E + S"), symbol: "┌"},
+        {slot: 1, label: qsTranslate("Studio", "North end"), symbol: "╵"},
+        {slot: 2, label: qsTranslate("Studio", "West end"), symbol: "╴"},
+        {slot: 4, label: qsTranslate("Studio", "East end"), symbol: "╶"},
+        {slot: 8, label: qsTranslate("Studio", "South end"), symbol: "╷"},
+        {slot: 7, label: qsTranslate("Studio", "Junction N/W/E"), symbol: "┴"},
+        {slot: 11, label: qsTranslate("Studio", "Junction N/W/S"), symbol: "┤"},
+        {slot: 13, label: qsTranslate("Studio", "Junction N/E/S"), symbol: "├"},
+        {slot: 14, label: qsTranslate("Studio", "Junction W/E/S"), symbol: "┬"},
+        {slot: 15, label: qsTranslate("Studio", "Crossing"), symbol: "┼"},
+        {slot: 16, label: qsTranslate("Studio", "Special piece"), symbol: "✦"}
     ]
     readonly property color ink: editorHost.textColor
     readonly property color muted: editorHost.mutedColor
@@ -188,7 +188,7 @@ Item {
         id: exportDialog
         objectName: "wallBrushExportDialog"
         property var cells: []
-        title: "Export wall brush as PNG"
+        title: qsTranslate("Studio", "Export wall brush as PNG")
         fileMode: FileDialogs.FileDialog.SaveFile
         nameFilters: ["PNG images (*.png)"]
         defaultSuffix: "png"
@@ -203,14 +203,14 @@ Item {
     FileDialogs.MessageDialog {
         id: exportError
         objectName: "wallBrushExportError"
-        title: "Brush export failed"
+        title: qsTranslate("Studio", "Brush export failed")
         buttons: FileDialogs.MessageDialog.Ok
     }
     FileDialogs.FileDialog {
         id: archiveDialog
         objectName: "wallBrushArchiveDialog"
         property var brushes: []
-        title: "Export all wall brushes as PNGs in a ZIP"
+        title: qsTranslate("Studio", "Export all wall brushes as PNGs in a ZIP")
         fileMode: FileDialogs.FileDialog.SaveFile
         nameFilters: ["ZIP archives (*.zip)"]
         defaultSuffix: "zip"
@@ -224,9 +224,9 @@ Item {
     }
     DmeDialog {
         id: discardDialog
-        title: "Discard unsaved wall brush?"
+        title: qsTranslate("Studio", "Discard unsaved wall brush?")
         standardButtons: Dialog.Yes | Dialog.No
-        contentItem: Text { text: "Your wall brush changes have not been saved."; color: root.ink }
+        contentItem: Text { text: qsTranslate("Studio", "Your wall brush changes have not been saved."); color: root.ink }
         onAccepted: {
             const action = root.pendingAction;
             root.pendingAction = null;
@@ -237,7 +237,7 @@ Item {
     }
     DmeConfirmDialog {
         id: removeDialog
-        title: "Remove wall brush"
+        title: qsTranslate("Studio", "Remove wall brush")
         message: "Remove '" + root.originalName + "'? The source items are kept."
         onAccepted: {
             Backend.brushStore.deleteWallBrush(root.originalName);
@@ -264,20 +264,20 @@ Item {
                     root.guarded(() => root.load(name));
                 }
             }
-            DmeButton { objectName: "wallBrushNew"; text: "New"; onClicked: root.guarded(() => root.reset()) }
+            DmeButton { objectName: "wallBrushNew"; text: qsTranslate("Studio", "New"); onClicked: root.guarded(() => root.reset()) }
             DmeButton {
                 objectName: "wallBrushCopy"
-                text: "Copy as new"
+                text: qsTranslate("Studio", "Copy as new")
                 onClicked: { root.originalName = ""; root.brushName += " copy"; root.dirty = true; root.refreshNames(); }
             }
-            DmeButton { text: "Remove"; enabled: root.originalName !== ""; onClicked: root.guarded(() => removeDialog.open()) }
-            Text { text: "Name"; color: root.muted }
+            DmeButton { text: qsTranslate("Studio", "Remove"); enabled: root.originalName !== ""; onClicked: root.guarded(() => removeDialog.open()) }
+            Text { text: qsTranslate("Studio", "Name"); color: root.muted }
             DmeTextField {
                 id: nameField
                 objectName: "wallBrushName"
                 Layout.fillWidth: true
                 text: root.brushName
-                placeholderText: "Wall brush name"
+                placeholderText: qsTranslate("Studio", "Wall brush name")
                 onTextChanged: {
                     if (root.brushName !== text) { root.brushName = text; root.dirty = true; }
                 }
@@ -285,7 +285,7 @@ Item {
         }
         Text {
             Layout.fillWidth: true
-            text: "Click picker items to add pieces. Known pieces fill their wall shapes automatically; drag any piece onto a shape to place it yourself. Right-click a piece to remove it."
+            text: qsTranslate("Studio", "Click picker items to add pieces. Known pieces fill their wall shapes automatically; drag any piece onto a shape to place it yourself. Right-click a piece to remove it.")
             color: root.muted
             font.pixelSize: 11
             wrapMode: Text.WordWrap
@@ -388,7 +388,7 @@ Item {
                                 anchors.fill: parent
                                 onDropped: drop => { root.placeDroppedPiece(shapeCard.slot, drop.source); drop.acceptProposedAction(); }
                             }
-                            Text { visible: shapeCard.pairs.length === 0; anchors.centerIn: parent; text: "Drop a piece"; color: root.muted; font.pixelSize: 10 }
+                            Text { visible: shapeCard.pairs.length === 0; anchors.centerIn: parent; text: qsTranslate("Studio", "Drop a piece"); color: root.muted; font.pixelSize: 10 }
                             Flickable {
                                 anchors { left: parent.left; right: parent.right; top: parent.top; bottom: parent.bottom; margins: 5; topMargin: 27 }
                                 clip: true
@@ -466,14 +466,14 @@ Item {
             Item { Layout.fillWidth: true }
             DmeButton {
                 objectName: "wallBrushAddSelected"
-                text: "Add selected"
+                text: qsTranslate("Studio", "Add selected")
                 enabled: editorHost.selectedServerIds.length > 0
                 onClicked: root.addPickerIds(editorHost.selectedServerIds)
             }
-            DmeButton { objectName: "wallBrushSave"; text: "Save"; enabled: root.unplaced.length === 0; onClicked: root.save() }
+            DmeButton { objectName: "wallBrushSave"; text: qsTranslate("Studio", "Save"); enabled: root.unplaced.length === 0; onClicked: root.save() }
             DmeButton {
                 objectName: "wallBrushExport"
-                text: "Export PNG…"
+                text: qsTranslate("Studio", "Export PNG…")
                 enabled: root.exportCells().some(id => id > 0)
                 onClicked: {
                     exportDialog.cells = root.exportCells();
@@ -486,11 +486,11 @@ Item {
             }
             DmeButton {
                 objectName: "wallBrushExportAll"
-                text: "Export all PNGs (ZIP)…"
+                text: qsTranslate("Studio", "Export all PNGs (ZIP)…")
                 enabled: root.names.length > 0
                 HoverHandler { id: wallArchiveHover }
                 ToolTip.visible: wallArchiveHover.hovered
-                ToolTip.text: "Download one PNG per saved wall brush in a ZIP archive."
+                ToolTip.text: qsTranslate("Studio", "Download one PNG per saved wall brush in a ZIP archive.")
                 onClicked: {
                     archiveDialog.brushes = root.exportBrushes();
                     const folder = StandardPaths.writableLocation(StandardPaths.DownloadLocation);

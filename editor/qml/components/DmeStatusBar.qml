@@ -104,7 +104,7 @@ Rectangle {
             Row {
                 anchors.verticalCenter: parent.verticalCenter; x: bar.tibiaUi ? 10 : 0; spacing: 10
                 Rectangle { width: bar.tibiaUi ? 6 : 8; height: width; radius: width/2; anchors.verticalCenter: parent.verticalCenter; color: bar.loaded ? "#58BD87" : Colors.c("placeholder") }
-                Text { visible: !bar.compact; text: bar.loaded ? "Ready" : "No map"; color: Colors.c("text"); font.family: Colors.family(); font.pixelSize: Colors.size(13); font.bold: Colors.bold() }
+                Text { visible: !bar.compact; text: bar.loaded ? qsTranslate("Studio", "Ready") : qsTranslate("Studio", "No map"); color: Colors.c("text"); font.family: Colors.family(); font.pixelSize: Colors.size(13); font.bold: Colors.bold() }
             }
         }
         Section {
@@ -116,7 +116,7 @@ Rectangle {
             Row {
                 anchors.centerIn: parent; spacing: 8
                 Glyph { kind: "selection"; anchors.verticalCenter: parent.verticalCenter }
-                Text { text: (bar.compact ? "" : "Selected ") + bar.mapView.selectionCount; color: Colors.c("text"); font.family: Colors.family(); font.pixelSize: Colors.size(13); font.bold: Colors.bold() }
+                Text { text: (bar.compact ? "" : qsTranslate("Studio", "Selected ")) + bar.mapView.selectionCount; color: Colors.c("text"); font.family: Colors.family(); font.pixelSize: Colors.size(13); font.bold: Colors.bold() }
             }
         }
         Section {
@@ -190,7 +190,7 @@ Rectangle {
             Layout.maximumWidth: bar.tibiaUi ? Layout.preferredWidth : Infinity
             Row {
                 anchors.centerIn: parent; spacing: 6
-                Text { visible: !bar.narrow; text: "Floor"; color: Colors.c("muted"); font.family: Colors.family(); font.pixelSize: Colors.size(12); font.bold: Colors.bold(); anchors.verticalCenter: parent.verticalCenter }
+                Text { visible: !bar.narrow; text: qsTranslate("Studio", "Floor"); color: Colors.c("muted"); font.family: Colors.family(); font.pixelSize: Colors.size(12); font.bold: Colors.bold(); anchors.verticalCenter: parent.verticalCenter }
                 DmeSpinBox {
                     id: floorInput
                     objectName: "statusFloorControl"

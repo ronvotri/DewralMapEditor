@@ -67,23 +67,23 @@ DmeMenuBar {
     anchors.leftMargin: menuBar.menuLeftInset
 
     DmeMenu {
-        title: "File"
+        title: qsTranslate("Studio", "File")
         focus: false
         Action {
             id: hotkeyAction_new
-            text: "New..."
+            text: qsTranslate("Studio", "New...")
             shortcut: menuBar.commandShortcut("new")
             onTriggered: menuBar.newMapDialog.open()
         }
         Action {
             id: hotkeyAction_open
-            text: "Open..."
+            text: qsTranslate("Studio", "Open...")
             shortcut: menuBar.commandShortcut("open")
             onTriggered: menuBar.startupWindow.openMapDialog()
         }
         DmeMenu {
             id: recentMapsMenu
-            title: "Open recent"
+            title: qsTranslate("Studio", "Open recent")
             enabled: menuBar.appController.recentMaps.length > 0
                      && !Backend.otbmReader.loading
 
@@ -110,21 +110,21 @@ DmeMenuBar {
         Action {
             id: hotkeyAction_import_map
             shortcut: menuBar.commandShortcut("import_map")
-            text: "Import Map..."
+            text: qsTranslate("Studio", "Import Map...")
             enabled: Backend.otbmReader.loaded
             onTriggered: menuBar.importMapDialog.open()
         }
         Action {
             id: hotkeyAction_export_minimap
             shortcut: menuBar.commandShortcut("export_minimap")
-            text: "Export Minimap..."
+            text: qsTranslate("Studio", "Export Minimap...")
             enabled: Backend.otbmReader.loaded
             onTriggered: menuBar.exportMinimapDialog.open()
         }
         MenuSeparator {}
         Action {
             id: hotkeyAction_save
-            text: "Save"
+            text: qsTranslate("Studio", "Save")
             shortcut: menuBar.commandShortcut("save")
             enabled: Backend.otbmReader.loaded
             onTriggered: menuBar.appController.saveMap()
@@ -132,7 +132,7 @@ DmeMenuBar {
 
         Action {
             id: hotkeyAction_save_as
-            text: "Save As..."
+            text: qsTranslate("Studio", "Save As...")
             shortcut: menuBar.commandShortcut("save_as")
             enabled: Backend.otbmReader.loaded
             onTriggered: menuBar.saveDialog.open()
@@ -141,31 +141,31 @@ DmeMenuBar {
         Action {
             id: hotkeyAction_preferences
             shortcut: menuBar.commandShortcut("preferences")
-            text: "Preferences..."
+            text: qsTranslate("Studio", "Preferences...")
             onTriggered: menuBar.themeDialog.open()
         }
         MenuSeparator {}
 
         Action {
             id: hotkeyAction_close_map
-            text: "Close map"
+            text: qsTranslate("Studio", "Close map")
             shortcut: menuBar.commandShortcut("close_map")
             onTriggered: menuBar.appController.closeTab(Backend.docMgr.currentIndex)
         }
         Action {
             id: hotkeyAction_exit
             shortcut: menuBar.commandShortcut("exit")
-            text: "Exit"
+            text: qsTranslate("Studio", "Exit")
             onTriggered: menuBar.appController.requestAppClose()
         }
     }
 
     DmeMenu {
-        title: "Edit"
+        title: qsTranslate("Studio", "Edit")
         focus: false
         Action {
             id: hotkeyAction_undo
-            text: "Undo"
+            text: qsTranslate("Studio", "Undo")
             shortcut: menuBar.commandShortcut("undo")
             enabled: menuBar.mapView.weatherEditing ? menuBar.mapView.weatherDocument.canUndoGeometry : Backend.otbmReader.undoCount > 0
             onTriggered: { if(menuBar.mapView.weatherEditing)menuBar.mapView.weatherDocument.undoGeometry();else menuBar.mapView.undo(); }
@@ -173,7 +173,7 @@ DmeMenuBar {
         Action {
             id: hotkeyAction_redo
 
-            text: "Redo"
+            text: qsTranslate("Studio", "Redo")
             shortcut: menuBar.commandShortcut("redo")
             enabled: menuBar.mapView.weatherEditing ? menuBar.mapView.weatherDocument.canRedoGeometry : Backend.otbmReader.redoCount > 0
             onTriggered: { if(menuBar.mapView.weatherEditing)menuBar.mapView.weatherDocument.redoGeometry();else menuBar.mapView.redo(); }
@@ -183,13 +183,13 @@ DmeMenuBar {
         Action {
             id: hotkeyAction_find_item
             shortcut: menuBar.commandShortcut("find_item")
-            text: "Find Item..."
+            text: qsTranslate("Studio", "Find Item...")
             enabled: Backend.otbmReader.loaded
             onTriggered: menuBar.findItemDialog.open()
         }
         Action {
             id: hotkeyAction_replace_items
-            text: "Replace Items..."
+            text: qsTranslate("Studio", "Replace Items...")
             shortcut: menuBar.commandShortcut("replace_items")
             enabled: Backend.otbmReader.loaded
             onTriggered: {
@@ -201,10 +201,10 @@ DmeMenuBar {
         MenuSeparator {}
 
         DmeMenu {
-            title: "Border Options"
+            title: qsTranslate("Studio", "Border Options")
             Action {
             id: hotkeyAction_border_automagic
-                text: "Border Automagic"
+                text: qsTranslate("Studio", "Border Automagic")
                 shortcut: menuBar.commandShortcut("border_automagic")
                 checkable: true
                 checked: menuBar.mapView.automagic
@@ -213,36 +213,36 @@ DmeMenuBar {
             MenuSeparator {}
             Action {
             id: hotkeyAction_borderize_selection
-                text: "Borderize Selection"
+                text: qsTranslate("Studio", "Borderize Selection")
                 shortcut: menuBar.commandShortcut("borderize_selection")
                 enabled: menuBar.mapView.selectionCount > 0
                 onTriggered: menuBar.mapView.borderizeSelection()
             }
             Action {
             id: hotkeyAction_borderize_map
-                text: "Borderize Map"
+                text: qsTranslate("Studio", "Borderize Map")
                 enabled: Backend.otbmReader.loaded
                 onTriggered: menuBar.borderizeConfirm.open()
             }
             Action {
             id: hotkeyAction_randomize_selection
-                text: "Randomize Selection"
+                text: qsTranslate("Studio", "Randomize Selection")
                 enabled: menuBar.mapView.selectionCount > 0
                 onTriggered: menuBar.mapView.randomizeSelection()
             }
             Action {
             id: hotkeyAction_randomize_map
-                text: "Randomize Map"
+                text: qsTranslate("Studio", "Randomize Map")
                 enabled: Backend.otbmReader.loaded
                 onTriggered: menuBar.randomizeConfirm.open()
             }
         }
 
         DmeMenu {
-            title: "Other Options"
+            title: qsTranslate("Studio", "Other Options")
             Action {
             id: hotkeyAction_remove_items_by_id
-                text: "Remove Items by ID..."
+                text: qsTranslate("Studio", "Remove Items by ID...")
                 enabled: Backend.otbmReader.loaded
                 onTriggered: {
                     menuBar.selectionItemDialog.mode = "remove";
@@ -255,14 +255,14 @@ DmeMenuBar {
 
         Action {
             id: hotkeyAction_go_to_previous_position
-            text: "Go to Previous Position"
+            text: qsTranslate("Studio", "Go to Previous Position")
             shortcut: menuBar.commandShortcut("go_to_previous_position")
             enabled: menuBar.mapView.hasPreviousPosition()
             onTriggered: menuBar.mapView.goToPreviousPosition()
         }
         Action {
             id: hotkeyAction_go_to_position
-            text: "Go to Position..."
+            text: qsTranslate("Studio", "Go to Position...")
             shortcut: menuBar.commandShortcut("go_to_position")
             enabled: Backend.otbmReader.loaded
             onTriggered: menuBar.goToDialog.open()
@@ -271,21 +271,21 @@ DmeMenuBar {
 
         Action {
             id: hotkeyAction_cut
-            text: "Cut"
+            text: qsTranslate("Studio", "Cut")
             shortcut: menuBar.commandShortcut("cut")
             enabled: menuBar.mapView.selectionCount > 0
             onTriggered: menuBar.mapView.cutSelection()
         }
         Action {
             id: hotkeyAction_copy
-            text: "Copy"
+            text: qsTranslate("Studio", "Copy")
             shortcut: menuBar.commandShortcut("copy")
             enabled: menuBar.mapView.selectionCount > 0
             onTriggered: menuBar.mapView.copySelection()
         }
         Action {
             id: hotkeyAction_paste
-            text: "Paste"
+            text: qsTranslate("Studio", "Paste")
             shortcut: menuBar.commandShortcut("paste")
             enabled: menuBar.mapView.hasClipboard
             onTriggered: menuBar.mapView.startPasting()
@@ -294,37 +294,37 @@ DmeMenuBar {
         Action {
             id: hotkeyAction_ai_map_assistant
             shortcut: menuBar.commandShortcut("ai_map_assistant")
-            text: "AI Map Assistant..."
+            text: qsTranslate("Studio", "AI Map Assistant...")
             enabled: menuBar.mapView.selectionCount > 0
             onTriggered: menuBar.aiMapAssistantDialog.open()
         }
     }
 
     DmeMenu {
-        title: "Search"
+        title: qsTranslate("Studio", "Search")
         focus: false
 
         DmeMenuItem { action: hotkeyAction_find_item }
         Action {
             id: hotkeyAction_jump_to_item
             shortcut: menuBar.commandShortcut("jump_to_item")
-            text: "Jump to Item..."
+            text: qsTranslate("Studio", "Jump to Item...")
             enabled: Backend.otbReader.loaded
             onTriggered: menuBar.findItemDialog.open("Jump to Item")
         }
         MenuSeparator {}
         DmeMenuItem {
-            text: "Find Pokémon..."
+            text: qsTranslate("Studio", "Find Pokémon...")
             enabled: Backend.otbmReader.loaded
             onTriggered: menuBar.searchResultsDialog.openSearch("pokemon", false)
         }
         DmeMenuItem {
-            text: "Find NPC..."
+            text: qsTranslate("Studio", "Find NPC...")
             enabled: Backend.otbmReader.loaded
             onTriggered: menuBar.searchResultsDialog.openSearch("npc", false)
         }
         DmeMenuItem {
-            text: "Find Spawn..."
+            text: qsTranslate("Studio", "Find Spawn...")
             enabled: Backend.otbmReader.loaded
             onTriggered: menuBar.searchResultsDialog.openSearch("spawn", false)
         }
@@ -332,28 +332,28 @@ DmeMenuBar {
         Action {
             id: hotkeyAction_find_unique_ids
             shortcut: menuBar.commandShortcut("find_unique_ids")
-            text: "Find Unique IDs"
+            text: qsTranslate("Studio", "Find Unique IDs")
             enabled: Backend.otbmReader.loaded
             onTriggered: menuBar.searchResultsDialog.openSearch("unique", false)
         }
         Action {
             id: hotkeyAction_find_action_ids
             shortcut: menuBar.commandShortcut("find_action_ids")
-            text: "Find Action IDs"
+            text: qsTranslate("Studio", "Find Action IDs")
             enabled: Backend.otbmReader.loaded
             onTriggered: menuBar.searchResultsDialog.openSearch("action", false)
         }
         Action {
             id: hotkeyAction_find_containers
             shortcut: menuBar.commandShortcut("find_containers")
-            text: "Find Containers"
+            text: qsTranslate("Studio", "Find Containers")
             enabled: Backend.otbmReader.loaded
             onTriggered: menuBar.searchResultsDialog.openSearch("container", false)
         }
         Action {
             id: hotkeyAction_find_writable_items
             shortcut: menuBar.commandShortcut("find_writable_items")
-            text: "Find Writable Items"
+            text: qsTranslate("Studio", "Find Writable Items")
             enabled: Backend.otbmReader.loaded
             onTriggered: menuBar.searchResultsDialog.openSearch("writable", false)
         }
@@ -361,18 +361,18 @@ DmeMenuBar {
         Action {
             id: hotkeyAction_find_everything
             shortcut: menuBar.commandShortcut("find_everything")
-            text: "Find Everything"
+            text: qsTranslate("Studio", "Find Everything")
             enabled: Backend.otbmReader.loaded
             onTriggered: menuBar.searchResultsDialog.openSearch("everything", false)
         }
     }
 
     DmeMenu {
-        title: "Map"
+        title: qsTranslate("Studio", "Map")
         focus: false
         Action {
             id: hotkeyAction_edit_towns
-            text: "Edit Towns"
+            text: qsTranslate("Studio", "Edit Towns")
             shortcut: menuBar.commandShortcut("edit_towns")
             enabled: Backend.otbmReader.loaded
             onTriggered: menuBar.townsDialog.open()
@@ -380,15 +380,15 @@ DmeMenuBar {
         Action {
             id: hotkeyAction_edit_waypoints
             shortcut: menuBar.commandShortcut("edit_waypoints")
-            text: "Edit Waypoints"
+            text: qsTranslate("Studio", "Edit Waypoints")
             enabled: Backend.otbmReader.loaded
             onTriggered: menuBar.waypointsDialog.open()
         }
 
         DmeMenu {
             id: mapProfileMenu
-            title: "Client profile"
-            DmeMenuItem {text:"Manage clients…";onTriggered:menuBar.appController.startupWindow.openClientProfiles()}
+            title: qsTranslate("Studio", "Client profile")
+            DmeMenuItem {text:qsTranslate("Studio", "Manage clients…");onTriggered:menuBar.appController.startupWindow.openClientProfiles()}
             MenuSeparator {}
             Instantiator {
                 model: menuBar.appController.configuredProfileKeys()
@@ -404,13 +404,13 @@ DmeMenuBar {
             }
         }
         Action {
-            text: "Edit Items"
+            text: qsTranslate("Studio", "Edit Items")
             enabled: false
         }
         Action {
             id: hotkeyAction_edit_monsters
             shortcut: menuBar.commandShortcut("edit_monsters")
-            text: "Edit Monsters"
+            text: qsTranslate("Studio", "Edit Monsters")
             enabled: Backend.otbReader.loaded
             onTriggered: menuBar.creatureManagerDialog.open()
         }
@@ -420,20 +420,20 @@ DmeMenuBar {
         Action {
             id: hotkeyAction_cleanup
             shortcut: menuBar.commandShortcut("cleanup")
-            text: "Cleanup..."
+            text: qsTranslate("Studio", "Cleanup...")
             enabled: Backend.otbmReader.loaded
             onTriggered: menuBar.cleanupDialog.open()
         }
         Action {
             id: hotkeyAction_map_properties
-            text: "Map properties..."
+            text: qsTranslate("Studio", "Map properties...")
             shortcut: menuBar.commandShortcut("map_properties")
             enabled: Backend.otbmReader.loaded
             onTriggered: menuBar.mapPropertiesDialog.open()
         }
         Action {
             id: hotkeyAction_map_analyzer
-            text: "Map Analyzer..."
+            text: qsTranslate("Studio", "Map Analyzer...")
             shortcut: menuBar.commandShortcut("map_analyzer")
             enabled: Backend.otbmReader.loaded
             onTriggered: menuBar.statsDialog.open()
@@ -441,12 +441,12 @@ DmeMenuBar {
     }
 
     DmeMenu {
-        title: "Select"
+        title: qsTranslate("Studio", "Select")
         focus: false
         Action {
             id: hotkeyAction_replace_items_on_selection
             shortcut: menuBar.commandShortcut("replace_items_on_selection")
-            text: "Replace Items on Selection..."
+            text: qsTranslate("Studio", "Replace Items on Selection...")
             enabled: menuBar.mapView.selectionCount > 0
             onTriggered: {
                 menuBar.selectionItemDialog.mode = "replace";
@@ -457,7 +457,7 @@ DmeMenuBar {
         Action {
             id: hotkeyAction_find_item_on_selection
             shortcut: menuBar.commandShortcut("find_item_on_selection")
-            text: "Find Item on Selection..."
+            text: qsTranslate("Studio", "Find Item on Selection...")
             enabled: menuBar.mapView.selectionCount > 0
             onTriggered: {
                 menuBar.selectionItemDialog.mode = "find";
@@ -468,7 +468,7 @@ DmeMenuBar {
         Action {
             id: hotkeyAction_remove_item_on_selection
             shortcut: menuBar.commandShortcut("remove_item_on_selection")
-            text: "Remove Item on Selection..."
+            text: qsTranslate("Studio", "Remove Item on Selection...")
             enabled: menuBar.mapView.selectionCount > 0
             onTriggered: {
                 menuBar.selectionItemDialog.mode = "remove";
@@ -479,17 +479,17 @@ DmeMenuBar {
         Action {
             id: hotkeyAction_find_everything_on_selection
             shortcut: menuBar.commandShortcut("find_everything_on_selection")
-            text: "Find Everything on Selection"
+            text: qsTranslate("Studio", "Find Everything on Selection")
             enabled: menuBar.mapView.selectionCount > 0
             onTriggered: menuBar.searchResultsDialog.openSearch("everything", true)
         }
         MenuSeparator {}
 
         DmeMenu {
-            title: "Selection Mode"
+            title: qsTranslate("Studio", "Selection Mode")
             Action {
             id: hotkeyAction_compensate_selection
-                text: "Compensate Selection"
+                text: qsTranslate("Studio", "Compensate Selection")
                 checkable: true
                 checked: menuBar.mapView.selectionFloors !== 3 && menuBar.mapView.compensatedSelect
                 enabled: menuBar.mapView.selectionFloors !== 3
@@ -498,21 +498,21 @@ DmeMenuBar {
             MenuSeparator {}
             Action {
             id: hotkeyAction_current_floor
-                text: "Current Floor"
+                text: qsTranslate("Studio", "Current Floor")
                 checkable: true
                 checked: menuBar.mapView.selectionFloors === 0
                 onTriggered: menuBar.mapView.selectionFloors = 0
             }
             Action {
             id: hotkeyAction_lower_floors
-                text: "Lower Floors"
+                text: qsTranslate("Studio", "Lower Floors")
                 checkable: true
                 checked: menuBar.mapView.selectionFloors === 1
                 onTriggered: menuBar.mapView.selectionFloors = 1
             }
             Action {
             id: hotkeyAction_visible_floors
-                text: "Visible Floors"
+                text: qsTranslate("Studio", "Visible Floors")
                 checkable: true
                 checked: menuBar.mapView.selectionFloors === 2
                 onTriggered: menuBar.mapView.selectionFloors = 2
@@ -528,17 +528,17 @@ DmeMenuBar {
         }
         MenuSeparator {}
         DmeMenu {
-            title: "Selection Method"
+            title: qsTranslate("Studio", "Selection Method")
             ActionGroup { id: selectionMethodGroup; exclusive: true }
             Action {
-                text: "Standard Selection"
+                text: qsTranslate("Studio", "Standard Selection")
                 checkable: true
                 checked: !menuBar.mapView.pixelPerfectSelection
                 ActionGroup.group: selectionMethodGroup
                 onTriggered: menuBar.mapView.pixelPerfectSelection = false
             }
             Action {
-                text: "Pixel Perfect Selection"
+                text: qsTranslate("Studio", "Pixel Perfect Selection")
                 checkable: true
                 checked: menuBar.mapView.pixelPerfectSelection
                 ActionGroup.group: selectionMethodGroup
@@ -551,42 +551,42 @@ DmeMenuBar {
         Action {
             id: hotkeyAction_clear_selection
             shortcut: menuBar.commandShortcut("clear_selection")
-            text: "Clear Selection"
+            text: qsTranslate("Studio", "Clear Selection")
             enabled: menuBar.mapView.selectionCount > 0
             onTriggered: menuBar.mapView.clearSelection()
         }
     }
 
     DmeMenu {
-        title: "Tools"
+        title: qsTranslate("Studio", "Tools")
         Action {
-            text: "Effects & Missiles..."
+            text: qsTranslate("Studio", "Effects & Missiles...")
             enabled: Backend.datReader.loaded && Backend.sprReader.loaded && !!menuBar.animationPreviewDialog
             onTriggered: menuBar.animationPreviewDialog.open()
         }
         Action {
-            text: "Numbered zones..."
+            text: qsTranslate("Studio", "Numbered zones...")
             enabled: Backend.otbmReader.loaded && !!menuBar.numberedZonesDialog
             onTriggered: menuBar.numberedZonesDialog.open()
         }
         Action {
-            text: "Pędzel proceduralny…"
+            text: qsTranslate("Studio", "Pędzel proceduralny…")
             enabled: Backend.otbReader.loaded && Backend.otbmReader.loaded && !!menuBar.generationLibraryDialog
             onTriggered: menuBar.generationLibraryDialog.open()
         }
         DmeMenuItem {
-            text: "Tile Map Generator..."
+            text: qsTranslate("Studio", "Tile Map Generator...")
             visible: Backend.tileMapGen.available
             enabled: Backend.otbReader.loaded && Backend.otbmReader.loaded
             onTriggered: menuBar.tileMapGenDialog.open()
         }
         Action {
-            text: "Custom Map Generator..."
+            text: qsTranslate("Studio", "Custom Map Generator...")
             enabled: Backend.otbmReader.loaded
             onTriggered: menuBar.customMapGeneratorDialog.open()
         }
         Action {
-            text: "Lua Scripts & otMapGen..."
+            text: qsTranslate("Studio", "Lua Scripts & otMapGen...")
             enabled: Backend.otbmReader.loaded
             onTriggered: menuBar.luaGeneratorDialog.open()
         }
@@ -595,21 +595,21 @@ DmeMenuBar {
         Action {
             id: hotkeyAction_dungeon_generator
             shortcut: menuBar.commandShortcut("dungeon_generator")
-            text: "Dungeon Generator..."
+            text: qsTranslate("Studio", "Dungeon Generator...")
             enabled: Backend.otbmReader.loaded && menuBar.mapView.selectionCount > 0
             onTriggered: menuBar.dungeonGeneratorDialog.open()
         }
         Action {
             id: hotkeyAction_terrain_generator
             shortcut: menuBar.commandShortcut("terrain_generator")
-            text: "Terrain Generator..."
+            text: qsTranslate("Studio", "Terrain Generator...")
             enabled: Backend.otbmReader.loaded && menuBar.mapView.selectionCount > 0
             onTriggered: menuBar.terrainGeneratorDialog.open()
         }
         Action {
             id: hotkeyAction_ground_prefab_generator
             shortcut: menuBar.commandShortcut("ground_prefab_generator")
-            text: "Ground Prefab Generator..."
+            text: qsTranslate("Studio", "Ground Prefab Generator...")
             enabled: Backend.otbmReader.loaded
             onTriggered: menuBar.groundClusterGeneratorDialog.open()
         }
@@ -619,35 +619,35 @@ DmeMenuBar {
         Action {
             id: hotkeyAction_tileset_brush_manager
             shortcut: menuBar.commandShortcut("tileset_brush_manager")
-            text: "Tileset & Brush Manager..."
+            text: qsTranslate("Studio", "Tileset & Brush Manager...")
             enabled: Backend.otbReader.loaded
             onTriggered: menuBar.brushEditorDialog.open()
         }
     }
 
     DmeMenu {
-        title: "View"
+        title: qsTranslate("Studio", "View")
         Action {
-            text: "Weather preview"
+            text: qsTranslate("Studio", "Weather preview")
             checkable: true
             checked: !!menuBar.settings.weatherEnabled
             onTriggered: menuBar.settings.weatherEnabled = !menuBar.settings.weatherEnabled
         }
         Action {
-            text: "Weather settings..."
+            text: qsTranslate("Studio", "Weather settings...")
             enabled: !!menuBar.weatherDialog
             onTriggered: menuBar.weatherDialog.open()
         }
         Action {
-            text: "Weather regions..."
+            text: qsTranslate("Studio", "Weather regions...")
             enabled: Backend.otbmReader.loaded && !!menuBar.weatherDialog
             onTriggered: menuBar.weatherDialog.openRegions()
         }
-        Action { text: "DME Activity…"; onTriggered: menuBar.activityRequested() }
+        Action { text: qsTranslate("Studio", "DME Activity…"); onTriggered: menuBar.activityRequested() }
         Action {
             id: hotkeyAction_show_palette
             shortcut: menuBar.commandShortcut("show_palette")
-            text: "Show palette"
+            text: qsTranslate("Studio", "Show palette")
             checkable: true
             checked: !menuBar.settings.paletteCollapsed
             onTriggered: menuBar.settings.paletteCollapsed = !checked
@@ -655,7 +655,7 @@ DmeMenuBar {
         Action {
             id: hotkeyAction_show_fps
             shortcut: menuBar.commandShortcut("show_fps")
-            text: "Show FPS"
+            text: qsTranslate("Studio", "Show FPS")
             checkable: true
             checked: menuBar.settings.showFps
             onTriggered: menuBar.settings.showFps = checked
@@ -664,28 +664,28 @@ DmeMenuBar {
         Action {
             id: hotkeyAction_show_work_timer
             shortcut: menuBar.commandShortcut("show_work_timer")
-            text: "Show Work Timer"
+            text: qsTranslate("Studio", "Show Work Timer")
             checkable: true
             checked: menuBar.settings.showWorkTimer
             onTriggered: menuBar.settings.showWorkTimer = checked
         }
         Action {
             id: hotkeyAction_zoom_in
-            text: "Zoom In"
+            text: qsTranslate("Studio", "Zoom In")
             shortcut: menuBar.commandShortcut("zoom_in")
             enabled: Backend.otbmReader.loaded
             onTriggered: menuBar.mapView.zoomSteps(1)
         }
         Action {
             id: hotkeyAction_zoom_out
-            text: "Zoom Out"
+            text: qsTranslate("Studio", "Zoom Out")
             shortcut: menuBar.commandShortcut("zoom_out")
             enabled: Backend.otbmReader.loaded
             onTriggered: menuBar.mapView.zoomSteps(-1)
         }
         Action {
             id: hotkeyAction_zoom_normal
-            text: "Zoom Normal"
+            text: qsTranslate("Studio", "Zoom Normal")
             shortcut: menuBar.commandShortcut("zoom_normal")
             enabled: Backend.otbmReader.loaded
             onTriggered: menuBar.mapView.tileSize = 32
@@ -693,7 +693,7 @@ DmeMenuBar {
         MenuSeparator {}
         Action {
             id: hotkeyAction_show_animation
-            text: "Show animation"
+            text: qsTranslate("Studio", "Show animation")
             shortcut: menuBar.commandShortcut("show_animation")
             checkable: true
             checked: menuBar.mapView.showAnimations
@@ -702,7 +702,7 @@ DmeMenuBar {
         }
         Action {
             id: hotkeyAction_show_light
-            text: "Show light"
+            text: qsTranslate("Studio", "Show light")
             shortcut: menuBar.commandShortcut("show_light")
             checkable: true
             checked: menuBar.mapView.torchOn
@@ -710,7 +710,7 @@ DmeMenuBar {
         }
         Action {
             id: hotkeyAction_show_light_sources
-            text: "Show light sources"
+            text: qsTranslate("Studio", "Show light sources")
             shortcut: menuBar.commandShortcut("show_light_sources")
             checkable: true
             checked: menuBar.settings.showLightSources
@@ -719,7 +719,7 @@ DmeMenuBar {
         }
         Action {
             id: hotkeyAction_show_minimap
-            text: "Show minimap"
+            text: qsTranslate("Studio", "Show minimap")
             shortcut: menuBar.commandShortcut("show_minimap")
             checkable: true
             checked: menuBar.mapView.minimapOn
@@ -727,7 +727,7 @@ DmeMenuBar {
         }
         Action {
             id: hotkeyAction_in_game_preview_window
-            text: "In-game preview window"
+            text: qsTranslate("Studio", "In-game preview window")
             shortcut: menuBar.commandShortcut("in_game_preview_window")
             checkable: true
             checked: menuBar.settings.showIngamePreviewWindow
@@ -737,7 +737,7 @@ DmeMenuBar {
         MenuSeparator {}
         Action {
             id: hotkeyAction_show_shade
-            text: "Show shade"
+            text: qsTranslate("Studio", "Show shade")
             shortcut: menuBar.commandShortcut("show_shade")
             checkable: true
             checked: menuBar.mapView.showShade
@@ -745,7 +745,7 @@ DmeMenuBar {
         }
         Action {
             id: hotkeyAction_show_lower_floors
-            text: "Show lower floors"
+            text: qsTranslate("Studio", "Show lower floors")
             shortcut: menuBar.commandShortcut("show_lower_floors")
             checkable: true
             checked: menuBar.mapView.showLowerFloors
@@ -754,7 +754,7 @@ DmeMenuBar {
         Action {
             id: hotkeyAction_placement_effect
             shortcut: menuBar.commandShortcut("placement_effect")
-            text: "Placement effect"
+            text: qsTranslate("Studio", "Placement effect")
             checkable: true
             checked: menuBar.mapView.placeEffect
             onTriggered: menuBar.mapView.placeEffect = !menuBar.mapView.placeEffect
@@ -763,7 +763,7 @@ DmeMenuBar {
 
         Action {
             id: hotkeyAction_show_grid
-            text: "Show grid"
+            text: qsTranslate("Studio", "Show grid")
             shortcut: menuBar.commandShortcut("show_grid")
             checkable: true
             checked: menuBar.mapView.showGrid
@@ -771,7 +771,7 @@ DmeMenuBar {
         }
         Action {
             id: hotkeyAction_show_client_box
-            text: "Show client box"
+            text: qsTranslate("Studio", "Show client box")
             shortcut: menuBar.commandShortcut("show_client_box")
             checkable: true
             checked: menuBar.settings.showClientBox
@@ -780,7 +780,7 @@ DmeMenuBar {
         }
         Action {
             id: hotkeyAction_show_tooltips
-            text: "Show tooltips"
+            text: qsTranslate("Studio", "Show tooltips")
             shortcut: menuBar.commandShortcut("show_tooltips")
             checkable: true
             checked: menuBar.settings.showTooltips
@@ -789,7 +789,7 @@ DmeMenuBar {
         }
         Action {
             id: hotkeyAction_show_waypoints
-            text: "Show waypoints"
+            text: qsTranslate("Studio", "Show waypoints")
             shortcut: menuBar.commandShortcut("show_waypoints")
             checkable: true
             checked: menuBar.settings.showWaypoints
@@ -799,14 +799,14 @@ DmeMenuBar {
         Action {
             id: hotkeyAction_show_wall_outlines
             shortcut: menuBar.commandShortcut("show_wall_outlines")
-            text: "Show wall outlines"
+            text: qsTranslate("Studio", "Show wall outlines")
             checkable: true
             checked: menuBar.mapView.showWallOutlines
             onTriggered: menuBar.mapView.showWallOutlines = !menuBar.mapView.showWallOutlines
         }
         Action {
             id: hotkeyAction_show_pathing
-            text: "Show pathing"
+            text: qsTranslate("Studio", "Show pathing")
             shortcut: menuBar.commandShortcut("show_pathing")
             checkable: true
             checked: menuBar.mapView.showPathing
@@ -816,7 +816,7 @@ DmeMenuBar {
         Action {
             id: hotkeyAction_show_creatures
             shortcut: menuBar.commandShortcut("show_creatures")
-            text: "Show creatures"
+            text: qsTranslate("Studio", "Show creatures")
             checkable: true
             checked: menuBar.mapView.showCreatures
             onTriggered: menuBar.mapView.showCreatures = !menuBar.mapView.showCreatures
@@ -824,21 +824,21 @@ DmeMenuBar {
         Action {
             id: hotkeyAction_show_spawns
             shortcut: menuBar.commandShortcut("show_spawns")
-            text: "Show spawns"
+            text: qsTranslate("Studio", "Show spawns")
             checkable: true
             checked: menuBar.mapView.showSpawns
             onTriggered: menuBar.mapView.showSpawns = !menuBar.mapView.showSpawns
         }
         Action {
             id: hotkeyAction_show_houses
-            text: "Show houses"
+            text: qsTranslate("Studio", "Show houses")
             shortcut: menuBar.commandShortcut("show_houses")
             checkable: true
             checked: menuBar.mapView.showHouses
             onTriggered: menuBar.mapView.showHouses = !menuBar.mapView.showHouses
         }
         Action {
-            text: "Show numbered zones"
+            text: qsTranslate("Studio", "Show numbered zones")
             checkable: true
             checked: menuBar.mapView.showNumberedZones
             onTriggered: menuBar.mapView.showNumberedZones = !menuBar.mapView.showNumberedZones
@@ -846,7 +846,7 @@ DmeMenuBar {
         Action {
             id: hotkeyAction_show_special_zones
             shortcut: menuBar.commandShortcut("show_special_zones")
-            text: "Show special zones"
+            text: qsTranslate("Studio", "Show special zones")
             checkable: true
             checked: menuBar.mapView.showZones
             onTriggered: menuBar.mapView.showZones = !menuBar.mapView.showZones
@@ -854,7 +854,7 @@ DmeMenuBar {
         Action {
             id: hotkeyAction_always_show_zones
             shortcut: menuBar.commandShortcut("always_show_zones")
-            text: "Always show zones"
+            text: qsTranslate("Studio", "Always show zones")
             checkable: true
             checked: menuBar.mapView.showZonesAlways
             onTriggered: menuBar.mapView.showZonesAlways = !menuBar.mapView.showZonesAlways
@@ -862,18 +862,18 @@ DmeMenuBar {
     }
 
     DmeMenu {
-        title: "BBTK"
+        title: qsTranslate("Studio", "BBTK")
         focus: false
         Action {
             id: bbtkRegionScanActionItem
-            text: "Source OT Manager / Region Scan..."
+            text: qsTranslate("Studio", "Source OT Manager / Region Scan...")
             enabled: menuBar.regionScanDialog !== null
             onTriggered: menuBar.regionScanDialog.open()
         }
         MenuSeparator {}
         Action {
             id: hotkeyAction_bbtkMapSync
-            text: "Sync Map..."
+            text: qsTranslate("Studio", "Sync Map...")
             shortcut: "Ctrl+Shift+M"
             enabled: menuBar.mapSyncDialog !== null
             onTriggered: menuBar.mapSyncDialog.open()
@@ -881,13 +881,13 @@ DmeMenuBar {
     }
 
     DmeMenu {
-        title: "Help"
+        title: qsTranslate("Studio", "Help")
         focus: false
 
         Action {
             id: hotkeyAction_about
             shortcut: menuBar.commandShortcut("about")
-            text: "About"
+            text: qsTranslate("Studio", "About")
             onTriggered: menuBar.aboutDialog.open()
         }
     }

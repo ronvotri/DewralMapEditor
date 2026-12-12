@@ -33,11 +33,11 @@ Item {
         anchors.left: parent.left
         anchors.margins: 8
         width: 210
-        model: ["Normal Selection", "Terrain Only", "Item Only", "Pokémon Only", "NPC Only", "Spawn Only", "Spawn + Pokémon"]
+        model: [qsTranslate("Studio", "Normal Selection"), qsTranslate("Studio", "Terrain Only"), qsTranslate("Studio", "Item Only"), qsTranslate("Studio", "Pokémon Only"), qsTranslate("Studio", "NPC Only"), qsTranslate("Studio", "Spawn Only"), qsTranslate("Studio", "Spawn + Pokémon")]
         currentIndex: mapView.selectionTargetMode
         onActivated: mapView.selectionTargetMode = currentIndex
         ToolTip.visible: hovered
-        ToolTip.text: "Select objects without moving or deleting the terrain underneath"
+        ToolTip.text: qsTranslate("Studio", "Select objects without moving or deleting the terrain underneath")
     }
 
     CheckBox {
@@ -47,14 +47,14 @@ Item {
         anchors.topMargin: 8
         anchors.leftMargin: 8
         objectName: "bbtkTerrainLock"
-        text: checked ? "Terrain / items locked" : "Lock terrain / items"
+        text: checked ? qsTranslate("Studio", "Terrain / items locked") : qsTranslate("Studio", "Lock terrain / items")
         checked: Backend.otbmReader.terrainLocked
         onClicked: {
             Backend.otbmReader.terrainLocked = checked;
             if (checked && mapView.selectionTargetMode < 3) mapView.selectionTargetMode = 3;
         }
         ToolTip.visible: hovered
-        ToolTip.text: "Protect tiles, items, house/zone painting, imports and cleanup. Pokémon, NPC and Spawn editing remain available."
+        ToolTip.text: qsTranslate("Studio", "Protect tiles, items, house/zone painting, imports and cleanup. Pokémon, NPC and Spawn editing remain available.")
     }
 
     Text {
@@ -62,7 +62,7 @@ Item {
         anchors.top: selectionTarget.bottom
         anchors.left: selectionTarget.left
         anchors.topMargin: 3
-        text: "Brush parent: " + mapView.preferredSpawnParent
+        text: qsTranslate("Studio", "Brush parent: ") + mapView.preferredSpawnParent
         color: "white"
         style: Text.Outline
         styleColor: "black"
@@ -72,7 +72,7 @@ Item {
 
     Dialog {
         id: actorBatchDialog
-        title: "Batch edit selected Pokémon / spawn centers"
+        title: qsTranslate("Studio", "Batch edit selected Pokémon / spawn centers")
         parent: Overlay.overlay
         modal: true
         width: Math.min(740, parent.width - 24)
@@ -92,14 +92,14 @@ Item {
             DmeTextField {
                 id: batchMatch
                 width: parent.width
-                placeholderText: "Optional exact current Pokémon name (empty = all selected)"
+                placeholderText: qsTranslate("Studio", "Optional exact current Pokémon name (empty = all selected)")
                 visible: batchOperation.currentIndex !== 3
                 onTextChanged: actorBatchDialog.preview = ({})
             }
             DmeTextField {
                 id: batchReplacement
                 width: parent.width
-                placeholderText: "Exact existing definition, e.g. Abra40-50"
+                placeholderText: qsTranslate("Studio", "Exact existing definition, e.g. Abra40-50")
                 visible: batchOperation.currentIndex === 1
                 onTextChanged: actorBatchDialog.preview = ({})
             }
@@ -114,7 +114,7 @@ Item {
             Row {
                 spacing: 8
                 DmeButton {
-                    text: "Preview changes"
+                    text: qsTranslate("Studio", "Preview changes")
                     onClicked: actorBatchDialog.preview = mapView.previewSelectedActorBatch({
                         operation: ["respawn", "replace", "delete", "radius"][batchOperation.currentIndex],
                         match: batchMatch.text, name: batchReplacement.text,
@@ -122,14 +122,14 @@ Item {
                     })
                 }
                 DmeButton {
-                    text: "Confirm batch"
+                    text: qsTranslate("Studio", "Confirm batch")
                     enabled: actorBatchDialog.preview.success === true
                     onClicked: {
                         if (mapView.applySelectedActorBatch(actorBatchDialog.preview)) actorBatchDialog.close();
                         else actorBatchDialog.preview = {error: "Map/selection changed or Undo could not be guaranteed. Review again."};
                     }
                 }
-                DmeButton { text: "Cancel"; onClicked: actorBatchDialog.close() }
+                DmeButton { text: qsTranslate("Studio", "Cancel"); onClicked: actorBatchDialog.close() }
             }
             Label {
                 width: parent.width
@@ -145,7 +145,7 @@ Item {
                 delegate: Label {
                     required property var modelData
                     width: ListView.view.width
-                    text: modelData.x + ", " + modelData.y + ", " + modelData.z + " · " + (modelData.name || "Spawn") + " · " + modelData.before + " → " + modelData.after
+                    text: modelData.x + ", " + modelData.y + ", " + modelData.z + " · " + (modelData.name || qsTranslate("Studio", "Spawn")) + " · " + modelData.before + " → " + modelData.after
                     elide: Text.ElideRight
                 }
                 ScrollBar.vertical: ScrollBar {}
@@ -229,7 +229,7 @@ Item {
 
         Text {
             visible: Backend.sprReader.errorString.length > 0
-            text: "SPR: " + Backend.sprReader.errorString
+            text: qsTranslate("Studio", "SPR: ") + Backend.sprReader.errorString
             color: "#ff6b6b"
             font.pixelSize: 11
             wrapMode: Text.WordWrap
@@ -237,7 +237,7 @@ Item {
         }
         Text {
             visible: Backend.datReader.errorString.length > 0
-            text: "DAT: " + Backend.datReader.errorString
+            text: qsTranslate("Studio", "DAT: ") + Backend.datReader.errorString
             color: "#ff6b6b"
             font.pixelSize: 11
             wrapMode: Text.WordWrap
@@ -245,7 +245,7 @@ Item {
         }
         Text {
             visible: Backend.otbReader.errorString.length > 0
-            text: "OTB: " + Backend.otbReader.errorString
+            text: qsTranslate("Studio", "OTB: ") + Backend.otbReader.errorString
             color: "#ff6b6b"
             font.pixelSize: 11
             wrapMode: Text.WordWrap
@@ -253,7 +253,7 @@ Item {
         }
         Text {
             visible: Backend.otbmReader.errorString.length > 0
-            text: "OTBM: " + Backend.otbmReader.errorString
+            text: qsTranslate("Studio", "OTBM: ") + Backend.otbmReader.errorString
             color: "#ff6b6b"
             font.pixelSize: 11
             wrapMode: Text.WordWrap
@@ -390,42 +390,42 @@ Item {
             id: contextMenu
             objectName: "mapContextMenu"
             Action {
-                text: "Cut"
+                text: qsTranslate("Studio", "Cut")
                 enabled: mapView.selectionCount > 0
                 onTriggered: mapView.cutSelection()
             }
             Action {
-                text: "Copy"
+                text: qsTranslate("Studio", "Copy")
                 enabled: mapView.selectionCount > 0
                 onTriggered: mapView.copySelection()
             }
             Action {
-                text: "Paste"
+                text: qsTranslate("Studio", "Paste")
                 enabled: mapView.hasClipboard
                 onTriggered: mapView.startPasting()
             }
             Action {
-                text: "Delete"
+                text: qsTranslate("Studio", "Delete")
                 enabled: mapView.selectionCount > 0
                 onTriggered: mapView.deleteSelectedTop()
             }
             MenuSeparator {}
             Action {
                 objectName: "createCollectionAction"
-                text: "Create Collection..."
+                text: qsTranslate("Studio", "Create Collection...")
                 enabled: mapView.selectionCount > 0
                 onTriggered: collectionDialog.openForSelection()
             }
             Action {
-                text: "Add Prefab..."
+                text: qsTranslate("Studio", "Add Prefab...")
                 enabled: mapView.selectionCount > 0
                 onTriggered: prefabDialog.openForSelection()
             }
             DmeMenu {
-                title: "Rotate Selection"
+                title: qsTranslate("Studio", "Rotate Selection")
                 enabled: mapView.selectionCount > 0
                 Action {
-                    text: "90° clockwise"
+                    text: qsTranslate("Studio", "90° clockwise")
                     onTriggered: mapView.rotateSelection(1)
                 }
                 Action {
@@ -433,40 +433,40 @@ Item {
                     onTriggered: mapView.rotateSelection(2)
                 }
                 Action {
-                    text: "90° counterclockwise"
+                    text: qsTranslate("Studio", "90° counterclockwise")
                     onTriggered: mapView.rotateSelection(3)
                 }
             }
             Action {
-                text: "Generate Path from Prefabs..."
+                text: qsTranslate("Studio", "Generate Path from Prefabs...")
                 enabled: Backend.otbmReader.loaded
                 onTriggered: pathBuilderDialog.openForMap()
             }
             Action {
-                text: "Batch edit selected Pokémon / spawns..."
+                text: qsTranslate("Studio", "Batch edit selected Pokémon / spawns...")
                 enabled: mapView.selectionCount > 0
                 onTriggered: actorBatchDialog.open()
             }
             Action {
-                text: "Copy Position"
+                text: qsTranslate("Studio", "Copy Position")
                 onTriggered: workspace.copyPosition("plain")
             }
             DmeMenu {
-                title: "Copy Position As"
+                title: qsTranslate("Studio", "Copy Position As")
                 DmeMenuItem {
-                    text: "Plain: x, y, z"
+                    text: qsTranslate("Studio", "Plain: x, y, z")
                     onTriggered: workspace.copyPosition("plain")
                 }
                 DmeMenuItem {
-                    text: "Tuple: (x, y, z)"
+                    text: qsTranslate("Studio", "Tuple: (x, y, z)")
                     onTriggered: workspace.copyPosition("tuple")
                 }
                 DmeMenuItem {
-                    text: "OTClient: Position(x, y, z)"
+                    text: qsTranslate("Studio", "OTClient: Position(x, y, z)")
                     onTriggered: workspace.copyPosition("position")
                 }
                 DmeMenuItem {
-                    text: "Lua table: {x = ..., y = ..., z = ...}"
+                    text: qsTranslate("Studio", "Lua table: {x = ..., y = ..., z = ...}")
                     onTriggered: workspace.copyPosition("lua")
                 }
                 DmeMenuItem {
@@ -475,65 +475,65 @@ Item {
                 }
             }
             Action {
-                text: "Browse Field"
+                text: qsTranslate("Studio", "Browse Field")
                 enabled: mapArea.ctx.hasItem
                 onTriggered: workspace.browseFieldDialog.open()
             }
             MenuSeparator {}
             Action {
-                text: "Copy Item Server Id"
+                text: qsTranslate("Studio", "Copy Item Server Id")
                 enabled: mapArea.ctx.hasItem
                 onTriggered: Backend.fileTools.setClipboard("" + mapArea.ctx.serverId)
             }
             Action {
-                text: "Copy Item Client Id"
+                text: qsTranslate("Studio", "Copy Item Client Id")
                 enabled: mapArea.ctx.hasItem
                 onTriggered: Backend.fileTools.setClipboard("" + mapArea.ctx.clientId)
             }
             Action {
-                text: "Copy Item Name"
+                text: qsTranslate("Studio", "Copy Item Name")
                 enabled: mapArea.ctx.hasItem
                 onTriggered: Backend.fileTools.setClipboard(mapArea.ctx.name)
             }
             MenuSeparator {}
             DmeMenuItem {
-                text: "Go To Destination"
+                text: qsTranslate("Studio", "Go To Destination")
                 visible: mapArea.ctx.teleport === true && mapArea.ctx.hasTeleportDest === true
                 height: visible ? implicitHeight : 0
                 onTriggered: mapView.centerOnPosition(mapArea.ctx.teleportX, mapArea.ctx.teleportY, mapArea.ctx.teleportZ)
             }
             DmeMenuItem {
-                text: "Rotate Item"
+                text: qsTranslate("Studio", "Rotate Item")
                 visible: mapArea.ctx.canRotate === true
                 height: visible ? implicitHeight : 0
                 onTriggered: mapView.rotateContextItem()
             }
             DmeMenuItem {
-                text: mapArea.ctx.doorOpen === true ? "Close Door" : "Open Door"
+                text: mapArea.ctx.doorOpen === true ? qsTranslate("Studio", "Close Door") : qsTranslate("Studio", "Open Door")
                 visible: mapArea.ctx.door === true
                 height: visible ? implicitHeight : 0
                 onTriggered: mapView.switchContextDoor()
             }
             DmeMenuItem {
-                text: mapArea.ctx.creatureIsNpc ? "Move NPC" : "Move Pokémon"
+                text: mapArea.ctx.creatureIsNpc ? qsTranslate("Studio", "Move NPC") : qsTranslate("Studio", "Move Pokémon")
                 visible: mapArea.ctx.singleTile && mapArea.ctx.creatureName !== ""
                 height: visible ? implicitHeight : 0
                 onTriggered: mapView.selectContextEntity(mapArea.ctx.creatureIsNpc ? 4 : 3)
             }
             DmeMenuItem {
-                text: "Move Spawn + Pokémon"
+                text: qsTranslate("Studio", "Move Spawn + Pokémon")
                 visible: mapArea.ctx.singleTile && mapArea.ctx.spawnRadius > 0
                 height: visible ? implicitHeight : 0
                 onTriggered: mapView.selectContextEntity(6)
             }
             DmeMenuItem {
-                text: "Move Spawn"
+                text: qsTranslate("Studio", "Move Spawn")
                 visible: mapArea.ctx.singleTile && mapArea.ctx.spawnRadius > 0
                 height: visible ? implicitHeight : 0
                 onTriggered: mapView.selectContextEntity(5)
             }
             DmeMenuItem {
-                text: mapArea.ctx.creatureIsNpc ? "Duplicate NPC" : "Duplicate Pokémon"
+                text: mapArea.ctx.creatureIsNpc ? qsTranslate("Studio", "Duplicate NPC") : qsTranslate("Studio", "Duplicate Pokémon")
                 visible: mapArea.ctx.singleTile && mapArea.ctx.creatureName !== ""
                 height: visible ? implicitHeight : 0
                 onTriggered: {
@@ -543,7 +543,7 @@ Item {
                 }
             }
             DmeMenuItem {
-                text: mapArea.ctx.creatureIsNpc ? "Delete NPC Only" : "Delete Pokémon Only"
+                text: mapArea.ctx.creatureIsNpc ? qsTranslate("Studio", "Delete NPC Only") : qsTranslate("Studio", "Delete Pokémon Only")
                 visible: mapArea.ctx.singleTile && mapArea.ctx.creatureName !== ""
                 height: visible ? implicitHeight : 0
                 onTriggered: {
@@ -551,7 +551,7 @@ Item {
                 }
             }
             DmeMenuItem {
-                text: "Duplicate Spawn"
+                text: qsTranslate("Studio", "Duplicate Spawn")
                 visible: mapArea.ctx.singleTile && mapArea.ctx.spawnRadius > 0
                 height: visible ? implicitHeight : 0
                 onTriggered: {
@@ -559,7 +559,7 @@ Item {
                 }
             }
             DmeMenuItem {
-                text: "Duplicate Spawn + Pokémon"
+                text: qsTranslate("Studio", "Duplicate Spawn + Pokémon")
                 visible: mapArea.ctx.singleTile && mapArea.ctx.spawnRadius > 0
                 height: visible ? implicitHeight : 0
                 onTriggered: {
@@ -567,29 +567,29 @@ Item {
                 }
             }
             DmeMenuItem {
-                text: "Delete Spawn + Pokémon"
+                text: qsTranslate("Studio", "Delete Spawn + Pokémon")
                 visible: mapArea.ctx.singleTile && mapArea.ctx.spawnRadius > 0
                 height: visible ? implicitHeight : 0
                 onTriggered: { if (mapView.selectContextEntity(6)) mapView.deleteSelectedTop() }
             }
             DmeMenuItem {
-                text: "Delete Spawn Only"
+                text: qsTranslate("Studio", "Delete Spawn Only")
                 visible: mapArea.ctx.singleTile && mapArea.ctx.spawnRadius > 0
                 height: visible ? implicitHeight : 0
                 onTriggered: { if (mapView.selectContextEntity(5)) mapView.deleteSelectedTop() }
             }
             DmeMenuItem {
-                text: "Use as brush parent"
+                text: qsTranslate("Studio", "Use as brush parent")
                 visible: mapArea.ctx.singleTile && mapArea.ctx.spawnRadius > 0
                 height: visible ? implicitHeight : 0
                 onTriggered: mapView.useContextSpawnParent()
             }
             DmeMenuItem {
-                text: "Reset brush parent (automatic)"
+                text: qsTranslate("Studio", "Reset brush parent (automatic)")
                 onTriggered: mapView.clearPreferredSpawnParent()
             }
             DmeMenuItem {
-                text: "Select Creature Brush"
+                text: qsTranslate("Studio", "Select Creature Brush")
                 visible: mapArea.ctx.singleTile && mapArea.ctx.creatureName !== ""
                 height: visible ? implicitHeight : 0
                 onTriggered: workspace.paletteNavigator.selectCreature(
@@ -598,69 +598,69 @@ Item {
             }
             DmeMenuItem {
                 objectName: "selectSpawnBrush"
-                text: "Select Spawn Brush"
+                text: qsTranslate("Studio", "Select Spawn Brush")
                 visible: mapArea.ctx.singleTile && mapArea.ctx.spawnRadius > 0
                 height: visible ? implicitHeight : 0
                 onTriggered: workspace.paletteNavigator.selectSpawn()
             }
             DmeMenuItem {
                 objectName: "selectRawBrush"
-                text: "Select RAW"
+                text: qsTranslate("Studio", "Select RAW")
                 visible: mapArea.ctx.singleTile && mapArea.ctx.hasSelectedItem
                 height: visible ? implicitHeight : 0
                 onTriggered: workspace.paletteNavigator.selectRaw(mapArea.ctx.serverId)
             }
             DmeMenuItem {
                 objectName: "selectWallBrush"
-                text: "Select Wallbrush"
+                text: qsTranslate("Studio", "Select Wallbrush")
                 visible: !!mapArea.brushOptions.wall
                 height: visible ? implicitHeight : 0
                 onTriggered: workspace.paletteNavigator.selectContextBrush(mapArea.brushOptions.wall)
             }
             DmeMenuItem {
                 objectName: "selectCarpetBrush"
-                text: "Select Carpetbrush"
+                text: qsTranslate("Studio", "Select Carpetbrush")
                 visible: !!mapArea.brushOptions.carpet
                 height: visible ? implicitHeight : 0
                 onTriggered: workspace.paletteNavigator.selectContextBrush(mapArea.brushOptions.carpet)
             }
             DmeMenuItem {
                 objectName: "selectTableBrush"
-                text: "Select Tablebrush"
+                text: qsTranslate("Studio", "Select Tablebrush")
                 visible: !!mapArea.brushOptions.table
                 height: visible ? implicitHeight : 0
                 onTriggered: workspace.paletteNavigator.selectContextBrush(mapArea.brushOptions.table)
             }
             DmeMenuItem {
                 objectName: "selectDoodadBrush"
-                text: "Select Doodadbrush"
+                text: qsTranslate("Studio", "Select Doodadbrush")
                 visible: !!mapArea.brushOptions.doodad
                 height: visible ? implicitHeight : 0
                 onTriggered: workspace.paletteNavigator.selectContextBrush(mapArea.brushOptions.doodad)
             }
             DmeMenuItem {
                 objectName: "selectDoorBrush"
-                text: "Select Doorbrush"
+                text: qsTranslate("Studio", "Select Doorbrush")
                 visible: !!mapArea.brushOptions.door
                 height: visible ? implicitHeight : 0
                 onTriggered: workspace.paletteNavigator.selectContextBrush(mapArea.brushOptions.door)
             }
             DmeMenuItem {
                 objectName: "selectGroundBrush"
-                text: "Select Groundbrush"
+                text: qsTranslate("Studio", "Select Groundbrush")
                 visible: !!mapArea.brushOptions.ground
                 height: visible ? implicitHeight : 0
                 onTriggered: workspace.paletteNavigator.selectContextBrush(mapArea.brushOptions.ground)
             }
             DmeMenuItem {
                 objectName: "selectCollectionBrush"
-                text: "Select Collection"
+                text: qsTranslate("Studio", "Select Collection")
                 visible: !!mapArea.brushOptions.collection
                 height: visible ? implicitHeight : 0
                 onTriggered: workspace.paletteNavigator.selectContextBrush(mapArea.brushOptions.collection)
             }
             DmeMenuItem {
-                text: "Select House"
+                text: qsTranslate("Studio", "Select House")
                 visible: mapArea.ctx.singleTile && mapArea.ctx.houseId > 0
                 height: visible ? implicitHeight : 0
                 onTriggered: {
@@ -671,10 +671,10 @@ Item {
             MenuSeparator {}
             Action {
                 text: mapArea.ctx.creatureName !== ""
-                      ? "Creature properties - " + mapArea.ctx.creatureSpawntime + " s"
+                      ? qsTranslate("Studio", "Creature properties - ") + mapArea.ctx.creatureSpawntime + " s"
                       : (mapArea.ctx.spawnRadius > 0
-                         ? "Spawn properties"
-                         : "Properties")
+                         ? qsTranslate("Studio", "Spawn properties")
+                         : qsTranslate("Studio", "Properties"))
                 enabled: mapArea.ctx.hasItem || mapArea.ctx.creatureName !== "" || mapArea.ctx.spawnRadius > 0 || mapArea.ctx.npcSpawnRadius > 0
                 onTriggered: workspace.propertiesDialog.open()
             }
@@ -690,7 +690,7 @@ Item {
 
         DmeDialog {
             id: prefabDialog
-            title: "Add Prefab"
+            title: qsTranslate("Studio", "Add Prefab")
             property var paletteNames: {
                 const revision = Backend.tilesetStore.revision;
                 return Backend.tilesetStore.namesFor("doodad");
@@ -737,18 +737,18 @@ Item {
                 spacing: 8
 
                 Text {
-                    text: "Name"
+                    text: qsTranslate("Studio", "Name")
                     color: (("#D0D0D0"))
                     font.pixelSize: 11
                 }
                 DmeTextField {
                     id: prefabName
                     width: parent.width
-                    placeholderText: "Prefab name"
+                    placeholderText: qsTranslate("Studio", "Prefab name")
                     onAccepted: prefabDialog.commit()
                 }
                 Text {
-                    text: "Doodad category"
+                    text: qsTranslate("Studio", "Doodad category")
                     color: (("#D0D0D0"))
                     font.pixelSize: 11
                 }
@@ -762,7 +762,7 @@ Item {
                     width: parent.width
                     visible: prefabPalette.currentIndex >= prefabDialog.paletteNames.length
                     height: visible ? implicitHeight : 0
-                    placeholderText: "New doodad category"
+                    placeholderText: qsTranslate("Studio", "New doodad category")
                     onAccepted: prefabDialog.commit()
                 }
                 Text {
@@ -774,7 +774,7 @@ Item {
                 }
                 Text {
                     width: parent.width
-                    text: "All item stacks in the selected tiles will be stored. Creatures and spawns are not included."
+                    text: qsTranslate("Studio", "All item stacks in the selected tiles will be stored. Creatures and spawns are not included.")
                     color: (("#A0A0A0"))
                     font.pixelSize: 10
                     wrapMode: Text.WordWrap
@@ -783,12 +783,12 @@ Item {
                     spacing: 8
                     anchors.horizontalCenter: parent.horizontalCenter
                     DmeButton {
-                        text: "Add"
+                        text: qsTranslate("Studio", "Add")
                         width: 90
                         onClicked: prefabDialog.commit()
                     }
                     DmeButton {
-                        text: "Cancel"
+                        text: qsTranslate("Studio", "Cancel")
                         width: 90
                         onClicked: prefabDialog.close()
                     }
@@ -798,7 +798,7 @@ Item {
 
         DmeDialog {
             id: pathBuilderDialog
-            title: "Prefab Path Generator"
+            title: qsTranslate("Studio", "Prefab Path Generator")
             property var paletteNames: []
             property var prefabNames: []
 
@@ -848,15 +848,15 @@ Item {
 
                 Text {
                     width: parent.width
-                    text: "Choose base prefabs in their canonical orientation. The generator rotates the tile layout and rotatable items automatically."
+                    text: qsTranslate("Studio", "Choose base prefabs in their canonical orientation. The generator rotates the tile layout and rotatable items automatically.")
                     color: (("#A0A0A0"))
                     font.pixelSize: 10
                     wrapMode: Text.WordWrap
                 }
-                Text { text: "Doodad category"; color: "#D0D0D0"; font.pixelSize: 11 }
+                Text { text: qsTranslate("Studio", "Doodad category"); color: "#D0D0D0"; font.pixelSize: 11 }
                 DmeCheckBox {
                     id: preservePathGround
-                    text: "Preserve existing ground (borders and objects only)"
+                    text: qsTranslate("Studio", "Preserve existing ground (borders and objects only)")
                     checked: true
                     width: parent.width
                 }
@@ -866,11 +866,11 @@ Item {
                     model: pathBuilderDialog.paletteNames
                     onActivated: pathBuilderDialog.loadPrefabs()
                 }
-                Text { text: "Straight prefab (west - east)"; color: "#D0D0D0"; font.pixelSize: 11 }
+                Text { text: qsTranslate("Studio", "Straight prefab (west - east)"); color: "#D0D0D0"; font.pixelSize: 11 }
                 DmeComboBox { id: straightPrefab; width: parent.width; model: pathBuilderDialog.prefabNames }
-                Text { text: "Corner prefab (west - north)"; color: "#D0D0D0"; font.pixelSize: 11 }
+                Text { text: qsTranslate("Studio", "Corner prefab (west - north)"); color: "#D0D0D0"; font.pixelSize: 11 }
                 DmeComboBox { id: cornerPrefab; width: parent.width; model: pathBuilderDialog.prefabNames }
-                Text { text: "Optional end prefab (opening to west)"; color: "#D0D0D0"; font.pixelSize: 11 }
+                Text { text: qsTranslate("Studio", "Optional end prefab (opening to west)"); color: "#D0D0D0"; font.pixelSize: 11 }
                 DmeComboBox {
                     id: endPrefab
                     width: parent.width
@@ -880,7 +880,7 @@ Item {
                     spacing: 8
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: "Segment spacing (tiles)"
+                        text: qsTranslate("Studio", "Segment spacing (tiles)")
                         color: "#D0D0D0"
                         font.pixelSize: 11
                     }
@@ -896,8 +896,8 @@ Item {
                 Row {
                     spacing: 8
                     anchors.horizontalCenter: parent.horizontalCenter
-                    DmeButton { text: "Start drawing"; width: 120; onClicked: pathBuilderDialog.start() }
-                    DmeButton { text: "Cancel"; width: 90; onClicked: pathBuilderDialog.close() }
+                    DmeButton { text: qsTranslate("Studio", "Start drawing"); width: 120; onClicked: pathBuilderDialog.start() }
+                    DmeButton { text: qsTranslate("Studio", "Cancel"); width: 90; onClicked: pathBuilderDialog.close() }
                 }
             }
         }
@@ -928,18 +928,18 @@ Item {
                 Row {
                     spacing: 8
                     DmeButton {
-                        text: "Apply"
+                        text: qsTranslate("Studio", "Apply")
                         width: 90
                         enabled: mapView.pathPreviewCount > 0 && !mapView.pathBuilderDrawing
                         onClicked: mapView.commitPathPreview()
                     }
                     DmeButton {
-                        text: "Redraw"
+                        text: qsTranslate("Studio", "Redraw")
                         width: 90
                         enabled: mapView.pathPreviewCount > 0
                         onClicked: mapView.clearPathPreview()
                     }
-                    DmeButton { text: "Close"; width: 90; onClicked: mapView.cancelPathBuilder() }
+                    DmeButton { text: qsTranslate("Studio", "Close"); width: 90; onClicked: mapView.cancelPathBuilder() }
                 }
             }
         }
@@ -966,7 +966,7 @@ Item {
                     leftMargin: 8
                     topMargin: 5
                 }
-                text: "Minimap  -  floor " + mapView.floor
+                text: qsTranslate("Studio", "Minimap  -  floor ") + mapView.floor
                 color: "#ddd"
                 font.pixelSize: 12
                 font.bold: true
@@ -1045,7 +1045,7 @@ Item {
             spacing: 10
 
             Text {
-                text: "Loading map in background"
+                text: qsTranslate("Studio", "Loading map in background")
                 color: (("#E0E0E0"))
                 font.pixelSize: 13
                 font.bold: true

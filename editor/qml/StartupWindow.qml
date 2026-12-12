@@ -78,7 +78,7 @@ Window {
         clientChoice.open();
     }
     DmeDialog {
-        id:clientChoice;title:"Choose client profile";width:480
+        id:clientChoice;title:qsTranslate("Studio", "Choose client profile");width:480
         property int version:772
         property string reason:""
         property var callback:null
@@ -89,9 +89,9 @@ Window {
             Text {width:450;wrapMode:Text.WordWrap;color:"#d5d5ce";text:clientChoice.reason}
             DmeComboBox {id:choiceCombo;width:450;model:clientChoice.keys.map(k=>app.profileLabel(k));currentIndex:0}
             Row {spacing:8
-                DmeButton {text:"Manage clients…";onClicked:startupScreen.openClientProfiles()}
-                DmeButton {text:"Cancel";onClicked:clientChoice.reject()}
-                DmeButton {text:"Use profile";enabled:clientChoice.keys.length>0;onClicked:{const done=clientChoice.callback;clientChoice.callback=null;const key=clientChoice.keys[choiceCombo.currentIndex];clientChoice.close();if(done)done(key);}}
+                DmeButton {text:qsTranslate("Studio", "Manage clients…");onClicked:startupScreen.openClientProfiles()}
+                DmeButton {text:qsTranslate("Studio", "Cancel");onClicked:clientChoice.reject()}
+                DmeButton {text:qsTranslate("Studio", "Use profile");enabled:clientChoice.keys.length>0;onClicked:{const done=clientChoice.callback;clientChoice.callback=null;const key=clientChoice.keys[choiceCombo.currentIndex];clientChoice.close();if(done)done(key);}}
             }
         }
     }
@@ -131,7 +131,7 @@ Window {
     maximumHeight: loadingMap ? 190 : nativeDashboard ? 16777215 : 600
     x: Screen.width / 2 - width / 2
     y: Screen.height / 2 - height / 2
-    title: "Dewral Map Editor — BBTK Edition"
+    title: qsTranslate("Studio", "Dewral Map Editor — BBTK Edition")
 
     flags: Qt.FramelessWindowHint | Qt.Window
     color: "transparent"
@@ -232,7 +232,7 @@ Window {
                     Column {
                         spacing: 4
                         Text {
-                            text: "Dewral Map Editor — BBTK Edition"
+                            text: qsTranslate("Studio", "Dewral Map Editor — BBTK Edition")
                             color: (Colors.c("heading"))
                             font.family: (Colors.family())
                             font.pixelSize: 20
@@ -240,7 +240,7 @@ Window {
                         }
                     }
                     Text {
-                        text: "Tibia 7.72 – 10.98+"
+                        text: qsTranslate("Studio", "Tibia 7.72 – 10.98+")
                         color: (Colors.c("muted"))
                         font.family: (Colors.family())
                         font.pixelSize: 12
@@ -257,7 +257,7 @@ Window {
                         DmeButton {
                             width: 113
                             height: 40
-                            text: "Open map..."
+                            text: qsTranslate("Studio", "Open map...")
                             variant: "primary"
                             onClicked: startupScreen.openMapDialog()
                         }
@@ -265,13 +265,13 @@ Window {
                         DmeButton {
                             width: 113
                             height: 40
-                            text: "New map..."
+                            text: qsTranslate("Studio", "New map...")
                             onClicked: startupScreen.openNewMapDialog()
                         }
                     }
 
                     Text {
-                        text: "Client versions"
+                        text: qsTranslate("Studio", "Client versions")
                         color: (Colors.c("heading"))
                         font.family: (Colors.family())
                         font.pixelSize: 13
@@ -299,7 +299,7 @@ Window {
                         DmeButton {
                             width: 76
                             height: 28
-                            text: "Folder..."
+                            text: qsTranslate("Studio", "Folder...")
                             onClicked: {
                                 app.selectVersionFolder(verCombo.selKey);
                             }
@@ -312,12 +312,12 @@ Window {
                             id: newProfileField
                             width: 150
                             height: 28
-                            placeholderText: "e.g. Midhem"
+                            placeholderText: qsTranslate("Studio", "e.g. Midhem")
                         }
                         DmeButton {
                             width: 76
                             height: 28
-                            text: "+ Custom"
+                            text: qsTranslate("Studio", "+ Custom")
                             onClicked: {
                                 var base = app.profileVer(verCombo.selKey);
                                 var name = newProfileField.text.trim();
@@ -334,7 +334,7 @@ Window {
                         visible: app.isCustomKey(verCombo.selKey)
                         width: 232
                         height: 21
-                        text: "Remove profile " + verCombo.selKey
+                        text: qsTranslate("Studio", "Remove profile ") + verCombo.selKey
                         onClicked: {
                             app.removeCustomProfile(verCombo.selKey);
                             startupScreen.selectClientProfile(app.allProfileKeys()[0]);
@@ -396,7 +396,7 @@ Window {
                         }
 
                         Text {
-                            text: "Updates (v" + Backend.updateService.currentVersion + ")"
+                            text: qsTranslate("Studio", "Updates (v") + Backend.updateService.currentVersion + ")"
                             color: (Colors.c("heading"))
                             font.family: (Colors.family())
                             font.pixelSize: 13
@@ -465,7 +465,7 @@ Window {
                     spacing: 8
 
                     Text {
-                        text: "Recent maps"
+                        text: qsTranslate("Studio", "Recent maps")
                         color: (Colors.c("heading"))
                         font.family: (Colors.family())
                         font.pixelSize: 14
@@ -563,7 +563,7 @@ Window {
 
                 Text {
                     width: parent.width
-                    text: "Recover unsaved maps"
+                    text: qsTranslate("Studio", "Recover unsaved maps")
                     color: (Colors.c("heading"))
                     font.family: (Colors.family())
                     font.pixelSize: 18
@@ -571,7 +571,7 @@ Window {
                 }
                 Text {
                     width: parent.width
-                    text: "DME found " + Backend.docMgr.recoveryCount
+                    text: qsTranslate("Studio", "DME found ") + Backend.docMgr.recoveryCount
                           + (Backend.docMgr.recoveryCount === 1
                              ? " map from an interrupted session."
                              : " maps from an interrupted session.")
@@ -601,13 +601,13 @@ Window {
                     anchors.horizontalCenter: parent.horizontalCenter
                     spacing: 10
                     DmeButton {
-                        text: "Recover all"
+                        text: qsTranslate("Studio", "Recover all")
                         width: 150
                         variant: "primary"
                         onClicked: startupScreen.app.recoverPreviousSession()
                     }
                     DmeButton {
-                        text: "Discard recovery"
+                        text: qsTranslate("Studio", "Discard recovery")
                         width: 150
                         variant: "danger"
                         onClicked: startupScreen.app.discardPreviousSession()
@@ -664,7 +664,7 @@ Window {
     DmeDialog {
         id: updateDialog
         objectName: "startupUpdateDialog"
-        title: "Updating Dewral Map Editor"
+        title: qsTranslate("Studio", "Updating Dewral Map Editor")
         width: 420
         movable: false
         closePolicy: Popup.NoAutoClose
@@ -686,7 +686,7 @@ Window {
             StartupProgressBar { percent: updateDialog.percent }
             DmeButton {
                 anchors.right: parent.right
-                text: "Cancel"
+                text: qsTranslate("Studio", "Cancel")
                 visible: startupScreen.downloadingUpdate
                 onClicked: Backend.updateService.cancel()
             }
@@ -711,7 +711,7 @@ Window {
                 spacing: 10
 
                 Text {
-                    text: "Loading map"
+                    text: qsTranslate("Studio", "Loading map")
                     color: (Colors.c("heading"))
                     font.family: (Colors.family())
                     font.pixelSize: 15

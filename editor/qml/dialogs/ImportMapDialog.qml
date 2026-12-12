@@ -11,7 +11,7 @@ DmeDialog {
     property string resultText: ""
     property bool resultError: false
 
-    title: "Import Map"
+    title: qsTranslate("Studio", "Import Map")
     width: 470
 
     onOpened: {
@@ -26,7 +26,7 @@ DmeDialog {
 
     FileDialog {
         id: sourceFileDialog
-        title: "Select map to import"
+        title: qsTranslate("Studio", "Select map to import")
         fileMode: FileDialog.OpenFile
         nameFilters: ["OTBM maps (*.otbm)", "All files (*)"]
         onAccepted: dialog.sourcePath = Backend.fileTools.toLocalFile(selectedFile)
@@ -36,7 +36,7 @@ DmeDialog {
         spacing: 10
 
         Text {
-            text: "Map file"
+            text: qsTranslate("Studio", "Map file")
             color: "#999"
             font.pixelSize: 11
         }
@@ -47,19 +47,19 @@ DmeDialog {
             DmeTextField {
                 width: 340
                 text: dialog.sourcePath
-                placeholderText: "Select an .otbm file"
+                placeholderText: qsTranslate("Studio", "Select an .otbm file")
                 onEditingFinished: dialog.sourcePath = text
             }
 
             DmeButton {
-                text: "Browse..."
+                text: qsTranslate("Studio", "Browse...")
                 width: 90
                 onClicked: sourceFileDialog.open()
             }
         }
 
         Text {
-            text: "Import offset"
+            text: qsTranslate("Studio", "Import offset")
             color: "#999"
             font.pixelSize: 11
         }
@@ -105,21 +105,21 @@ DmeDialog {
         }
 
         Text {
-            text: "Import options"
+            text: qsTranslate("Studio", "Import options")
             color: "#999"
             font.pixelSize: 11
         }
 
         DmeCheckBox {
             id: housesCheck
-            text: "Import houses and towns"
+            text: qsTranslate("Studio", "Import houses and towns")
             checked: true
             onClicked: checked = !checked
         }
 
         DmeCheckBox {
             id: spawnsCheck
-            text: "Import creatures and spawns"
+            text: qsTranslate("Studio", "Import creatures and spawns")
             checked: true
             onClicked: checked = !checked
         }
@@ -127,7 +127,7 @@ DmeDialog {
         Row {
             spacing: 8
             Text {
-                text: "On collision"
+                text: qsTranslate("Studio", "On collision")
                 color: "#c0c0c0"
                 anchors.verticalCenter: parent.verticalCenter
             }
@@ -153,7 +153,7 @@ DmeDialog {
             anchors.horizontalCenter: parent.horizontalCenter
 
             DmeButton {
-                text: "Import"
+                text: qsTranslate("Studio", "Import")
                 width: 100
                 variant: "primary"
                 enabled: dialog.sourcePath.length > 0
@@ -178,7 +178,7 @@ DmeDialog {
             }
 
             DmeButton {
-                text: "Close"
+                text: qsTranslate("Studio", "Close")
                 width: 90
                 onClicked: dialog.close()
             }

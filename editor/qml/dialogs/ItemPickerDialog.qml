@@ -11,7 +11,7 @@ DmeDialog {
 
     signal itemSelected(int serverId)
 
-    title: "Select Item"
+    title: qsTranslate("Studio", "Select Item")
     width: 500
     height: 540
 
@@ -72,7 +72,7 @@ DmeDialog {
         Text {
             id: searchLabel
             width: parent.width
-            text: "Search by server ID or item name:"
+            text: qsTranslate("Studio", "Search by server ID or item name:")
             color: "#C9D1D9"
             font.pixelSize: 11
         }
@@ -82,7 +82,7 @@ DmeDialog {
             objectName: "itemPickerSearchField"
             width: parent.width
             height: 30
-            placeholderText: "Server ID or name..."
+            placeholderText: qsTranslate("Studio", "Server ID or name...")
 
             onTextChanged: Qt.callLater(function() {
                 itemList.currentIndex = itemList.count > 0 ? 0 : -1;
@@ -172,7 +172,7 @@ DmeDialog {
 
                         Text {
                             width: parent.width
-                            text: "Server ID " + itemRow.serverId
+                            text: qsTranslate("Studio", "Server ID ") + itemRow.serverId
                                   + "   Client ID " + itemRow.clientId
                                   + "   "
                                   + Backend.otbReader.groupNameForServerId(itemRow.serverId)
@@ -197,7 +197,7 @@ DmeDialog {
                 Text {
                     anchors.centerIn: parent
                     visible: itemList.count === 0
-                    text: "No matching items."
+                    text: qsTranslate("Studio", "No matching items.")
                     color: "#8B949E"
                     font.pixelSize: 11
                 }
@@ -222,7 +222,7 @@ DmeDialog {
             DmeButton {
                 objectName: "itemPickerSelectButton"
                 width: 90
-                text: "Select"
+                text: qsTranslate("Studio", "Select")
                 variant: "primary"
                 enabled: itemList.currentIndex >= 0
                 onClicked: dialog.selectCurrentItem()
@@ -231,7 +231,7 @@ DmeDialog {
             DmeButton {
                 objectName: "itemPickerCancelButton"
                 width: 90
-                text: "Cancel"
+                text: qsTranslate("Studio", "Cancel")
                 onClicked: dialog.close()
             }
         }

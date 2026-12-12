@@ -20,7 +20,7 @@ DmeDialog {
     property int targetY: 0
     property int targetZ: -1
 
-    title: "Browse Field"
+    title: qsTranslate("Studio", "Browse Field")
     width: 410
     modal: false
     dim: false
@@ -107,7 +107,7 @@ DmeDialog {
         }
 
         Text {
-            text: "Drag items to reorder the stack. Top is rendered last; ground is locked."
+            text: qsTranslate("Studio", "Drag items to reorder the stack. Top is rendered last; ground is locked.")
             color: "#8b949e"
             font.pixelSize: 10
         }
@@ -211,7 +211,7 @@ DmeDialog {
 
                         Text {
                             width: parent.width
-                            text: "Server ID " + itemRow.modelData.serverId
+                            text: qsTranslate("Studio", "Server ID ") + itemRow.modelData.serverId
                                   + "   Client ID " + itemRow.modelData.clientId
                                   + (itemRow.modelData.count > 1 ? "   Count " + itemRow.modelData.count : "")
                                   + (itemRow.modelData.childCount > 0
@@ -281,7 +281,7 @@ DmeDialog {
             anchors.horizontalCenter: parent.horizontalCenter
 
             DmeButton {
-                text: "Select RAW"
+                text: qsTranslate("Studio", "Select RAW")
                 width: 96
                 enabled: dialog.selectedItem !== null
                 onClicked: {
@@ -291,7 +291,7 @@ DmeDialog {
             }
 
             DmeButton {
-                text: "Properties"
+                text: qsTranslate("Studio", "Properties")
                 width: 88
                 enabled: dialog.selectedItem !== null
                 onClicked: {
@@ -305,7 +305,7 @@ DmeDialog {
             }
 
             DmeButton {
-                text: "Delete"
+                text: qsTranslate("Studio", "Delete")
                 width: 76
                 variant: "danger"
                 enabled: dialog.selectedItem !== null
@@ -318,7 +318,7 @@ DmeDialog {
             }
 
             DmeButton {
-                text: "Close"
+                text: qsTranslate("Studio", "Close")
                 width: 76
                 onClicked: dialog.close()
             }

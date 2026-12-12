@@ -56,7 +56,7 @@ Column {
                     onClicked: root.iconRequested(root.timerService.taskName, root.timerService.taskIcon || "mapping")
                     background: Rectangle { radius: root.tibiaUi ? 0 : 6; color: "transparent"; border.color: parent.hovered ? root.accent : root.borderColor; TibiaSkin.TibiaSkin { anchors.fill: parent; kind: "button"; hovered: parent.parent.hovered; pressed: parent.parent.down } }
                     contentItem: TaskIcon { icon: root.timerService.taskIcon || "mapping"; anchors.margins: 8 }
-                    ToolTip.visible: hovered; ToolTip.text: "Change task icon"
+                    ToolTip.visible: hovered; ToolTip.text: qsTranslate("Studio", "Change task icon")
                     Accessible.name: "Change active task icon"
                 }
                 Column {
@@ -70,7 +70,7 @@ Column {
                 }
             }
             TimerLabel { objectName: "workTimerHeroTime"; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: root.timerService.taskElapsedText; color: root.foreground; font.family: root.tibiaUi ? "Verdana" : "Consolas"; font.pixelSize: root.tibiaUi ? 28 : 40; font.weight: Font.DemiBold }
-            TimerLabel { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Tracked time"; color: root.muted; font.pixelSize: 11 }
+            TimerLabel { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: qsTranslate("Studio", "Tracked time"); color: root.muted; font.pixelSize: 11 }
             Rectangle { width: parent.width; height: 1; color: root.borderColor }
             RowLayout {
                 width: parent.width; spacing: 8
@@ -81,14 +81,14 @@ Column {
                     text: root.timerService.running ? "Ⅱ  Pause" : "▶  Resume"; variant: "primary"
                     onClicked: root.timerService.running ? root.timerService.pauseSession() : root.timerService.resumeSession()
                 }
-                DmeButton { objectName: "workTimerFinish"; Layout.preferredWidth: 110; Layout.preferredHeight: root.tibiaUi ? 30 : 34; enabled: root.timerService.active; text: "■  Finish task"; onClicked: root.timerService.finishSession(root.note) }
+                DmeButton { objectName: "workTimerFinish"; Layout.preferredWidth: 110; Layout.preferredHeight: root.tibiaUi ? 30 : 34; enabled: root.timerService.active; text: qsTranslate("Studio", "■  Finish task"); onClicked: root.timerService.finishSession(root.note) }
                 DmeButton { objectName: "workTimerDetails"; Layout.preferredWidth: 76; Layout.preferredHeight: root.tibiaUi ? 30 : 34; text: root.detailsExpanded ? "Less" : "Details"; onClicked: root.detailsRequested() }
             }
         }
     }
     RowLayout {
         width: parent.width; height: 22
-        TimerLabel { text: "Task timers"; color: root.foreground; font.pixelSize: root.tibiaUi ? 12 : 14; font.weight: Font.DemiBold }
+        TimerLabel { text: qsTranslate("Studio", "Task timers"); color: root.foreground; font.pixelSize: root.tibiaUi ? 12 : 14; font.weight: Font.DemiBold }
         Rectangle {
             Layout.preferredWidth: 26; Layout.preferredHeight: 21; radius: root.tibiaUi ? 0 : 10; color: root.cardColor
             TimerLabel { anchors.centerIn: parent; text: root.timerService.taskTimers.length; color: root.muted; font.pixelSize: 11 }
@@ -125,7 +125,7 @@ Column {
                         background: Rectangle { radius: root.tibiaUi ? 0 : 4; color: "transparent"; border.color: parent.hovered ? root.accent : root.borderColor; TibiaSkin.TibiaSkin { anchors.fill: parent; kind: "button"; hovered: parent.parent.hovered; pressed: parent.parent.down } }
                         contentItem: TaskIcon { icon: row.modelData.icon || "mapping" }
                         onClicked: root.iconRequested(row.modelData.name, row.modelData.icon || "mapping")
-                        ToolTip.visible: hovered; ToolTip.text: "Change task icon"
+                        ToolTip.visible: hovered; ToolTip.text: qsTranslate("Studio", "Change task icon")
                         Accessible.name: "Change icon for " + row.modelData.name
                     }
                     TimerLabel { Layout.fillWidth: true; text: row.modelData.name; color: root.foreground; font.pixelSize: 12; font.weight: row.modelData.active ? Font.DemiBold : Font.Normal; elide: Text.ElideRight }
@@ -143,12 +143,12 @@ Column {
             }
         }
         DmeScrollBar { anchors.right: parent.right; anchors.top: parent.top; anchors.bottom: parent.bottom; anchors.margins: 4; visible: root.tibiaUi && tasks.contentHeight>tasks.height; flickable: tasks }
-        TimerLabel { anchors.centerIn: parent; visible: !root.timerService.taskTimers.length; text: "Add your first task below"; color: root.muted; font.pixelSize: 12 }
+        TimerLabel { anchors.centerIn: parent; visible: !root.timerService.taskTimers.length; text: qsTranslate("Studio", "Add your first task below"); color: root.muted; font.pixelSize: 12 }
     }
     Rectangle { width: parent.width; height: 1; color: root.borderColor }
     Column {
         width: parent.width; spacing: 7
-        TimerLabel { text: "Add or switch task"; color: root.muted; font.pixelSize: 11 }
+        TimerLabel { text: qsTranslate("Studio", "Add or switch task"); color: root.muted; font.pixelSize: 11 }
         RowLayout {
             width: parent.width; spacing: 8
             Button {
@@ -157,11 +157,11 @@ Column {
                 contentItem: TaskIcon { icon: root.draftIcon }
                 background: Rectangle { color: "transparent"; radius: root.tibiaUi ? 0 : 4; border.color: parent.hovered ? root.accent : root.borderColor; TibiaSkin.TibiaSkin { anchors.fill: parent; kind: "button"; hovered: parent.parent.hovered; pressed: parent.parent.down } }
                 onClicked: root.iconRequested("", root.draftIcon)
-                ToolTip.visible: hovered; ToolTip.text: "Choose icon for new task"
+                ToolTip.visible: hovered; ToolTip.text: qsTranslate("Studio", "Choose icon for new task")
                 Accessible.name: "Choose icon for new task"
             }
-            DmeTextField { id: taskField; objectName: "workTimerNewTaskName"; Layout.fillWidth: true; Layout.preferredHeight: root.tibiaUi ? 30 : 34; placeholderText: "New task name…"; onAccepted: root.begin() }
-            DmeButton { objectName: "workTimerAddTask"; Layout.preferredWidth: 100; Layout.preferredHeight: root.tibiaUi ? 30 : 34; text: "+ Add task"; variant: "primary"; enabled: taskField.text.trim().length > 0 && root.canStart; onClicked: root.begin() }
+            DmeTextField { id: taskField; objectName: "workTimerNewTaskName"; Layout.fillWidth: true; Layout.preferredHeight: root.tibiaUi ? 30 : 34; placeholderText: qsTranslate("Studio", "New task name…"); onAccepted: root.begin() }
+            DmeButton { objectName: "workTimerAddTask"; Layout.preferredWidth: 100; Layout.preferredHeight: root.tibiaUi ? 30 : 34; text: qsTranslate("Studio", "+ Add task"); variant: "primary"; enabled: taskField.text.trim().length > 0 && root.canStart; onClicked: root.begin() }
         }
     }
     TimerLabel { width: parent.width; text: root.timerService.errorString || ""; visible: text.length > 0; wrapMode: Text.WordWrap; color: "#e68a8a"; font.pixelSize: 11 }
@@ -169,8 +169,8 @@ Column {
         id: taskMenu
         property string task: ""
         property string taskIcon: "mapping"
-        DmeMenuItem { text: "Change icon…"; onTriggered: root.iconRequested(taskMenu.task, taskMenu.taskIcon) }
+        DmeMenuItem { text: qsTranslate("Studio", "Change icon…"); onTriggered: root.iconRequested(taskMenu.task, taskMenu.taskIcon) }
         MenuSeparator { }
-        DmeMenuItem { objectName: "workTimerDeleteTask"; text: "Delete task…"; onTriggered: root.removeRequested(taskMenu.task) }
+        DmeMenuItem { objectName: "workTimerDeleteTask"; text: qsTranslate("Studio", "Delete task…"); onTriggered: root.removeRequested(taskMenu.task) }
     }
 }

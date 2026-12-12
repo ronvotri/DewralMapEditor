@@ -8,7 +8,7 @@ DmeDialog {
 
     required property var mapCtrl
 
-    title: "Go To Position"
+    title: qsTranslate("Studio", "Go To Position")
 
     function parsedPosition(text) {
         if (!text)
@@ -90,7 +90,7 @@ DmeDialog {
             spacing: 6
             anchors.horizontalCenter: parent.horizontalCenter
             DmeButton {
-                text: "Paste"
+                text: qsTranslate("Studio", "Paste")
                 width: 78
                 onClicked: {
                     if (gotoPosDialog.pastePosition())
@@ -98,12 +98,12 @@ DmeDialog {
                 }
             }
             DmeButton {
-                text: "OK"
+                text: qsTranslate("Studio", "OK")
                 width: 78
                 onClicked: gotoPosDialog.go()
             }
             DmeButton {
-                text: "Cancel"
+                text: qsTranslate("Studio", "Cancel")
                 width: 78
                 onClicked: gotoPosDialog.close()
             }

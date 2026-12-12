@@ -129,9 +129,9 @@ DmeDialog {
 
     DmeDialog {
         id: discardDialog
-        title: "Discard unsaved draft?"
+        title: qsTranslate("Studio", "Discard unsaved draft?")
         standardButtons: Dialog.Yes | Dialog.No
-        contentItem: Label { text: "This draft has not been saved."; color: root.ink }
+        contentItem: Label { text: qsTranslate("Studio", "This draft has not been saved."); color: root.ink }
         onAccepted: { root.dirty = false; if (root.pendingAction) root.pendingAction(); root.pendingAction = null }
         onRejected: root.pendingAction = null
     }
@@ -156,8 +156,8 @@ DmeDialog {
                 }
             }
             Item { Layout.fillWidth: true }
-            DmeCheckBox { id: includeGround; text: "Include ground"; checked: false; onClicked: checked = !checked }
-            DmeButton { text: "Scan / Learn selection"; onClicked: root.guarded(function() { root.scan() }) }
+            DmeCheckBox { id: includeGround; text: qsTranslate("Studio", "Include ground"); checked: false; onClicked: checked = !checked }
+            DmeButton { text: qsTranslate("Studio", "Scan / Learn selection"); onClicked: root.guarded(function() { root.scan() }) }
         }
         Label {
             Layout.fillWidth: true; wrapMode: Text.WordWrap; color: "#aaaaaa"
@@ -171,13 +171,13 @@ DmeDialog {
                 id: brushCombo; objectName: "advancedBrushCombo"; Layout.preferredWidth: 290; model: root.names
                 onActivated: { let name = currentText; root.guarded(function() { root.load(name) }) }
             }
-            DmeButton { text: "New"; onClicked: root.guarded(function() { root.resetDraft(root.kind) }) }
+            DmeButton { text: qsTranslate("Studio", "New"); onClicked: root.guarded(function() { root.resetDraft(root.kind) }) }
             DmeButton {
-                text: "Copy as new"
+                text: qsTranslate("Studio", "Copy as new")
                 onClicked: { root.originalName = ""; nameField.text = nameField.text + " copy"; root.dirty = true }
             }
-            DmeTextField { id: nameField; objectName: "advancedBrushName"; Layout.fillWidth: true; placeholderText: "Brush name"; onTextChanged: root.dirty = true }
-            Label { text: "Preview ID"; color: root.ink }
+            DmeTextField { id: nameField; objectName: "advancedBrushName"; Layout.fillWidth: true; placeholderText: qsTranslate("Studio", "Brush name"); onTextChanged: root.dirty = true }
+            Label { text: qsTranslate("Studio", "Preview ID"); color: root.ink }
             DmeSpinBox {
                 from: 1; to: 65535; value: root.draft.lookid || 1; editable: true
                 onValueModified: root.change(function(v) { v.lookid = value })
@@ -185,24 +185,24 @@ DmeDialog {
         }
         RowLayout {
             visible: root.kind !== "doodads"
-            Label { text: "Alignment"; color: root.ink }
+            Label { text: qsTranslate("Studio", "Alignment"); color: root.ink }
             DmeComboBox { Layout.preferredWidth: 220; model: root.slotLabels; currentIndex: root.slotIndex; onActivated: root.slotIndex = currentIndex }
             Label { text: root.pairs.length + " variants"; color: root.ink }
         }
         RowLayout {
             visible: root.kind === "doodads"
-            Label { text: "Alternate"; color: root.ink }
+            Label { text: qsTranslate("Studio", "Alternate"); color: root.ink }
             DmeSpinBox { from: 1; to: Math.max(1, (root.draft.alternates || []).length); value: root.alternateIndex + 1; onValueModified: { root.alternateIndex = value - 1; root.compositeIndex = 0 } }
-            DmeButton { text: "+ Alternate"; onClicked: root.change(function(v) { v.alternates.push({singles:[], composites:[]}); root.alternateIndex = v.alternates.length - 1; root.compositeIndex = 0 }) }
-            DmeButton { text: "Remove alternate"; enabled: (root.draft.alternates || []).length > 1; onClicked: root.change(function(v) { v.alternates.splice(root.alternateIndex, 1); root.alternateIndex = 0; root.compositeIndex = 0 }) }
-            Label { text: "Singles below; composites at right"; color: "#aaaaaa" }
+            DmeButton { text: qsTranslate("Studio", "+ Alternate"); onClicked: root.change(function(v) { v.alternates.push({singles:[], composites:[]}); root.alternateIndex = v.alternates.length - 1; root.compositeIndex = 0 }) }
+            DmeButton { text: qsTranslate("Studio", "Remove alternate"); enabled: (root.draft.alternates || []).length > 1; onClicked: root.change(function(v) { v.alternates.splice(root.alternateIndex, 1); root.alternateIndex = 0; root.compositeIndex = 0 }) }
+            Label { text: qsTranslate("Studio", "Singles below; composites at right"); color: "#aaaaaa" }
         }
         RowLayout {
-            Label { text: "Item ID"; color: root.ink }
+            Label { text: qsTranslate("Studio", "Item ID"); color: root.ink }
             DmeSpinBox { id: itemId; from: 1; to: 65535; value: 1; editable: true }
-            DmeButton { text: "Add ID"; onClicked: root.addIds([itemId.value]) }
-            DmeButton { text: "Add picker selection"; enabled: root.editorHost && root.editorHost.selectedServerIds.length > 0; onClicked: root.addIds(root.editorHost.selectedServerIds) }
-            Label { text: "Weight 0 disables a variant"; color: "#aaaaaa" }
+            DmeButton { text: qsTranslate("Studio", "Add ID"); onClicked: root.addIds([itemId.value]) }
+            DmeButton { text: qsTranslate("Studio", "Add picker selection"); enabled: root.editorHost && root.editorHost.selectedServerIds.length > 0; onClicked: root.addIds(root.editorHost.selectedServerIds) }
+            Label { text: qsTranslate("Studio", "Weight 0 disables a variant"); color: "#aaaaaa" }
         }
         RowLayout {
             Layout.fillWidth: true; Layout.fillHeight: true
@@ -228,11 +228,11 @@ DmeDialog {
                             }
                             Label { width: 70; text: modelData[0]; color: root.ink; anchors.verticalCenter: parent.verticalCenter }
                             DmeSpinBox { from: 0; to: 1000000; value: modelData[1]; editable: true; onValueModified: root.change(function(v) { root.pairArray(v)[index][1] = value }) }
-                            DmeButton { text: "Remove"; onClicked: root.change(function(v) { root.pairArray(v).splice(index, 1) }) }
+                            DmeButton { text: qsTranslate("Studio", "Remove"); onClicked: root.change(function(v) { root.pairArray(v).splice(index, 1) }) }
                         }
                     }
-                    Label { visible: root.pairs.length === 0; text: "No single-item variants in this slot."; color: "#aaaaaa" }
-                    Label { visible: root.unassigned.length > 0; text: "Unassigned IDs — choose an alignment, then Assign:"; color: "#e7ba60" }
+                    Label { visible: root.pairs.length === 0; text: qsTranslate("Studio", "No single-item variants in this slot."); color: "#aaaaaa" }
+                    Label { visible: root.unassigned.length > 0; text: qsTranslate("Studio", "Unassigned IDs — choose an alignment, then Assign:"); color: "#e7ba60" }
                     Repeater {
                         model: root.unassigned
                         Row {
@@ -250,14 +250,14 @@ DmeDialog {
                             }
                             Label { text: modelData[0] + " (" + modelData[1] + " occurrences)"; color: root.ink }
                             DmeButton {
-                                text: "Assign"
+                                text: qsTranslate("Studio", "Assign")
                                 onClicked: {
                                     let pair = root.copy(modelData)
                                     root.change(function(v) { root.pairArray(v).push(pair) })
                                     let pending = root.copy(root.unassigned); pending.splice(index, 1); root.unassigned = pending
                                 }
                             }
-                            DmeButton { text: "Ignore"; onClicked: { let pending = root.copy(root.unassigned); pending.splice(index, 1); root.unassigned = pending } }
+                            DmeButton { text: qsTranslate("Studio", "Ignore"); onClicked: { let pending = root.copy(root.unassigned); pending.splice(index, 1); root.unassigned = pending } }
                         }
                     }
                 }
@@ -265,19 +265,19 @@ DmeDialog {
             ColumnLayout {
                 visible: root.kind === "doodads"; Layout.preferredWidth: 485; Layout.fillHeight: true
                 RowLayout {
-                    Label { text: "Composite"; color: root.ink }
+                    Label { text: qsTranslate("Studio", "Composite"); color: root.ink }
                     DmeSpinBox { from: 1; to: Math.max(1, (root.currentAlt.composites || []).length); value: root.compositeIndex + 1; onValueModified: root.compositeIndex = value - 1 }
-                    DmeButton { text: "+ Tile"; onClicked: root.addComposite(false) }
-                    DmeButton { text: "+ Selection"; onClicked: root.addComposite(true) }
+                    DmeButton { text: qsTranslate("Studio", "+ Tile"); onClicked: root.addComposite(false) }
+                    DmeButton { text: qsTranslate("Studio", "+ Selection"); onClicked: root.addComposite(true) }
                 }
                 RowLayout {
                     visible: (root.currentAlt.composites || []).length > 0
-                    Label { text: "Weight"; color: root.ink }
+                    Label { text: qsTranslate("Studio", "Weight"); color: root.ink }
                     DmeSpinBox { from: 0; to: 1000000; value: root.currentComposite.chance; editable: true; onValueModified: root.change(function(v) { v.alternates[root.alternateIndex].composites[root.compositeIndex].chance = value }) }
-                    DmeButton { text: "Duplicate"; onClicked: root.change(function(v) { let c = v.alternates[root.alternateIndex].composites; c.push(root.copy(c[root.compositeIndex])); root.compositeIndex = c.length - 1 }) }
-                    DmeButton { text: "Remove"; onClicked: root.change(function(v) { v.alternates[root.alternateIndex].composites.splice(root.compositeIndex, 1); root.compositeIndex = 0 }) }
+                    DmeButton { text: qsTranslate("Studio", "Duplicate"); onClicked: root.change(function(v) { let c = v.alternates[root.alternateIndex].composites; c.push(root.copy(c[root.compositeIndex])); root.compositeIndex = c.length - 1 }) }
+                    DmeButton { text: qsTranslate("Studio", "Remove"); onClicked: root.change(function(v) { v.alternates[root.alternateIndex].composites.splice(root.compositeIndex, 1); root.compositeIndex = 0 }) }
                 }
-                Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: "Tile offsets X / Y / floor. IDs are ordered bottom → top. Edit a tile to change its stack."; color: "#aaaaaa" }
+                Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: qsTranslate("Studio", "Tile offsets X / Y / floor. IDs are ordered bottom → top. Edit a tile to change its stack."); color: "#aaaaaa" }
                 ScrollView {
                     Layout.fillWidth: true; Layout.fillHeight: true; clip: true
                     Column {
@@ -299,13 +299,13 @@ DmeDialog {
                                 }
                                 Label { width: 100; text: modelData.dx + " / " + modelData.dy + " / " + modelData.dz; color: root.ink }
                                 Label { width: 155; elide: Text.ElideRight; text: modelData.items.join(", "); color: root.ink }
-                                DmeButton { text: "Edit"; onClicked: tileDialog.edit(index, modelData) }
+                                DmeButton { text: qsTranslate("Studio", "Edit"); onClicked: tileDialog.edit(index, modelData) }
                                 DmeButton { text: "−"; onClicked: root.change(function(v) { v.alternates[root.alternateIndex].composites[root.compositeIndex].tiles.splice(index, 1) }) }
                             }
                         }
                     }
                 }
-                DmeButton { text: "Add tile to composite"; enabled: (root.currentAlt.composites || []).length > 0; onClicked: tileDialog.edit(-1, {dx:0,dy:0,dz:0,items:[itemId.value]}) }
+                DmeButton { text: qsTranslate("Studio", "Add tile to composite"); enabled: (root.currentAlt.composites || []).length > 0; onClicked: tileDialog.edit(-1, {dx:0,dy:0,dz:0,items:[itemId.value]}) }
             }
         }
         Label { id: status; objectName: "advancedBrushStatus"; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: "#e7ba60" }
@@ -313,7 +313,7 @@ DmeDialog {
             Label { text: root.dirty ? "Unsaved draft" : "Saved / no changes"; color: "#aaaaaa"; Layout.fillWidth: true }
             DmeButton {
                 objectName: "advancedBrushSave"
-                text: "Save brush"; enabled: root.unassigned.length === 0
+                text: qsTranslate("Studio", "Save brush"); enabled: root.unassigned.length === 0
                 onClicked: {
                     const isNew = root.originalName === ""
                     let result = Backend.brushStore.saveAdvancedBrush(root.kind, nameField.text, root.originalName, root.draft)
@@ -326,12 +326,12 @@ DmeDialog {
                     status.text = isNew ? "Saved. Add this brush to a tileset if it is new." : "Saved."
                 }
             }
-            DmeButton { text: "Close"; onClicked: root.requestClose() }
+            DmeButton { text: qsTranslate("Studio", "Close"); onClicked: root.requestClose() }
         }
     }
     DmeDialog {
         id: tileDialog
-        title: "Composite tile"
+        title: qsTranslate("Studio", "Composite tile")
         property int tileIndex: -1
         function edit(index, tile) {
             tileIndex = index; offsetX.value = tile.dx; offsetY.value = tile.dy; offsetZ.value = tile.dz
@@ -345,13 +345,13 @@ DmeDialog {
                 DmeSpinBox { id: offsetY; from: -65535; to: 65535; editable: true }
                 DmeSpinBox { id: offsetZ; from: -15; to: 15; editable: true }
             }
-            Label { text: "Item IDs, bottom to top, separated by commas"; color: root.ink }
+            Label { text: qsTranslate("Studio", "Item IDs, bottom to top, separated by commas"); color: root.ink }
             DmeTextField { id: stackIds; width: parent.width }
             Label { id: tileError; color: "#e7ba60" }
             Row {
                 spacing: 8
                 DmeButton {
-                    text: "Apply tile"
+                    text: qsTranslate("Studio", "Apply tile")
                     onClicked: {
                         let ids = stackIds.text.split(",").map(function(s) { return Number(s.trim()) })
                         if (!ids.length || ids.some(function(id) { return !Number.isInteger(id) || id < 1 || id > 65535 })) { tileError.text = "Enter valid IDs (1–65535)."; return }
@@ -362,7 +362,7 @@ DmeDialog {
                         tileDialog.close()
                     }
                 }
-                DmeButton { text: "Cancel"; onClicked: tileDialog.close() }
+                DmeButton { text: qsTranslate("Studio", "Cancel"); onClicked: tileDialog.close() }
             }
         }
     }

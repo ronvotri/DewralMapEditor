@@ -5,7 +5,7 @@ import "../style"
 DmeDialog {
     id: dialog
 
-    title: "About"
+    title: qsTranslate("Studio", "About")
     width: 440
 
     readonly property color primaryText: (("#E6EDF3"))
@@ -17,7 +17,7 @@ DmeDialog {
 
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: "Dewral Map Editor"
+            text: qsTranslate("Studio", "Dewral Map Editor")
             color: dialog.primaryText
             font.pixelSize: 18
             font.bold: true
@@ -25,7 +25,7 @@ DmeDialog {
 
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: "Version " + Qt.application.version
+            text: qsTranslate("Studio", "Version ") + Qt.application.version
             color: dialog.secondaryText
             font.pixelSize: 12
         }
@@ -52,7 +52,7 @@ DmeDialog {
 
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: "Official sponsor"
+            text: qsTranslate("Studio", "Official sponsor")
             color: dialog.secondaryText
             font.pixelSize: 11
         }
@@ -70,7 +70,7 @@ DmeDialog {
 
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: "Midhem Online"
+            text: qsTranslate("Studio", "Midhem Online")
             color: dialog.primaryText
             font.pixelSize: 15
             font.bold: true
@@ -79,7 +79,7 @@ DmeDialog {
         DmeButton {
             anchors.horizontalCenter: parent.horizontalCenter
             width: 90
-            text: "Close"
+            text: qsTranslate("Studio", "Close")
             onClicked: dialog.close()
         }
     }

@@ -14,7 +14,7 @@ DmeDialog {
     required property var mapView
     signal colorizeRequested()
 
-    title: tibiaTheme ? "Options" : "Preferences"
+    title: tibiaTheme ? qsTranslate("Studio", "Options") : qsTranslate("Studio", "Preferences")
     width: Math.min(tibiaTheme ? 740 : 820, Overlay.overlay ? Overlay.overlay.width - 32 : 820)
     height: Math.min(tibiaTheme ? 470 : 650, Overlay.overlay ? Overlay.overlay.height - 32 : 570)
     readonly property bool showClassicCategoryDescriptions: tibiaTheme && width >= 650
@@ -32,7 +32,7 @@ DmeDialog {
 
     DmeColorPicker {
         id: selectionPicker
-        title: "Choose selection color"
+        title: qsTranslate("Studio", "Choose selection color")
         onAccepted: dialog.mapView.selectionColor = selectedColor
     }
 
@@ -64,12 +64,12 @@ DmeDialog {
                 spacing: 5
                 Repeater {
                     model: [
-                        { name: "General", description: "Startup and updates", icon: "\uE713" },
-                        { name: "Interface", description: "Theme and palette", icon: "\uE790" },
-                        { name: "Performance", description: "Graphics and frame rate", icon: "\uE9D9" },
-                        { name: "Editor", description: "Editing and autosave", icon: "\uE70F" },
-                        { name: "Zone display", description: "Map zone overlays", icon: "\uE81E" },
-                        { name: "Hotkeys", description: "Keyboard shortcuts", icon: "\uE765" }
+                        { name: "General", description: qsTranslate("Studio", "Startup and updates"), icon: "\uE713" },
+                        { name: "Interface", description: qsTranslate("Studio", "Theme and palette"), icon: "\uE790" },
+                        { name: "Performance", description: qsTranslate("Studio", "Graphics and frame rate"), icon: "\uE9D9" },
+                        { name: "Editor", description: qsTranslate("Studio", "Editing and autosave"), icon: "\uE70F" },
+                        { name: "Zone display", description: qsTranslate("Studio", "Map zone overlays"), icon: "\uE81E" },
+                        { name: "Hotkeys", description: qsTranslate("Studio", "Keyboard shortcuts"), icon: "\uE765" }
                     ]
                     delegate: Rectangle {
                         id: tab
@@ -87,7 +87,7 @@ DmeDialog {
                             active: dialog.tibiaTheme
                             sourceComponent: Button {
                                 objectName: tab.objectName + "Button"
-                                text: tab.modelData.name
+                                text: qsTranslate("Studio", tab.modelData.name)
                                 padding: 3
                                 hoverEnabled: true
                                 highlighted: dialog.page === tab.index
@@ -135,7 +135,7 @@ DmeDialog {
                             visible: !dialog.tibiaTheme
                             x: 14; anchors.verticalCenter: parent.verticalCenter; spacing: 12
                             Text { text: modelData.icon; color: dialog.page === index ? Colors.c("accent") : Colors.c("muted"); font.family: "Segoe Fluent Icons"; font.pixelSize: 19; anchors.verticalCenter: parent.verticalCenter }
-                            Text { text: modelData.name; color: Colors.c("text"); font.family: Colors.family(); font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
+                            Text { text: qsTranslate("Studio", modelData.name); color: Colors.c("text"); font.family: Colors.family(); font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
                         }
                         MouseArea { id: navMouse; anchors.fill: parent; visible: !dialog.tibiaTheme; hoverEnabled: true; onClicked: dialog.page = index }
                     }
@@ -152,13 +152,26 @@ DmeDialog {
             Layout.fillHeight: true
 
             PrefPage {
-                title: "General"
-                description: "General application behavior and startup settings."
+                title: qsTranslate("Studio", "General")
+                description: qsTranslate("Studio", "General application behavior and startup settings.")
                 PrefCard {
-                    title: "Updates"
+                    title: "Language / Ngôn ngữ"
+                    DmeComboBox {
+                        objectName: "studioLanguage"
+                        width: 200
+                        model: ["English", "Tiếng Việt"]
+                        currentIndex: Qt.uiLanguage === "vi" ? 1 : 0
+                        onActivated: index => {
+                            Qt.uiLanguage = index === 1 ? "vi" : "en"
+                            currentIndex = Qt.binding(() => Qt.uiLanguage === "vi" ? 1 : 0)
+                        }
+                    }
+                }
+                PrefCard {
+                    title: qsTranslate("Studio", "Updates")
                     Text {
                         width: parent.width
-                        text: "DME checks for updates whenever the start window opens. Update status and installation are available there."
+                        text: qsTranslate("Studio", "DME checks for updates whenever the start window opens. Update status and installation are available there.")
                         color: dialog.descriptionColor
                         font.pixelSize: 11
                         wrapMode: Text.WordWrap
@@ -167,12 +180,12 @@ DmeDialog {
             }
 
             PrefPage {
-                title: "Interface"
-                description: "Theme and palette presentation."
+                title: qsTranslate("Studio", "Interface")
+                description: qsTranslate("Studio", "Theme and palette presentation.")
                 PrefCard {
-                    title: "Application theme"
+                    title: qsTranslate("Studio", "Application theme")
                     PrefRow {
-                        label: "Theme"
+                        label: qsTranslate("Studio", "Theme")
                         DmeComboBox {
                             width: 190
                             model: Backend.uiTheme.styles.map(s => s.name)
@@ -182,9 +195,9 @@ DmeDialog {
                     }
                 }
                 PrefCard {
-                    title: "Interface scale"
+                    title: qsTranslate("Studio", "Interface scale")
                     PrefRow {
-                        label: "Scale"
+                        label: qsTranslate("Studio", "Scale")
                         DmeComboBox {
                             objectName: "interfaceScaleCombo"
                             width: 190
@@ -209,14 +222,14 @@ DmeDialog {
                     }
                 }
                 PrefCard {
-                    title: "UI Colorize"
-                    Text { width: parent.width; text: "Edit Fluent Dark colors, preview changes and locate UI elements."; color: dialog.descriptionColor; font.pixelSize: 11; wrapMode: Text.WordWrap }
-                    DmeButton { text: "Open UI Colorize…"; width: 180; enabled: dialog.fluentUi; onClicked: { dialog.colorizeRequested(); dialog.close(); } }
+                    title: qsTranslate("Studio", "UI Colorize")
+                    Text { width: parent.width; text: qsTranslate("Studio", "Edit Fluent Dark colors, preview changes and locate UI elements."); color: dialog.descriptionColor; font.pixelSize: 11; wrapMode: Text.WordWrap }
+                    DmeButton { text: qsTranslate("Studio", "Open UI Colorize…"); width: 180; enabled: dialog.fluentUi; onClicked: { dialog.colorizeRequested(); dialog.close(); } }
                 }
                 PrefCard {
-                    title: "Selection"
+                    title: qsTranslate("Studio", "Selection")
                     PrefRow {
-                        label: "Color"
+                        label: qsTranslate("Studio", "Color")
                         DmeButton {
                             width: 190
                             text: String(dialog.mapView.selectionColor).toUpperCase()
@@ -225,7 +238,7 @@ DmeDialog {
                         }
                     }
                     PrefRow {
-                        label: "Opacity"
+                        label: qsTranslate("Studio", "Opacity")
                         Row {
                             spacing: 10
                             Slider {
@@ -263,16 +276,16 @@ DmeDialog {
                     }
                     Text {
                         width: parent.width
-                        text: "Choose the color and fill opacity of selected items and the selection rectangle."
+                        text: qsTranslate("Studio", "Choose the color and fill opacity of selected items and the selection rectangle.")
                         color: dialog.descriptionColor
                         font.pixelSize: 11
                         wrapMode: Text.WordWrap
                     }
                 }
                 PrefCard {
-                    title: "Map tooltips"
+                    title: qsTranslate("Studio", "Map tooltips")
                     PrefRow {
-                        label: "Minimum zoom"
+                        label: qsTranslate("Studio", "Minimum zoom")
                         Row {
                             spacing: 10
                             Slider {
@@ -302,7 +315,7 @@ DmeDialog {
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: 64
-                                text: dialog.settings.tooltipMinimumZoom === 0 ? "No limit" : dialog.settings.tooltipMinimumZoom + "%"
+                                text: dialog.settings.tooltipMinimumZoom === 0 ? qsTranslate("Studio", "No limit") : dialog.settings.tooltipMinimumZoom + "%"
                                 color: "#F0F0F0"
                                 font.pixelSize: 12
                             }
@@ -310,16 +323,16 @@ DmeDialog {
                     }
                     Text {
                         width: parent.width
-                        text: "Hide map tooltips below this zoom level. Set 0% to show them at every zoom."
+                        text: qsTranslate("Studio", "Hide map tooltips below this zoom level. Set 0% to show them at every zoom.")
                         color: dialog.descriptionColor
                         font.pixelSize: 11
                         wrapMode: Text.WordWrap
                     }
                 }
                 PrefCard {
-                    title: "Creature names"
+                    title: qsTranslate("Studio", "Creature names")
                     PrefRow {
-                        label: "Minimum zoom"
+                        label: qsTranslate("Studio", "Minimum zoom")
                         Row {
                             spacing: 10
                             Slider {
@@ -349,7 +362,7 @@ DmeDialog {
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: 64
-                                text: dialog.settings.creatureNamesMinimumZoom === 0 ? "No limit" : dialog.settings.creatureNamesMinimumZoom + "%"
+                                text: dialog.settings.creatureNamesMinimumZoom === 0 ? qsTranslate("Studio", "No limit") : dialog.settings.creatureNamesMinimumZoom + "%"
                                 color: "#F0F0F0"
                                 font.pixelSize: 12
                             }
@@ -357,16 +370,16 @@ DmeDialog {
                     }
                     Text {
                         width: parent.width
-                        text: "Hide creature names and health bars below this zoom level. Set 0% to show them at every zoom."
+                        text: qsTranslate("Studio", "Hide creature names and health bars below this zoom level. Set 0% to show them at every zoom.")
                         color: dialog.descriptionColor
                         font.pixelSize: 11
                         wrapMode: Text.WordWrap
                     }
                 }
                 PrefCard {
-                    title: "Map lighting"
+                    title: qsTranslate("Studio", "Map lighting")
                     PrefRow {
-                        label: "Minimum zoom"
+                        label: qsTranslate("Studio", "Minimum zoom")
                         Row {
                             spacing: 10
                             Slider {
@@ -396,7 +409,7 @@ DmeDialog {
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: 64
-                                text: dialog.settings.lightingMinimumZoom === 0 ? "No limit" : dialog.settings.lightingMinimumZoom + "%"
+                                text: dialog.settings.lightingMinimumZoom === 0 ? qsTranslate("Studio", "No limit") : dialog.settings.lightingMinimumZoom + "%"
                                 color: "#F0F0F0"
                                 font.pixelSize: 12
                             }
@@ -404,61 +417,61 @@ DmeDialog {
                     }
                     Text {
                         width: parent.width
-                        text: "Disable map lighting below this zoom level. Set 0% for lighting at every zoom."
+                        text: qsTranslate("Studio", "Disable map lighting below this zoom level. Set 0% for lighting at every zoom.")
                         color: dialog.descriptionColor
                         font.pixelSize: 11
                         wrapMode: Text.WordWrap
                     }
                 }
                 PrefCard {
-                    title: "Palette style"
+                    title: qsTranslate("Studio", "Palette style")
                     PrefRow {
-                        label: "View mode"
-                        DmeComboBox { width: 190; model: ["Grid view", "List view"]; currentIndex: dialog.settings.paletteViewMode === "list" ? 1 : 0; onActivated: dialog.settings.paletteViewMode = currentIndex === 1 ? "list" : "grid" }
+                        label: qsTranslate("Studio", "View mode")
+                        DmeComboBox { width: 190; model: [qsTranslate("Studio", "Grid view"), qsTranslate("Studio", "List view")]; currentIndex: dialog.settings.paletteViewMode === "list" ? 1 : 0; onActivated: dialog.settings.paletteViewMode = currentIndex === 1 ? "list" : "grid" }
                     }
                     PrefRow {
-                        label: "Item scale"
-                        DmeComboBox { width: 190; model: ["Small (75%)", "Medium (100%)", "Large (135%)"]; currentIndex: dialog.settings.iconSize === 50 ? 0 : dialog.settings.iconSize === 88 ? 2 : 1; onActivated: dialog.settings.iconSize = [50, 66, 88][currentIndex] }
+                        label: qsTranslate("Studio", "Item scale")
+                        DmeComboBox { width: 190; model: [qsTranslate("Studio", "Small (75%)"), qsTranslate("Studio", "Medium (100%)"), qsTranslate("Studio", "Large (135%)")]; currentIndex: dialog.settings.iconSize === 50 ? 0 : dialog.settings.iconSize === 88 ? 2 : 1; onActivated: dialog.settings.iconSize = [50, 66, 88][currentIndex] }
                     }
                 }
             }
 
             PrefPage {
-                title: "Performance"
-                description: "Rendering limits and synchronization."
+                title: qsTranslate("Studio", "Performance")
+                description: qsTranslate("Studio", "Rendering limits and synchronization.")
                 PrefCard {
-                    title: "Rendering"
+                    title: qsTranslate("Studio", "Rendering")
                     PrefRow {
-                        label: "Frame rate limit"
-                        DmeComboBox { width: 190; model: ["Unlimited", "30 FPS", "60 FPS", "120 FPS", "144 FPS", "240 FPS"]; property var values: [0,30,60,120,144,240]; currentIndex: Math.max(0, values.indexOf(dialog.settings.renderMaxFps)); onActivated: { dialog.settings.renderMaxFps = values[currentIndex]; dialog.mapRenderer.maxFps = values[currentIndex]; } }
+                        label: qsTranslate("Studio", "Frame rate limit")
+                        DmeComboBox { width: 190; model: [qsTranslate("Studio", "Unlimited"), qsTranslate("Studio", "30 FPS"), qsTranslate("Studio", "60 FPS"), qsTranslate("Studio", "120 FPS"), qsTranslate("Studio", "144 FPS"), qsTranslate("Studio", "240 FPS")]; property var values: [0,30,60,120,144,240]; currentIndex: Math.max(0, values.indexOf(dialog.settings.renderMaxFps)); onActivated: { dialog.settings.renderMaxFps = values[currentIndex]; dialog.mapRenderer.maxFps = values[currentIndex]; } }
                     }
-                    DmeCheckBox { text: "Vertical synchronization (V-Sync, restart required)"; checked: dialog.settings.vsyncEnabled; onClicked: dialog.settings.vsyncEnabled = !dialog.settings.vsyncEnabled }
+                    DmeCheckBox { text: qsTranslate("Studio", "Vertical synchronization (V-Sync, restart required)"); checked: dialog.settings.vsyncEnabled; onClicked: dialog.settings.vsyncEnabled = !dialog.settings.vsyncEnabled }
                 }
             }
 
             PrefPage {
-                title: "Editor"
-                description: "Undo history and map recovery."
+                title: qsTranslate("Studio", "Editor")
+                description: qsTranslate("Studio", "Undo history and map recovery.")
                 PrefCard {
-                    title: "History"
+                    title: qsTranslate("Studio", "History")
                     PrefRow {
-                        label: "Maximum undo steps"
+                        label: qsTranslate("Studio", "Maximum undo steps")
                         DmeComboBox { width: 190; model: ["100 steps", "500 steps", "1000 steps", "5000 steps"]; property var values: [100,500,1000,5000]; currentIndex: Math.max(0, values.indexOf(dialog.settings.undoLimit)); onActivated: { dialog.settings.undoLimit = values[currentIndex]; Backend.otbmReader.setUndoLimit(values[currentIndex]); } }
                     }
                 }
                 PrefCard {
-                    title: "Autosave"
-                    DmeCheckBox { text: "Enable autosave recovery"; checked: dialog.settings.autosaveEnabled; onClicked: { dialog.settings.autosaveEnabled = !dialog.settings.autosaveEnabled; Backend.docMgr.configureAutosave(dialog.settings.autosaveEnabled, dialog.settings.autosaveIntervalMinutes); } }
+                    title: qsTranslate("Studio", "Autosave")
+                    DmeCheckBox { text: qsTranslate("Studio", "Enable autosave recovery"); checked: dialog.settings.autosaveEnabled; onClicked: { dialog.settings.autosaveEnabled = !dialog.settings.autosaveEnabled; Backend.docMgr.configureAutosave(dialog.settings.autosaveEnabled, dialog.settings.autosaveIntervalMinutes); } }
                     PrefRow {
-                        label: "Recovery interval"
+                        label: qsTranslate("Studio", "Recovery interval")
                         DmeComboBox { width: 190; enabled: dialog.settings.autosaveEnabled; model: ["1 minute", "3 minutes", "5 minutes", "10 minutes"]; property var values: [1,3,5,10]; currentIndex: Math.max(0, values.indexOf(dialog.settings.autosaveIntervalMinutes)); onActivated: { dialog.settings.autosaveIntervalMinutes = values[currentIndex]; Backend.docMgr.configureAutosave(dialog.settings.autosaveEnabled, values[currentIndex]); } }
                     }
                     Flow {
                         width: parent.width
                         spacing: 8
-                        DmeButton { text: "Save recovery now"; width: 170; onClicked: Backend.docMgr.autosaveNow() }
+                        DmeButton { text: qsTranslate("Studio", "Save recovery now"); width: 170; onClicked: Backend.docMgr.autosaveNow() }
                         DmeButton {
-                            text: "Open recovery folder"
+                            text: qsTranslate("Studio", "Open recovery folder")
                             width: 170
                             onClicked: recoveryFolderError.visible = !Backend.docMgr.openRecoveryFolder()
                         }
@@ -467,7 +480,7 @@ DmeDialog {
                         id: recoveryFolderError
                         width: parent.width
                         visible: false
-                        text: "Could not open the recovery folder. Check folder permissions and your default file manager."
+                        text: qsTranslate("Studio", "Could not open the recovery folder. Check folder permissions and your default file manager.")
                         color: "#FF8B8B"
                         font.pixelSize: 11
                         wrapMode: Text.WordWrap
@@ -503,7 +516,7 @@ DmeDialog {
             anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }
             width: dialog.tibiaTheme ? 52 : 100
             height: dialog.tibiaTheme ? 24 : implicitHeight
-            text: dialog.tibiaTheme ? "OK" : "Close"
+            text: dialog.tibiaTheme ? qsTranslate("Studio", "OK") : qsTranslate("Studio", "Close")
             onClicked: dialog.close()
         }
     }

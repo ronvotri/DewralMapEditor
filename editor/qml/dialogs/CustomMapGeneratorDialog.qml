@@ -38,10 +38,10 @@ DmeDialog {
     readonly property var shownSlots: {
         if (category.currentIndex===1) return wallLabels.map((label,i)=>({role:"wall"+(i+1),label:label}));
         if (category.currentIndex===2 || category.currentIndex>=4) return borderLabels.map((label,i)=>({role:"border"+(i+1),label:label}));
-        if (category.currentIndex===3) return [{role:"decorations",label:"Decorations"}];
-        return [{role:"background",label:"Background · required"},{role:"floor",label:"Rooms and corridors · required"},{role:"secondary",label:"Secondary floor · optional"}];
+        if (category.currentIndex===3) return [{role:"decorations",label:qsTranslate("Studio", "Decorations")}];
+        return [{role:"background",label:qsTranslate("Studio", "Background · required")},{role:"floor",label:qsTranslate("Studio", "Rooms and corridors · required")},{role:"secondary",label:qsTranslate("Studio", "Secondary floor · optional")}];
     }
-    title: "Custom Map Generator"
+    title: qsTranslate("Studio", "Custom Map Generator")
     modal: false; dim: false
     width: Math.max(760,Math.min(1120,(Overlay.overlay ? Overlay.overlay.width : 1152)-32))
     height: Math.max(570,Math.min(720,(Overlay.overlay ? Overlay.overlay.height : 752)-32))
@@ -228,14 +228,14 @@ DmeDialog {
         }
     }
     FileDialog {
-        id: importPicker; title: "Import generator profile"; nameFilters:["Generator profiles (*.json)"]
+        id: importPicker; title: qsTranslate("Studio", "Import generator profile"); nameFilters:["Generator profiles (*.json)"]
         onAccepted: {
             const result=Backend.generatorProfiles.importProfile(selectedFile); dialog.report(result);
             if (result.success) dialog.adopt(result.profile);
         }
     }
     FileDialog {
-        id: exportPicker; title: "Export generator profile"; fileMode:FileDialog.SaveFile
+        id: exportPicker; title: qsTranslate("Studio", "Export generator profile"); fileMode:FileDialog.SaveFile
         nameFilters:["Generator profiles (*.json)"]; defaultSuffix:"json"
         onAccepted: {
             const result=Backend.generatorProfiles.exportProfile(dialog.profile,selectedFile); dialog.report(result);
@@ -259,32 +259,32 @@ DmeDialog {
                     }
                 }
                 Binding { target:profiles; property:"currentIndex"; value:dialog.profile.id ? Backend.generatorProfiles.profiles.findIndex(p=>p.id===dialog.profile.id)+1 : 0 }
-                DmeButton { text:"Save"; width:64; enabled:!Backend.luaScripts.busy; onClicked: {
+                DmeButton { text:qsTranslate("Studio", "Save"); width:64; enabled:!Backend.luaScripts.busy; onClicked: {
                     const result=Backend.generatorProfiles.save(dialog.profile,dialog.profile.id || ""); dialog.report(result);
                     if (result.success) dialog.profile=result.profile;
                 } }
-                DmeButton { text:"Duplicate"; width:84; enabled:!Backend.luaScripts.busy; onClicked: {
+                DmeButton { text:qsTranslate("Studio", "Duplicate"); width:84; enabled:!Backend.luaScripts.busy; onClicked: {
                     const copy=Object.assign({},dialog.profile); delete copy.id;
                     copy.name+=" copy"; copy.clientKey=dialog.clientKey;
                     const result=Backend.generatorProfiles.save(copy); dialog.report(result); if (result.success) dialog.adopt(result.profile);
                 } }
-                DmeButton { text:"Delete"; width:64; enabled:!!dialog.profile.id && !Backend.luaScripts.busy; onClicked: {
+                DmeButton { text:qsTranslate("Studio", "Delete"); width:64; enabled:!!dialog.profile.id && !Backend.luaScripts.busy; onClicked: {
                     const result=Backend.generatorProfiles.remove(dialog.profile.id); dialog.report(result); if (result.success) dialog.adopt(dialog.freshProfile());
                 } }
                 DmeButton {
-                    objectName:"importGeneratorProfile"; text:"Import"; width:64; enabled:!Backend.luaScripts.busy; onClicked:importPicker.open()
+                    objectName:"importGeneratorProfile"; text:qsTranslate("Studio", "Import"); width:64; enabled:!Backend.luaScripts.busy; onClicked:importPicker.open()
                     ToolTip.visible:importHover.hovered; ToolTip.delay:500
                     ToolTip.text:"Import a generator profile from JSON.\nIncludes materials, weights, borders and settings.\nAdds it to your saved profiles."
                     HoverHandler { id:importHover }
                 }
                 DmeButton {
-                    objectName:"exportGeneratorProfile"; text:"Export"; width:64; enabled:!Backend.luaScripts.busy; onClicked:exportPicker.open()
+                    objectName:"exportGeneratorProfile"; text:qsTranslate("Studio", "Export"); width:64; enabled:!Backend.luaScripts.busy; onClicked:exportPicker.open()
                     ToolTip.visible:exportHover.hovered; ToolTip.delay:500
                     ToolTip.text:"Export the current generator profile to JSON.\nIncludes unsaved materials, weights, borders and settings.\nSave the generated map separately as OTBM."
                     HoverHandler { id:exportHover }
                 }
             }
-            DmeTextField { id:nameInput; objectName:"customGeneratorName"; width:parent.width; placeholderText:"Profile name"; enabled:!Backend.luaScripts.busy; onTextChanged: { if (dialog.profile && text!==dialog.profile.name) dialog.edit("name",text); } }
+            DmeTextField { id:nameInput; objectName:"customGeneratorName"; width:parent.width; placeholderText:qsTranslate("Studio", "Profile name"); enabled:!Backend.luaScripts.busy; onTextChanged: { if (dialog.profile && text!==dialog.profile.name) dialog.edit("name",text); } }
             Binding { target:nameInput; property:"text"; value:dialog.profile.name }
         }
         Row {
@@ -298,8 +298,8 @@ DmeDialog {
                 radius:6; color:Colors.c("surface"); border.color:Colors.c("border")
                 Column {
                     anchors.fill:parent; anchors.margins:10; spacing:8
-                    Text { font.family:Colors.family(); text:"Available items"; color:Colors.c("text"); font.bold:true }
-                    DmeTextField { id:search; width:parent.width; placeholderText:"Search name or ID…" }
+                    Text { font.family:Colors.family(); text:qsTranslate("Studio", "Available items"); color:Colors.c("text"); font.bold:true }
+                    DmeTextField { id:search; width:parent.width; placeholderText:qsTranslate("Studio", "Search name or ID…") }
                     GridView {
                         id:itemGrid; objectName:"customGeneratorItemsGrid"; width:parent.width; height:parent.height-108; clip:true; cellWidth:54; cellHeight:54
                         model:picker
@@ -333,7 +333,7 @@ DmeDialog {
                             }
                         }
                     }
-                    DmeButton { width:parent.width; text:"Add selected → "+dialog.activeRole; enabled:dialog.selectedId>0 && !Backend.luaScripts.busy; onClicked:dialog.addItem(dialog.activeRole,dialog.selectedId) }
+                    DmeButton { width:parent.width; text:qsTranslate("Studio", "Add selected → ")+dialog.activeRole; enabled:dialog.selectedId>0 && !Backend.luaScripts.busy; onClicked:dialog.addItem(dialog.activeRole,dialog.selectedId) }
                 }
             }
             Column {
@@ -390,7 +390,7 @@ DmeDialog {
                     }
                     wrapMode:Text.WordWrap; color:Colors.c("muted"); font.family:Colors.family(); font.pixelSize:11
                 }
-                Text { font.family:Colors.family(); text:"Variant weights: 1–100"; color:Colors.c("muted"); font.pixelSize:11 }
+                Text { font.family:Colors.family(); text:qsTranslate("Studio", "Variant weights: 1–100"); color:Colors.c("muted"); font.pixelSize:11 }
                 ScrollView {
                     id:slotScroll; width:parent.width; height:parent.height-56-(brushControls.visible ? brushControls.height+8 : 0)-(borderHint.visible ? borderHint.height+8 : 0); clip:true
                     Column {
@@ -421,13 +421,13 @@ DmeDialog {
                     Column {
                         width:optionsScroll.availableWidth; spacing:8
                         enabled:!Backend.luaScripts.busy
-                        Text { font.family:Colors.family(); text:"Generation settings"; color:Colors.c("text"); font.bold:true }
+                        Text { font.family:Colors.family(); text:qsTranslate("Studio", "Generation settings"); color:Colors.c("text"); font.bold:true }
                         DmeComboBox { id:kindPicker; objectName:"customGeneratorKind"; width:parent.width; model:["Dungeon","Cave"]; onActivated: index => dialog.edit("kind",index===1 ? "cave" : "dungeon") }
                         Binding { target:kindPicker; property:"currentIndex"; value:dialog.profile.kind==="cave" ? 1 : 0 }
                         Repeater {
-                            model:[{key:"width",label:"Width",min:24,max:200},{key:"height",label:"Height",min:24,max:200},
-                                {key:"rooms",label:"Rooms",min:2,max:64},{key:"seed",label:"Seed",min:1,max:2147483647},
-                                {key:"density",label:"Decorations (%)",min:0,max:30}]
+                            model:[{key:"width",label:qsTranslate("Studio", "Width"),min:24,max:200},{key:"height",label:qsTranslate("Studio", "Height"),min:24,max:200},
+                                {key:"rooms",label:qsTranslate("Studio", "Rooms"),min:2,max:64},{key:"seed",label:qsTranslate("Studio", "Seed"),min:1,max:2147483647},
+                                {key:"density",label:qsTranslate("Studio", "Decorations (%)"),min:0,max:30}]
                             delegate: Column {
                                 id:settingField
                                 required property var modelData
@@ -437,11 +437,11 @@ DmeDialog {
                                 Binding { target:settingInput; property:"value"; value:dialog.profile[settingField.modelData.key] }
                             }
                         }
-                        Text { text:"Destination"; font.family:Colors.family(); color:Colors.c("muted"); font.pixelSize:11 }
+                        Text { text:qsTranslate("Studio", "Destination"); font.family:Colors.family(); color:Colors.c("muted"); font.pixelSize:11 }
                         Row {
                             objectName:"customGeneratorDestinationRow"; width:parent.width; spacing:6
                             Repeater {
-                                model:[{key:"x",label:"X",max:65535},{key:"y",label:"Y",max:65535},{key:"z",label:"Z / floor",max:15}]
+                                model:[{key:"x",label:"X",max:65535},{key:"y",label:"Y",max:65535},{key:"z",label:qsTranslate("Studio", "Z / floor"),max:15}]
                                 delegate: Column {
                                     id:coordinateField
                                     required property var modelData
@@ -452,9 +452,9 @@ DmeDialog {
                                 }
                             }
                         }
-                        DmeCheckBox { text:"Generate walls"; checked:dialog.profile.wallsEnabled; onClicked:dialog.edit("wallsEnabled",!dialog.profile.wallsEnabled) }
-                        DmeCheckBox { text:"Generate borders"; checked:dialog.profile.bordersEnabled; onClicked:dialog.edit("bordersEnabled",!dialog.profile.bordersEnabled) }
-                        DmeButton { objectName:"customGeneratorAdvancedButton"; text:"Advanced settings…"; width:parent.width; onClicked:advancedDialog.open() }
+                        DmeCheckBox { text:qsTranslate("Studio", "Generate walls"); checked:dialog.profile.wallsEnabled; onClicked:dialog.edit("wallsEnabled",!dialog.profile.wallsEnabled) }
+                        DmeCheckBox { text:qsTranslate("Studio", "Generate borders"); checked:dialog.profile.bordersEnabled; onClicked:dialog.edit("bordersEnabled",!dialog.profile.bordersEnabled) }
+                        DmeButton { objectName:"customGeneratorAdvancedButton"; text:qsTranslate("Studio", "Advanced settings…"); width:parent.width; onClicked:advancedDialog.open() }
                     }
                 }
             }
@@ -485,13 +485,13 @@ DmeDialog {
                         Backend.luaScripts.runProfile(dialog.profile,dialog.mapCtrl.luaGeneratorItemInfo(dialog.profile));
                     }
                 }
-                DmeButton { objectName:"applyCustomMap"; text:"Apply"; width:80; variant:"primary"; enabled:dialog.mapCtrl.luaPreviewActive && !Backend.luaScripts.busy; onClicked: {
+                DmeButton { objectName:"applyCustomMap"; text:qsTranslate("Studio", "Apply"); width:80; variant:"primary"; enabled:dialog.mapCtrl.luaPreviewActive && !Backend.luaScripts.busy; onClicked: {
                     if (dialog.targetDocument!==Backend.otbmReader || dialog.targetClient!==dialog.clientKey) { dialog.invalidate(); return; }
                     const result=dialog.mapCtrl.applyLuaPreview(); dialog.report(result); if (result.success) dialog.status="Applied. Undo reverts the entire generated map.";
                 } }
-                DmeButton { text:"Cancel preview"; width:130; onClicked: { dialog.invalidate(); dialog.status="Preview discarded."; } }
-                DmeButton { text:"Execution log"; width:105; onClicked:logDialog.open() }
-                DmeButton { text:"Close"; width:80; onClicked:dialog.close() }
+                DmeButton { text:qsTranslate("Studio", "Cancel preview"); width:130; onClicked: { dialog.invalidate(); dialog.status="Preview discarded."; } }
+                DmeButton { text:qsTranslate("Studio", "Execution log"); width:105; onClicked:logDialog.open() }
+                DmeButton { text:qsTranslate("Studio", "Close"); width:80; onClicked:dialog.close() }
             }
         }
         Image {
@@ -501,7 +501,7 @@ DmeDialog {
         }
     }
     DmeDialog {
-        id:logDialog; title:"Generator log"; width:640; height:400
+        id:logDialog; title:qsTranslate("Studio", "Generator log"); width:640; height:400
         contentItem:ScrollView { clip:true; TextArea { readOnly:true; selectByMouse:true; text:dialog.executionLog; wrapMode:TextEdit.Wrap; color:Colors.c("text") } }
     }
     component AdvancedNumber: Column {
@@ -520,7 +520,7 @@ DmeDialog {
     DmeDialog {
         id:advancedDialog; objectName:"customGeneratorAdvancedDialog"
         parent:Overlay.overlay
-        title:"Advanced generation settings"; modal:true; dim:false
+        title:qsTranslate("Studio", "Advanced generation settings"); modal:true; dim:false
         width:480; height:Math.min(640,(Overlay.overlay ? Overlay.overlay.height : 720)-48)
         contentItem:Item {
             ScrollView {
@@ -530,34 +530,34 @@ DmeDialog {
                     width:advancedScroll.availableWidth; spacing:12; enabled:!Backend.luaScripts.busy
                     Row {
                         width:parent.width; spacing:8
-                        AdvancedNumber { key:"roomWidth"; label:"Room width (tiles)"; minimum:5; maximum:21; width:(parent.width-8)/2 }
-                        AdvancedNumber { key:"roomHeight"; label:"Room height (tiles)"; minimum:5; maximum:21; width:(parent.width-8)/2 }
+                        AdvancedNumber { key:"roomWidth"; label:qsTranslate("Studio", "Room width (tiles)"); minimum:5; maximum:21; width:(parent.width-8)/2 }
+                        AdvancedNumber { key:"roomHeight"; label:qsTranslate("Studio", "Room height (tiles)"); minimum:5; maximum:21; width:(parent.width-8)/2 }
                     }
                     Text { text:dialog.profile.kind==="cave" ? "Cave chambers vary around these approximate dimensions." : "Dungeon rooms use these dimensions."; width:parent.width; wrapMode:Text.WordWrap; font.family:Colors.family(); color:Colors.c("muted"); font.pixelSize:11 }
-                    AdvancedNumber { key:"roomSpacing"; label:"Room center spacing (tiles)"; minimum:6; maximum:40; width:parent.width; help:"Larger spacing spreads rooms out and reduces how many fit in the map. Large rooms can overlap." }
-                    AdvancedNumber { key:"corridorWidth"; label:"Corridor width (tiles)"; minimum:3; maximum:5; width:parent.width; help:"Width of the paths joining rooms." }
+                    AdvancedNumber { key:"roomSpacing"; label:qsTranslate("Studio", "Room center spacing (tiles)"); minimum:6; maximum:40; width:parent.width; help:"Larger spacing spreads rooms out and reduces how many fit in the map. Large rooms can overlap." }
+                    AdvancedNumber { key:"corridorWidth"; label:qsTranslate("Studio", "Corridor width (tiles)"); minimum:3; maximum:5; width:parent.width; help:"Width of the paths joining rooms." }
                     Column {
                         width:parent.width; spacing:4
-                        Text { text:"Room connections"; font.family:Colors.family(); color:Colors.c("text"); font.pixelSize:12 }
+                        Text { text:qsTranslate("Studio", "Room connections"); font.family:Colors.family(); color:Colors.c("text"); font.pixelSize:12 }
                         DmeComboBox { id:connectionPicker; objectName:"customGeneratorConnectionMode"; width:parent.width; model:["Chain", "Nearest network"]; onActivated:index => dialog.edit("connectionMode",index===1 ? "nearest" : "chain") }
                         Binding { target:connectionPicker; property:"currentIndex"; value:dialog.advancedValue("connectionMode")==="nearest" ? 1 : 0 }
-                        Text { text:"Chain links rooms in random order. Nearest network joins the closest unconnected room to the existing network."; width:parent.width; wrapMode:Text.WordWrap; font.family:Colors.family(); color:Colors.c("muted"); font.pixelSize:11 }
+                        Text { text:qsTranslate("Studio", "Chain links rooms in random order. Nearest network joins the closest unconnected room to the existing network."); width:parent.width; wrapMode:Text.WordWrap; font.family:Colors.family(); color:Colors.c("muted"); font.pixelSize:11 }
                     }
-                    AdvancedNumber { key:"extraConnections"; label:"Extra room connections"; minimum:0; maximum:16; width:parent.width; help:"Adds up to this many extra links between rooms, creating more routes through the map." }
+                    AdvancedNumber { key:"extraConnections"; label:qsTranslate("Studio", "Extra room connections"); minimum:0; maximum:16; width:parent.width; help:"Adds up to this many extra links between rooms, creating more routes through the map." }
                     Column {
                         width:parent.width; spacing:4; enabled:dialog.profile.kind==="cave"; opacity:enabled ? 1 : 0.5
-                        Text { text:"Cave tunnels"; font.family:Colors.family(); color:Colors.c("text"); font.pixelSize:12 }
+                        Text { text:qsTranslate("Studio", "Cave tunnels"); font.family:Colors.family(); color:Colors.c("text"); font.pixelSize:12 }
                         DmeComboBox { id:cavePathPicker; objectName:"customGeneratorCavePaths"; width:parent.width; model:["Winding", "Direct"]; onActivated:index => dialog.edit("cavePaths",index===1 ? "direct" : "winding") }
                         Binding { target:cavePathPicker; property:"currentIndex"; value:dialog.advancedValue("cavePaths")==="direct" ? 1 : 0 }
-                        Text { text:"Winding tunnels add bends between rooms. Applies to Cave generation."; width:parent.width; wrapMode:Text.WordWrap; font.family:Colors.family(); color:Colors.c("muted"); font.pixelSize:11 }
+                        Text { text:qsTranslate("Studio", "Winding tunnels add bends between rooms. Applies to Cave generation."); width:parent.width; wrapMode:Text.WordWrap; font.family:Colors.family(); color:Colors.c("muted"); font.pixelSize:11 }
                     }
-                    AdvancedNumber { key:"secondaryDensity"; label:"Secondary floor (%)"; minimum:0; maximum:100; width:parent.width; enabled:dialog.slotEntries("secondary").length>0; opacity:enabled ? 1 : 0.5; help:"Chance of replacing a room or corridor tile with Secondary floor. Requires materials in that slot." }
+                    AdvancedNumber { key:"secondaryDensity"; label:qsTranslate("Studio", "Secondary floor (%)"); minimum:0; maximum:100; width:parent.width; enabled:dialog.slotEntries("secondary").length>0; opacity:enabled ? 1 : 0.5; help:"Chance of replacing a room or corridor tile with Secondary floor. Requires materials in that slot." }
                 }
             }
             Row {
                 id:advancedFooter; anchors.bottom:parent.bottom; width:parent.width; spacing:8
-                DmeButton { objectName:"resetCustomGeneratorAdvanced"; text:"Reset advanced defaults"; width:180; enabled:!Backend.luaScripts.busy; onClicked:dialog.resetAdvanced() }
-                DmeButton { text:"Done"; width:80; onClicked:advancedDialog.close() }
+                DmeButton { objectName:"resetCustomGeneratorAdvanced"; text:qsTranslate("Studio", "Reset advanced defaults"); width:180; enabled:!Backend.luaScripts.busy; onClicked:dialog.resetAdvanced() }
+                DmeButton { text:qsTranslate("Studio", "Done"); width:80; onClicked:advancedDialog.close() }
             }
         }
     }

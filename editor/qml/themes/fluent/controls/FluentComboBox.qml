@@ -51,7 +51,7 @@ Item {
         anchors.left: parent.left; anchors.leftMargin: root.showCategoryIcons ? 36 : root.paletteCategories ? 10 : 6
         anchors.right: arrow.left; anchors.rightMargin: 6
         anchors.verticalCenter: parent.verticalCenter
-        text: root.currentText; color: Colors.c("text")
+        text: root.paletteCategories ? qsTranslate("Studio", root.currentText) : root.currentText; color: Colors.c("text")
         font.family: Colors.family(); font.pixelSize: Colors.size(root.paletteCategories ? 13 : 12); font.bold: Colors.bold(); renderType: Text.NativeRendering
         elide: Text.ElideRight
     }
@@ -143,7 +143,7 @@ Item {
                         anchors.left: parent.left; anchors.leftMargin: root.showCategoryIcons ? 38 : root.paletteCategories ? 10 : 6
                         anchors.right: parent.right; anchors.rightMargin: root.paletteCategories ? 30 : 6
                         anchors.verticalCenter: parent.verticalCenter
-                        text: row.modelData; color: Colors.c("text"); elide: Text.ElideRight
+                        text: root.paletteCategories ? qsTranslate("Studio", row.modelData) : row.modelData; color: Colors.c("text"); elide: Text.ElideRight
                         font.family: Colors.family(); font.pixelSize: Colors.size(root.paletteCategories ? 13 : 12); renderType: Text.NativeRendering
                         font.bold: Colors.bold() || (root.paletteCategories && row.selected)
                     }

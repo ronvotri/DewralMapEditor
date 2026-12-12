@@ -18,7 +18,7 @@ DmeDialog {
     property string timedSmokeState: ""
     readonly property bool testing: regionLayer.testingMap
     readonly property color fg: "#e0e0e0"
-    title: "Pogoda — strefy i test na mapie"
+    title: qsTranslate("Studio", "Pogoda — strefy i test na mapie")
     parent: Controls.Overlay.overlay
     modal: false; dim: false
     width: Math.min(550,Controls.Overlay.overlay?Controls.Overlay.overlay.width-24:550)
@@ -121,8 +121,8 @@ DmeDialog {
     Connections { target:dialog.document;function onSelectionChanged(){dialog.loadDraft(true);} }
     onDocumentChanged: {loadedRegion="";}
     Connections { target:dialog.document; function onTestTimedOut(){dialog.stopTest();} }
-    FileDialog { id:importer;title:"Importuj pogodę";nameFilters:["Weather JSON (*.json)"];onAccepted:dialog.document.importFile(selectedFile.toString()) }
-    FileDialog { id:exporter;title:"Eksportuj pogodę serwera";fileMode:FileDialog.SaveFile;defaultSuffix:"json";nameFilters:["Weather JSON (*.json)"];onAccepted:dialog.document.exportFile(selectedFile.toString()) }
+    FileDialog { id:importer;title:qsTranslate("Studio", "Importuj pogodę");nameFilters:["Weather JSON (*.json)"];onAccepted:dialog.document.importFile(selectedFile.toString()) }
+    FileDialog { id:exporter;title:qsTranslate("Studio", "Eksportuj pogodę serwera");fileMode:FileDialog.SaveFile;defaultSuffix:"json";nameFilters:["Weather JSON (*.json)"];onAccepted:dialog.document.exportFile(selectedFile.toString()) }
     FolderDialog { id:packageFolder; property bool migrate:false; title:migrate?"Kopia mapy: przenieś pogodę do stref":"Eksport pakietu serwera"; onAccepted:dialog.document.exportPackage(selectedFolder.toString(),migrate) }
     contentItem: Controls.ScrollView {
         id:scroll;clip:true;contentWidth:availableWidth
@@ -145,24 +145,24 @@ DmeDialog {
                     onActivated:index=>dialog.document.selectedId=dialog.document.regions[index].id
                 }
                 Row { spacing:8
-                    DmeTextField { id:newName;width:250;placeholderText:"Nazwa nowej strefy" }
-                    DmeButton { text:"Dodaj strefę";width:150;enabled:!!dialog.document && dialog.document.path.length>0;onClicked:dialog.document.createRegion("region_"+Date.now(),newName.text) }
+                    DmeTextField { id:newName;width:250;placeholderText:qsTranslate("Studio", "Nazwa nowej strefy") }
+                    DmeButton { text:qsTranslate("Studio", "Dodaj strefę");width:150;enabled:!!dialog.document && dialog.document.path.length>0;onClicked:dialog.document.createRegion("region_"+Date.now(),newName.text) }
                 }
                 Row { spacing:8
                     DmeComboBox { width:185;model:["Kwadrat","Koło","Prostokąt","Gumka"];currentIndex:0;onActivated:index=>dialog.regionLayer.tool=["square","circle","rectangle","erase"][index] }
                     DmeSpinBox { width:75;from:0;to:32;value:2;onValueModified:dialog.regionLayer.radius=value }
-                    DmeButton { text:"Rysuj strefę";width:140;enabled:!!dialog.document && dialog.document.selectedId.length>0;onClicked:{dialog.regionLayer.editing=true;dialog.regionLayer.showRegions=true;dialog.close();} }
+                    DmeButton { text:qsTranslate("Studio", "Rysuj strefę");width:140;enabled:!!dialog.document && dialog.document.selectedId.length>0;onClicked:{dialog.regionLayer.editing=true;dialog.regionLayer.showRegions=true;dialog.close();} }
                 }
                 Repeater {
                     model:dialog.document ? (dialog.document.regions.find(r=>r.id===dialog.document.selectedId)||{}).areas||[] : []
                     delegate:DmeButton {
                         required property var modelData
                         width:parent.width
-                        text:"Obszar · piętro "+modelData.floor+" · "+modelData.tiles+" kafelków — przejdź"
+                        text:qsTranslate("Studio", "Obszar · piętro ")+modelData.floor+" · "+modelData.tiles+" kafelków — przejdź"
                         onClicked:dialog.mapView.centerOnTile(modelData.x,modelData.y,modelData.floor)
                     }
                 }
-                Text { width:parent.width;wrapMode:Text.WordWrap;color:dialog.fg;text:"Ctrl wymazuje, Shift rysuje prostokąt, Escape kończy rysowanie. Pogoda jest widoczna na wybranej strefie także podczas rysowania." }
+                Text { width:parent.width;wrapMode:Text.WordWrap;color:dialog.fg;text:qsTranslate("Studio", "Ctrl wymazuje, Shift rysuje prostokąt, Escape kończy rysowanie. Pogoda jest widoczna na wybranej strefie także podczas rysowania.") }
             }
             WeatherControls {
                 id:mixControls;width:parent.width
@@ -174,62 +174,62 @@ DmeDialog {
             }
             Column {
                 visible:!dialog.testing;width:parent.width;spacing:8
-                Text { width:parent.width;wrapMode:Text.WordWrap;color:dialog.fg;text:"Czas trwania na serwerze (sekundy): minimum / maksimum. Dla dokładnego czasu ustaw obie wartości tak samo." }
+                Text { width:parent.width;wrapMode:Text.WordWrap;color:dialog.fg;text:qsTranslate("Studio", "Czas trwania na serwerze (sekundy): minimum / maksimum. Dla dokładnego czasu ustaw obie wartości tak samo.") }
                 Row { spacing:8
                     DmeSpinBox { id:minimum;width:145;from:1;to:604800;value:600 }
                     DmeSpinBox { id:maximum;width:145;from:1;to:604800;value:1800 }
                 }
-                DmeCheckBox { text:"Po tym czasie wyłącz efekty";checked:dialog.stopAfter;onClicked:dialog.stopAfter=!checked }
+                DmeCheckBox { text:qsTranslate("Studio", "Po tym czasie wyłącz efekty");checked:dialog.stopAfter;onClicked:dialog.stopAfter=!checked }
                 Text { width:parent.width;wrapMode:Text.WordWrap;color:dialog.fg;text:dialog.stopAfter?"Po upływie czasu klimat przejdzie na pogodę bez efektów.":"Pogoda pozostanie włączona. Czas nie wyłącza efektów bez zaznaczenia opcji powyżej." }
                 Row { spacing:8
-                    DmeButton { text:"Zapisz pogodę strefy";width:210;enabled:!!dialog.document && dialog.document.selectedId.length>0;onClicked:dialog.saveWeather() }
-                    DmeButton { text:"Pokaż na mapie";width:170;onClicked:{dialog.updatePreview();dialog.close();} }
+                    DmeButton { text:qsTranslate("Studio", "Zapisz pogodę strefy");width:210;enabled:!!dialog.document && dialog.document.selectedId.length>0;onClicked:dialog.saveWeather() }
+                    DmeButton { text:qsTranslate("Studio", "Pokaż na mapie");width:170;onClicked:{dialog.updatePreview();dialog.close();} }
                 }
                 Row { spacing:8
-                    DmeButton { text:"Przywróć zapisane";width:180;onClicked:dialog.loadDraft(true) }
-                    DmeButton { text:"Użyj globalnej pogody";width:200;enabled:!!dialog.document && dialog.document.selectedId.length>0;onClicked:dialog.document.applyRegion({inherit:true}) }
+                    DmeButton { text:qsTranslate("Studio", "Przywróć zapisane");width:180;onClicked:dialog.loadDraft(true) }
+                    DmeButton { text:qsTranslate("Studio", "Użyj globalnej pogody");width:200;enabled:!!dialog.document && dialog.document.selectedId.length>0;onClicked:dialog.document.applyRegion({inherit:true}) }
                 }
                 Row { spacing:8
-                    DmeButton { text:"Cofnij ustawienia";width:145;enabled:!!dialog.document && dialog.document.canUndo;onClicked:dialog.document.undo() }
-                    DmeButton { text:"Ponów ustawienia";width:145;enabled:!!dialog.document && dialog.document.canRedo;onClicked:dialog.document.redo() }
-                    DmeCheckBox { text:"Kolor stref";checked:dialog.regionLayer.showRegions;onClicked:dialog.regionLayer.showRegions=!checked }
+                    DmeButton { text:qsTranslate("Studio", "Cofnij ustawienia");width:145;enabled:!!dialog.document && dialog.document.canUndo;onClicked:dialog.document.undo() }
+                    DmeButton { text:qsTranslate("Studio", "Ponów ustawienia");width:145;enabled:!!dialog.document && dialog.document.canRedo;onClicked:dialog.document.redo() }
+                    DmeCheckBox { text:qsTranslate("Studio", "Kolor stref");checked:dialog.regionLayer.showRegions;onClicked:dialog.regionLayer.showRegions=!checked }
                 }
-                DmeCheckBox { text:"Dodatkowe właściwości strefy";checked:dialog.propertiesAdvanced;onClicked:dialog.propertiesAdvanced=!checked }
+                DmeCheckBox { text:qsTranslate("Studio", "Dodatkowe właściwości strefy");checked:dialog.propertiesAdvanced;onClicked:dialog.propertiesAdvanced=!checked }
                 Column { visible:dialog.propertiesAdvanced;width:parent.width;spacing:8
-                    DmeTextField { id:regionName;width:parent.width;placeholderText:"Nazwa strefy" }
+                    DmeTextField { id:regionName;width:parent.width;placeholderText:qsTranslate("Studio", "Nazwa strefy") }
                     Row { spacing:8
-                        Text { text:"Priorytet";color:dialog.fg }
+                        Text { text:qsTranslate("Studio", "Priorytet");color:dialog.fg }
                         DmeSpinBox { id:priority;width:130;from:-1000000;to:1000000;value:10 }
                     }
-                    DmeCheckBox { id:indoorFog;text:"Mgła we wnętrzach i pod ziemią";onClicked:checked=!checked }
-                    DmeCheckBox { id:indoorFlies;text:"Świetliki we wnętrzach i pod ziemią";onClicked:checked=!checked }
+                    DmeCheckBox { id:indoorFog;text:qsTranslate("Studio", "Mgła we wnętrzach i pod ziemią");onClicked:checked=!checked }
+                    DmeCheckBox { id:indoorFlies;text:qsTranslate("Studio", "Świetliki we wnętrzach i pod ziemią");onClicked:checked=!checked }
                     Row { spacing:8
-                        DmeButton { text:"Zapisz właściwości";width:190;onClicked:dialog.document.applyRegion({name:regionName.text,priority:priority.value,indoorFog:indoorFog.checked,indoorFireflies:indoorFlies.checked}) }
-                        DmeButton { text:"Usuń strefę";width:140;onClicked:dialog.document.removeSelected() }
+                        DmeButton { text:qsTranslate("Studio", "Zapisz właściwości");width:190;onClicked:dialog.document.applyRegion({name:regionName.text,priority:priority.value,indoorFog:indoorFog.checked,indoorFireflies:indoorFlies.checked}) }
+                        DmeButton { text:qsTranslate("Studio", "Usuń strefę");width:140;onClicked:dialog.document.removeSelected() }
                     }
                 }
             }
             Column {
                 visible:dialog.testing;width:parent.width;spacing:8
                 Row { spacing:8
-                    Text { text:"Czas testu (sekundy)";color:dialog.fg;anchors.verticalCenter:parent.verticalCenter }
+                    Text { text:qsTranslate("Studio", "Czas testu (sekundy)");color:dialog.fg;anchors.verticalCenter:parent.verticalCenter }
                     DmeSpinBox { id:testDuration;width:130;from:1;to:3600;value:30 }
                 }
-                DmeCheckBox { text:"Zatrzymaj po tym czasie";checked:dialog.autoStopTest;onClicked:dialog.autoStopTest=!checked }
+                DmeCheckBox { text:qsTranslate("Studio", "Zatrzymaj po tym czasie");checked:dialog.autoStopTest;onClicked:dialog.autoStopTest=!checked }
                 Row { spacing:8
-                    DmeButton { text:"Uruchom test";width:150;onClicked:dialog.startTest() }
-                    DmeButton { text:"Zatrzymaj test";width:150;onClicked:dialog.stopTest() }
+                    DmeButton { text:qsTranslate("Studio", "Uruchom test");width:150;onClicked:dialog.startTest() }
+                    DmeButton { text:qsTranslate("Studio", "Zatrzymaj test");width:150;onClicked:dialog.stopTest() }
                 }
             }
             Row { visible:!dialog.testing;spacing:8
-                DmeButton { text:"Import JSON";width:140;onClicked:importer.open() }
-                DmeButton { text:"Eksport na serwer";width:160;onClicked:{packageFolder.migrate=false;packageFolder.open();} }
+                DmeButton { text:qsTranslate("Studio", "Import JSON");width:140;onClicked:importer.open() }
+                DmeButton { text:qsTranslate("Studio", "Eksport na serwer");width:160;onClicked:{packageFolder.migrate=false;packageFolder.open();} }
             }
-            DmeButton { visible:!dialog.testing; text:"Przenieś pogodę do wspólnych stref (kopia)"; width:440; enabled:!dialog.document.busy; onClicked:{packageFolder.migrate=true;packageFolder.open();} }
-            DmeButton { visible:dialog.document.busy; text:"Anuluj eksport ("+dialog.document.progress+"%)"; onClicked:dialog.document.cancelOperation() }
+            DmeButton { visible:!dialog.testing; text:qsTranslate("Studio", "Przenieś pogodę do wspólnych stref (kopia)"); width:440; enabled:!dialog.document.busy; onClicked:{packageFolder.migrate=true;packageFolder.open();} }
+            DmeButton { visible:dialog.document.busy; text:qsTranslate("Studio", "Anuluj eksport (")+dialog.document.progress+"%)"; onClicked:dialog.document.cancelOperation() }
             Text { width:parent.width;wrapMode:Text.WordWrap;color:dialog.fg;text:dialog.document.exportedPackage }
             Text { width:parent.width;wrapMode:Text.WordWrap;color:"#ed8c85";text:dialog.document?dialog.document.error:"" }
-            DmeButton { text:"Zamknij";width:100;onClicked:dialog.close() }
+            DmeButton { text:qsTranslate("Studio", "Zamknij");width:100;onClicked:dialog.close() }
         }
     }
 }

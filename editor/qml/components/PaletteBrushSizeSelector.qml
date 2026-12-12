@@ -20,7 +20,7 @@ Item {
         active: root.framed
         anchors.fill: parent
         sourceComponent: TibiaSkin.TibiaPopupWindow {
-            caption: "Brush size"; showCloseButton: false; showCollapseButton: true
+            caption: qsTranslate("Studio", "Brush size"); showCloseButton: false; showCollapseButton: true
             collapsed: root.collapsed
             onCollapseRequested: root.collapsed=!root.collapsed
         }
@@ -80,7 +80,7 @@ Item {
     Text {
         id: brushHeading
         visible: !root.compact && !root.framed
-        text: "Brush size"
+        text: qsTranslate("Studio", "Brush size")
         color: (Colors.c("heading"))
         font.pixelSize: 11
         font.bold: false

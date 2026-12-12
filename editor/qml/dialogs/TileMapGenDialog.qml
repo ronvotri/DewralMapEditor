@@ -11,7 +11,7 @@ import "../components"
 DmeDialog {
     id: dialog
     required property var mapCtrl
-    title: "Tile Map Generator"
+    title: qsTranslate("Studio", "Tile Map Generator")
     modal: false; dim: false
     width: Math.min(800, (Overlay.overlay ? Overlay.overlay.width : 832) - 32)
     height: Math.min(720, (Overlay.overlay ? Overlay.overlay.height : 752) - 32)
@@ -82,7 +82,7 @@ DmeDialog {
             if (selected[i]) selectGround(combos[i], selected[i]);
             else combos[i].currentIndex = combos[i].model.length ? 0 : -1;
         }
-        wallBrush.model = [{name: "", label: "None", clientId: 0, usable: true}].concat(Array.from(materials.wallChoices || []));
+        wallBrush.model = [{name: "", label: qsTranslate("Studio", "None"), clientId: 0, usable: true}].concat(Array.from(materials.wallChoices || []));
         selectGround(wallBrush, selectedWall);
     }
     function monsterChoices(index) {
@@ -219,7 +219,7 @@ DmeDialog {
         }
     }
     FileDialog {
-        id: packPicker; title: "Export Tile Map Generator materials"
+        id: packPicker; title: qsTranslate("Studio", "Export Tile Map Generator materials")
         fileMode: FileDialog.SaveFile
         nameFilters: ["TileMapGen materials (*.tmgpack)"]; defaultSuffix: "tmgpack"
         onAccepted: {
@@ -232,7 +232,7 @@ DmeDialog {
     Connections { target: Backend.datReader; ignoreUnknownSignals: true; function onLoadedChanged() { if (dialog.opened) dialog.refreshMaterials(); } }
     Connections { target: Backend.tileMapGenProfiles; function onProfilesChanged() { dialog.syncProfileSelection(); } }
     FileDialog {
-        id: mapPicker; title: "Import a generated Tile Map Generator map"
+        id: mapPicker; title: qsTranslate("Studio", "Import a generated Tile Map Generator map")
         nameFilters: ["TileMapGen maps (*.tmg)"]
         onAccepted: Backend.tileMapGen.importMap(selectedFile, destination.currentIndex === 0, dialog.mapCtrl,
                                                 destinationX.value, destinationY.value, destinationZ.value)
@@ -243,7 +243,7 @@ DmeDialog {
     component GroundChoice: GroundBrushPicker { Layout.fillWidth: true; Layout.preferredHeight: 38 }
     contentItem: ColumnLayout {
         spacing: 10
-        Caption { Layout.fillWidth: true; text: "Connected to " + Backend.tileMapGen.generatorDirectory; elide: Text.ElideMiddle }
+        Caption { Layout.fillWidth: true; text: qsTranslate("Studio", "Connected to ") + Backend.tileMapGen.generatorDirectory; elide: Text.ElideMiddle }
         Choice { id: workflow; objectName: "tileMapWorkflow"; enabled: !dialog.busy; model: ["Generate in DME", "Export materials for the studio", "Import a generated .tmg map"] }
         RowLayout {
             visible: workflow.currentIndex === 0; enabled: !dialog.busy; Layout.fillWidth: true
@@ -254,9 +254,9 @@ DmeDialog {
                     else { dialog.activeProfileId = ""; profileName.text = ""; }
                 }
             }
-            DmeTextField { id: profileName; objectName: "tileMapProfileName"; placeholderText: "Profile name"; Layout.fillWidth: true; Layout.preferredHeight: 30 }
-            DmeButton { objectName: "saveTileMapProfile"; text: "Save"; enabled: profileName.text.trim().length > 0; onClicked: dialog.saveProfile(false) }
-            DmeButton { objectName: "saveNewTileMapProfile"; text: "Save as new"; enabled: profileName.text.trim().length > 0; onClicked: dialog.saveProfile(true) }
+            DmeTextField { id: profileName; objectName: "tileMapProfileName"; placeholderText: qsTranslate("Studio", "Profile name"); Layout.fillWidth: true; Layout.preferredHeight: 30 }
+            DmeButton { objectName: "saveTileMapProfile"; text: qsTranslate("Studio", "Save"); enabled: profileName.text.trim().length > 0; onClicked: dialog.saveProfile(false) }
+            DmeButton { objectName: "saveNewTileMapProfile"; text: qsTranslate("Studio", "Save as new"); enabled: profileName.text.trim().length > 0; onClicked: dialog.saveProfile(true) }
         }
         ScrollView {
             id: scroll; Layout.fillWidth: true; Layout.fillHeight: true; clip: true
@@ -266,78 +266,78 @@ DmeDialog {
                 GridLayout {
                     visible: workflow.currentIndex === 0; Layout.fillWidth: true
                     columns: 4; columnSpacing: 12; rowSpacing: 8
-                    Caption { text: "Style" }
+                    Caption { text: qsTranslate("Studio", "Style") }
                     Choice { id: style; objectName: "tileMapStyle"; model: ["Hunting grounds", "Cave", "Linear dungeon", "Ruins & settlements"]
                         onActivated: { if (currentIndex === 3) { mapWidth.value = 128; mapHeight.value = 128; } }
                     }
-                    Caption { text: "Seed" }
-                    DmeTextField { id: seed; objectName: "tileMapSeed"; text: "dewral-forest"; Layout.fillWidth: true; Layout.preferredHeight: 30 }
-                    Caption { text: "Width" }
+                    Caption { text: qsTranslate("Studio", "Seed") }
+                    DmeTextField { id: seed; objectName: "tileMapSeed"; text: qsTranslate("Studio", "dewral-forest"); Layout.fillWidth: true; Layout.preferredHeight: 30 }
+                    Caption { text: qsTranslate("Studio", "Width") }
                     NumberField { id: mapWidth; objectName: "tileMapWidth"; from: dialog.isSettlement ? 64 : 24; to: 65535; value: 96 }
-                    Caption { text: "Height" }
+                    Caption { text: qsTranslate("Studio", "Height") }
                     NumberField { id: mapHeight; objectName: "tileMapHeight"; from: dialog.isSettlement ? 64 : 24; to: 65535; value: 96 }
-                    Caption { text: "Floors" }
+                    Caption { text: qsTranslate("Studio", "Floors") }
                     NumberField { id: floors; objectName: "tileMapFloors"; from: 1; to: 16; value: 1; enabled: !dialog.isSettlement }
-                    DmeButton { text: "New seed"; Layout.columnSpan: 2; Layout.fillWidth: true; onClicked: seed.text = String(Date.now()) + "-" + String(Math.floor(Math.random() * 1000000)) }
+                    DmeButton { text: qsTranslate("Studio", "New seed"); Layout.columnSpan: 2; Layout.fillWidth: true; onClicked: seed.text = String(Date.now()) + "-" + String(Math.floor(Math.random() * 1000000)) }
                 }
-                Caption { visible: dialog.isSettlement && !Backend.tileMapGen.settlementAvailable; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: "Update TileMapGenerator to use Ruins & settlements." }
+                Caption { visible: dialog.isSettlement && !Backend.tileMapGen.settlementAvailable; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: qsTranslate("Studio", "Update TileMapGenerator to use Ruins & settlements.") }
                 GridLayout {
                     visible: dialog.isSettlement && workflow.currentIndex === 0; Layout.fillWidth: true; columns: 4; columnSpacing: 12
-                    Caption { text: "Building density (%)" }
+                    Caption { text: qsTranslate("Studio", "Building density (%)") }
                     NumberField { id: buildingDensity; objectName: "settlementDensity"; from: 10; to: 100; value: 70 }
-                    Caption { text: "Block size" }
+                    Caption { text: qsTranslate("Studio", "Block size") }
                     NumberField { id: blockSize; objectName: "settlementBlockSize"; from: 16; to: 64; value: 24 }
-                    Caption { text: "Street width" }
+                    Caption { text: qsTranslate("Studio", "Street width") }
                     NumberField { id: streetWidth; from: 3; to: 15; value: 5 }
-                    Caption { text: "Plazas" }
+                    Caption { text: qsTranslate("Studio", "Plazas") }
                     NumberField { id: plazaCount; from: 1; to: 8; value: 2 }
-                    Caption { text: "Ruin amount (%)" }
+                    Caption { text: qsTranslate("Studio", "Ruin amount (%)") }
                     NumberField { id: ruinAmount; from: 0; to: 100; value: 25 }
-                    Caption { text: "Upper levels" }
+                    Caption { text: qsTranslate("Studio", "Upper levels") }
                     NumberField { id: upperLevels; objectName: "settlementUpperLevels"; from: 0; to: 7; value: 1 }
-                    Caption { text: "Basement levels" }
+                    Caption { text: qsTranslate("Studio", "Basement levels") }
                     NumberField { id: basementLevels; objectName: "settlementBasementLevels"; from: 0; to: 7; value: 1 }
                     Caption { text: dialog.effectiveFloors + " connected floors" }
                 }
-                Caption { visible: workflow.currentIndex === 0; text: "Materials from the active client"; font.bold: true }
+                Caption { visible: workflow.currentIndex === 0; text: qsTranslate("Studio", "Materials from the active client"); font.bold: true }
                 GridLayout {
                     visible: workflow.currentIndex === 0; Layout.fillWidth: true
                     columns: 4; columnSpacing: 12; rowSpacing: 8
-                    Caption { text: "Walking floor" }
+                    Caption { text: qsTranslate("Studio", "Walking floor") }
                     GroundChoice { id: floorBrush; objectName: "tileMapFloor" }
-                    Caption { text: "Background" }
+                    Caption { text: qsTranslate("Studio", "Background") }
                     GroundChoice { id: backgroundBrush; objectName: "tileMapBackground" }
-                    Caption { text: "Secondary floor" }
+                    Caption { text: qsTranslate("Studio", "Secondary floor") }
                     GroundChoice { id: secondaryBrush }
-                    Caption { text: "Walls" }
+                    Caption { text: qsTranslate("Studio", "Walls") }
                     GroundChoice { id: wallBrush; objectName: "tileMapWall" }
                 }
                 GridLayout {
                     visible: dialog.isSettlement && workflow.currentIndex === 0; Layout.fillWidth: true; columns: 4; columnSpacing: 12
-                    Caption { text: "Outdoor ground" }
+                    Caption { text: qsTranslate("Studio", "Outdoor ground") }
                     GroundChoice { id: outdoorBrush; objectName: "settlementOutdoor" }
-                    Caption { text: "Street ground" }
+                    Caption { text: qsTranslate("Studio", "Street ground") }
                     GroundChoice { id: streetBrush; objectName: "settlementStreet" }
-                    Caption { text: "Interior ground" }
+                    Caption { text: qsTranslate("Studio", "Interior ground") }
                     GroundChoice { id: interiorBrush; objectName: "settlementInterior" }
-                    Caption { text: "Cellar ground" }
+                    Caption { text: qsTranslate("Studio", "Cellar ground") }
                     GroundChoice { id: cellarBrush; objectName: "settlementCellar" }
                 }
                 ColumnLayout {
                     visible: dialog.isSettlement && workflow.currentIndex === 0; Layout.fillWidth: true
-                    Caption { text: "Optional AI blueprint"; font.bold: true }
-                    Caption { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: "AI planning is a paid OpenAI request. Your description and selected material metadata are sent; sprites stay local. Map previews generate locally." }
-                    TextField { id: apiKey; objectName: "settlementApiKey"; Layout.fillWidth: true; Layout.preferredHeight: 30; echoMode: TextInput.Password; color: dialog.textColor; placeholderText: "OpenAI API key, or OPENAI_API_KEY in .env.local"
+                    Caption { text: qsTranslate("Studio", "Optional AI blueprint"); font.bold: true }
+                    Caption { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: qsTranslate("Studio", "AI planning is a paid OpenAI request. Your description and selected material metadata are sent; sprites stay local. Map previews generate locally.") }
+                    TextField { id: apiKey; objectName: "settlementApiKey"; Layout.fillWidth: true; Layout.preferredHeight: 30; echoMode: TextInput.Password; color: dialog.textColor; placeholderText: qsTranslate("Studio", "OpenAI API key, or OPENAI_API_KEY in .env.local")
                         background: Rectangle { color: "#151b18"; border.color: "#59604e"; radius: 4 }
                     }
                     RowLayout {
-                        DmeCheckBox { id: rememberKey; text: "Remember securely"; enabled: Backend.tileMapGen.aiStatus.secure_storage === true; onClicked: checked = !checked }
-                        DmeButton { text: "Use key"; enabled: apiKey.text.length > 0 && !dialog.busy; onClicked: { Backend.tileMapGen.setAiCredentials(apiKey.text, rememberKey.checked); apiKey.text = ""; } }
-                        DmeButton { text: "Forget saved key"; enabled: !dialog.busy; onClicked: Backend.tileMapGen.forgetAiCredentials() }
+                        DmeCheckBox { id: rememberKey; text: qsTranslate("Studio", "Remember securely"); enabled: Backend.tileMapGen.aiStatus.secure_storage === true; onClicked: checked = !checked }
+                        DmeButton { text: qsTranslate("Studio", "Use key"); enabled: apiKey.text.length > 0 && !dialog.busy; onClicked: { Backend.tileMapGen.setAiCredentials(apiKey.text, rememberKey.checked); apiKey.text = ""; } }
+                        DmeButton { text: qsTranslate("Studio", "Forget saved key"); enabled: !dialog.busy; onClicked: Backend.tileMapGen.forgetAiCredentials() }
                     }
                     Caption { text: Backend.tileMapGen.aiStatus.configured === true ? "API key configured" : "No API key configured" }
-                    DmeTextField { id: aiModel; objectName: "settlementAiModel"; Layout.fillWidth: true; text: Backend.tileMapGen.aiStatus.model || "gpt-6.1-sol"; placeholderText: "OpenAI model" }
-                    TextArea { id: aiPrompt; objectName: "settlementPrompt"; Layout.fillWidth: true; Layout.preferredHeight: 90; wrapMode: TextEdit.Wrap; color: dialog.textColor; placeholderText: "An abandoned stone town, a market square, a two-storey inn and cellars beneath the northern district."
+                    DmeTextField { id: aiModel; objectName: "settlementAiModel"; Layout.fillWidth: true; text: Backend.tileMapGen.aiStatus.model || "gpt-6.1-sol"; placeholderText: qsTranslate("Studio", "OpenAI model") }
+                    TextArea { id: aiPrompt; objectName: "settlementPrompt"; Layout.fillWidth: true; Layout.preferredHeight: 90; wrapMode: TextEdit.Wrap; color: dialog.textColor; placeholderText: qsTranslate("Studio", "An abandoned stone town, a market square, a two-storey inn and cellars beneath the northern district.")
                         background: Rectangle { color: "#151b18"; border.color: "#59604e"; radius: 4 }
                     }
                     DmeButton { text: Backend.tileMapGen.aiBusy ? "Cancel AI planning" : "Generate AI plan · paid request"
@@ -345,15 +345,15 @@ DmeDialog {
                         onClicked: { if (Backend.tileMapGen.aiBusy) Backend.tileMapGen.cancelAiPlan(); else { dialog.pendingAiContext = dialog.aiContextKey; Backend.tileMapGen.requestAiPlan(aiPrompt.text, dialog.generationOptions(false), aiModel.text); } }
                     }
                     Caption { Layout.fillWidth: true; wrapMode: Text.WordWrap; visible: dialog.aiBlueprint !== null; text: dialog.aiBlueprint ? dialog.aiBlueprint.summary + " — Generate builds this blueprint locally." : "" }
-                    DmeButton { visible: dialog.aiBlueprint !== null; text: "Clear AI blueprint"; onClicked: dialog.aiBlueprint = null }
+                    DmeButton { visible: dialog.aiBlueprint !== null; text: qsTranslate("Studio", "Clear AI blueprint"); onClicked: dialog.aiBlueprint = null }
                 }
-                Caption { visible: workflow.currentIndex !== 2; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: "For multiple floors, enter matching down and up stair server IDs from this client." }
+                Caption { visible: workflow.currentIndex !== 2; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: qsTranslate("Studio", "For multiple floors, enter matching down and up stair server IDs from this client.") }
                 ColumnLayout {
                     visible: workflow.currentIndex === 0; Layout.fillWidth: true; spacing: 6
                     RowLayout {
                         Layout.fillWidth: true
-                        Caption { text: "Monsters"; font.bold: true; Layout.fillWidth: true }
-                        DmeButton { objectName: "addTileMapMonster"; text: "+ Add monster"; enabled: dialog.monsters.length < 5 && dialog.monsterChoices(-1).length > 0; onClicked: dialog.addMonster() }
+                        Caption { text: qsTranslate("Studio", "Monsters"); font.bold: true; Layout.fillWidth: true }
+                        DmeButton { objectName: "addTileMapMonster"; text: qsTranslate("Studio", "+ Add monster"); enabled: dialog.monsters.length < 5 && dialog.monsterChoices(-1).length > 0; onClicked: dialog.addMonster() }
                     }
                     Repeater {
                         model: dialog.monsters
@@ -368,7 +368,7 @@ DmeDialog {
                                 currentIndex: model.indexOf(monsterRow.modelData.name)
                                 onActivated: dialog.editMonster(monsterRow.index, "name", currentText)
                             }
-                            Caption { text: "Weight" }
+                            Caption { text: qsTranslate("Studio", "Weight") }
                             DmeSpinBox {
                                 objectName: "tileMapMonsterWeight" + monsterRow.index
                                 Layout.preferredWidth: 100; Layout.preferredHeight: 30
@@ -378,75 +378,75 @@ DmeDialog {
                             DmeButton { objectName: "removeTileMapMonster" + monsterRow.index; text: "×"; onClicked: dialog.removeMonster(monsterRow.index) }
                         }
                     }
-                    Caption { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: "Choose up to five monsters. Weights control their relative spawn frequency." }
+                    Caption { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: qsTranslate("Studio", "Choose up to five monsters. Weights control their relative spawn frequency.") }
                 }
                 GridLayout {
                     visible: workflow.currentIndex !== 2; Layout.fillWidth: true; columns: 4; columnSpacing: 12
-                    Caption { text: "Down stair ID" }
+                    Caption { text: qsTranslate("Studio", "Down stair ID") }
                     NumberField { id: downId; objectName: "tileMapDownStair"; from: 0; to: 65535 }
-                    Caption { text: "Up stair ID" }
+                    Caption { text: qsTranslate("Studio", "Up stair ID") }
                     NumberField { id: upId; objectName: "tileMapUpStair"; from: 0; to: 65535 }
                 }
-                DmeCheckBox { id: advanced; visible: workflow.currentIndex === 0; text: "Advanced generation settings"; onClicked: checked = !checked }
+                DmeCheckBox { id: advanced; visible: workflow.currentIndex === 0; text: qsTranslate("Studio", "Advanced generation settings"); onClicked: checked = !checked }
                 GridLayout {
                     visible: workflow.currentIndex === 0 && advanced.checked; Layout.fillWidth: true
                     columns: 4; columnSpacing: 12; rowSpacing: 8
-                    Caption { text: "Water" }
+                    Caption { text: qsTranslate("Studio", "Water") }
                     GroundChoice { id: waterBrush }
-                    Caption { text: "Lava" }
+                    Caption { text: qsTranslate("Studio", "Lava") }
                     GroundChoice { id: lavaBrush }
-                    Caption { text: "Decoration" }
+                    Caption { text: qsTranslate("Studio", "Decoration") }
                     Choice { id: decoration; model: ["None"].concat(Array.from(dialog.materials.decorations)) }
                 }
                 GridLayout {
                     visible: workflow.currentIndex === 0 && advanced.checked; Layout.fillWidth: true
                     columns: 4; columnSpacing: 12; rowSpacing: 8
-                    Caption { text: "Rooms" }
+                    Caption { text: qsTranslate("Studio", "Rooms") }
                     NumberField { id: rooms; from: 2; to: 512; value: 12 }
-                    Caption { text: "Corridor width" }
+                    Caption { text: qsTranslate("Studio", "Corridor width") }
                     NumberField { id: corridorWidth; from: 1; to: 15; value: 3 }
-                    Caption { text: "Min. room size" }
+                    Caption { text: qsTranslate("Studio", "Min. room size") }
                     NumberField { id: roomMin; from: 5; to: 64; value: 7 }
-                    Caption { text: "Max. room size" }
+                    Caption { text: qsTranslate("Studio", "Max. room size") }
                     NumberField { id: roomMax; from: 5; to: 128; value: 17 }
-                    Caption { text: "Route loops (%)" }
+                    Caption { text: qsTranslate("Studio", "Route loops (%)") }
                     NumberField { id: loops; from: 0; to: 100; value: 25 }
-                    Caption { text: "Terrain scale" }
+                    Caption { text: qsTranslate("Studio", "Terrain scale") }
                     NumberField { id: terrainScale; from: 8; to: 512; value: 64 }
-                    Caption { text: "Cave density (%)" }
+                    Caption { text: qsTranslate("Studio", "Cave density (%)") }
                     NumberField { id: caveDensity; from: 20; to: 70; value: 48 }
-                    Caption { text: "Smoothing steps" }
+                    Caption { text: qsTranslate("Studio", "Smoothing steps") }
                     NumberField { id: smoothing; from: 0; to: 12; value: 4 }
-                    Caption { text: "Chamber size" }
+                    Caption { text: qsTranslate("Studio", "Chamber size") }
                     NumberField { id: chamberSize; from: 3; to: 128; value: 12 }
-                    Caption { text: "Safe radius" }
+                    Caption { text: qsTranslate("Studio", "Safe radius") }
                     NumberField { id: safeRadius; from: 2; to: 64; value: 6 }
-                    Caption { text: "Water (%)" }
+                    Caption { text: qsTranslate("Studio", "Water (%)") }
                     NumberField { id: waterAmount; from: 0; to: 45; value: 8 }
-                    Caption { text: "Lava (%)" }
+                    Caption { text: qsTranslate("Studio", "Lava (%)") }
                     NumberField { id: lavaAmount; from: 0; to: 30; value: 0 }
-                    Caption { text: "Decorations / 1,000" }
+                    Caption { text: qsTranslate("Studio", "Decorations / 1,000") }
                     NumberField { id: decorationDensity; from: 0; to: 300; value: 35 }
-                    Caption { text: "Spawns / 1,000" }
+                    Caption { text: qsTranslate("Studio", "Spawns / 1,000") }
                     NumberField { id: spawnDensity; from: 0; to: 100; value: 4 }
-                    Caption { text: "Spawn spacing" }
+                    Caption { text: qsTranslate("Studio", "Spawn spacing") }
                     NumberField { id: spawnSpacing; from: 2; to: 128; value: 8 }
-                    Caption { text: "Spawn radius" }
+                    Caption { text: qsTranslate("Studio", "Spawn radius") }
                     NumberField { id: spawnRadius; from: 1; to: 50; value: 3 }
-                    Caption { text: "Respawn (seconds)" }
+                    Caption { text: qsTranslate("Studio", "Respawn (seconds)") }
                     NumberField { id: respawn; from: 1; to: 86400; value: 60 }
                 }
-                Caption { Layout.fillWidth: true; wrapMode: Text.WordWrap; visible: workflow.currentIndex === 1; text: "Export the active client's materials and sprite previews for the external TileMapGen studio." }
-                DmeButton { visible: workflow.currentIndex === 1; text: "Export .tmgpack…"; onClicked: packPicker.open() }
+                Caption { Layout.fillWidth: true; wrapMode: Text.WordWrap; visible: workflow.currentIndex === 1; text: qsTranslate("Studio", "Export the active client's materials and sprite previews for the external TileMapGen studio.") }
+                DmeButton { visible: workflow.currentIndex === 1; text: qsTranslate("Studio", "Export .tmgpack…"); onClicked: packPicker.open() }
                 Item { Layout.fillWidth: true; implicitHeight: 1 }
             }
         }
         GridLayout {
             visible: workflow.currentIndex !== 1; enabled: !dialog.busy
             Layout.fillWidth: true; columns: 6; columnSpacing: 8; rowSpacing: 6
-            Caption { text: "Destination" }
+            Caption { text: qsTranslate("Studio", "Destination") }
             Choice { id: destination; objectName: "tileMapDestination"; Layout.columnSpan: 5; model: ["Current map (preview, then Apply)", "New map document"] }
-            Caption { text: "Origin X" }
+            Caption { text: qsTranslate("Studio", "Origin X") }
             NumberField { id: destinationX; objectName: "tileMapX"; from: 0; to: 65535; value: 1000; enabled: destination.currentIndex === 0 }
             Caption { text: "Y" }
             NumberField { id: destinationY; objectName: "tileMapY"; from: 0; to: 65535; value: 1000; enabled: destination.currentIndex === 0 }
@@ -463,8 +463,8 @@ DmeDialog {
         Caption { objectName: "tileMapStatus"; Layout.fillWidth: true; wrapMode: Text.Wrap; text: dialog.message }
         RowLayout {
             visible: Backend.tileMapGen.errorDetails.length > 0
-            DmeCheckBox { id: showError; objectName: "tileMapShowError"; text: "Show error details"; onClicked: checked = !checked }
-            DmeButton { objectName: "tileMapCopyError"; text: "Copy error"; onClicked: Backend.fileTools.setClipboard(Backend.tileMapGen.errorDetails) }
+            DmeCheckBox { id: showError; objectName: "tileMapShowError"; text: qsTranslate("Studio", "Show error details"); onClicked: checked = !checked }
+            DmeButton { objectName: "tileMapCopyError"; text: qsTranslate("Studio", "Copy error"); onClicked: Backend.fileTools.setClipboard(Backend.tileMapGen.errorDetails) }
         }
         ScrollView {
             visible: showError.checked && Backend.tileMapGen.errorDetails.length > 0
@@ -478,7 +478,7 @@ DmeDialog {
         RowLayout {
             Layout.alignment: Qt.AlignRight
             DmeButton {
-                objectName: "generateTileMap"; visible: workflow.currentIndex === 0; text: "Generate"
+                objectName: "generateTileMap"; visible: workflow.currentIndex === 0; text: qsTranslate("Studio", "Generate")
                 enabled: !dialog.busy && Backend.tileMapGen.available && floorBrush.currentName.length > 0
                     && (!dialog.isSettlement || Backend.tileMapGen.settlementAvailable)
                     && floorBrush.currentUsable && backgroundBrush.currentUsable && secondaryBrush.currentUsable
@@ -488,10 +488,10 @@ DmeDialog {
                     && (floors.value === 1 || (downId.value > 0 && upId.value > 0))
                 onClicked: dialog.generate()
             }
-            DmeButton { visible: workflow.currentIndex === 2; text: "Import .tmg…"; enabled: !dialog.busy; onClicked: mapPicker.open() }
-            DmeButton { objectName: "applyTileMap"; visible: workflow.currentIndex !== 1; text: "Apply"; enabled: !dialog.busy && Backend.tileMapGen.previewReady; onClicked: { const error = Backend.tileMapGen.applyPreview(); if (error) dialog.message = error; } }
-            DmeButton { objectName: "cancelTileMap"; text: "Cancel"; enabled: dialog.busy || Backend.tileMapGen.previewReady; onClicked: Backend.tileMapGen.cancel() }
-            DmeButton { text: "Close"; onClicked: dialog.close() }
+            DmeButton { visible: workflow.currentIndex === 2; text: qsTranslate("Studio", "Import .tmg…"); enabled: !dialog.busy; onClicked: mapPicker.open() }
+            DmeButton { objectName: "applyTileMap"; visible: workflow.currentIndex !== 1; text: qsTranslate("Studio", "Apply"); enabled: !dialog.busy && Backend.tileMapGen.previewReady; onClicked: { const error = Backend.tileMapGen.applyPreview(); if (error) dialog.message = error; } }
+            DmeButton { objectName: "cancelTileMap"; text: qsTranslate("Studio", "Cancel"); enabled: dialog.busy || Backend.tileMapGen.previewReady; onClicked: Backend.tileMapGen.cancel() }
+            DmeButton { text: qsTranslate("Studio", "Close"); onClicked: dialog.close() }
         }
     }
 }

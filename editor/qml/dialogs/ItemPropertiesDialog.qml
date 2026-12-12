@@ -14,8 +14,8 @@ DmeDialog {
     property var containerDialog: null
 
     title: hasCreature
-           ? "Creature & Spawn Properties"
-           : ((hasSpawn || ctx.npcSpawnRadius > 0) ? "Spawn Properties" : "Item Properties")
+           ? qsTranslate("Studio", "Creature & Spawn Properties")
+           : ((hasSpawn || ctx.npcSpawnRadius > 0) ? qsTranslate("Studio", "Spawn Properties") : qsTranslate("Studio", "Item Properties"))
     width: isWritable ? Math.max(500, Math.min(740, Overlay.overlay.width - 24)) : 500
 
     ListModel {
@@ -180,20 +180,20 @@ DmeDialog {
             Row {
                 spacing: 8
                 Text {
-                    text: "ID " + propsDialog.ctx.serverId
+                    text: qsTranslate("Studio", "ID ") + propsDialog.ctx.serverId
                     color: "#c0c0c0"
                     font.pixelSize: 13
                     font.bold: true
                 }
                 Text {
-                    text: propsDialog.ctx.name && propsDialog.ctx.name.length ? propsDialog.ctx.name : "(unnamed)"
+                    text: propsDialog.ctx.name && propsDialog.ctx.name.length ? propsDialog.ctx.name : qsTranslate("Studio", "(unnamed)")
                     color: "#999"
                     font.pixelSize: 12
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }
             Text {
-                text: "Client Id " + propsDialog.ctx.clientId + "   -   " + propsDialog.ctx.x + ", " + propsDialog.ctx.y + ", " + propsDialog.ctx.z
+                text: qsTranslate("Studio", "Client Id ") + propsDialog.ctx.clientId + "   -   " + propsDialog.ctx.x + ", " + propsDialog.ctx.y + ", " + propsDialog.ctx.z
                 color: "#777"
                 font.pixelSize: 10
             }
@@ -205,7 +205,7 @@ DmeDialog {
 
             Text {
                 visible: propsDialog.ctx.hasItem === true
-                text: propsDialog.ctx.subtypeLabel || "Count"
+                text: propsDialog.ctx.subtypeLabel || qsTranslate("Studio", "Count")
                 color: "#999"
                 font.pixelSize: 11
             }
@@ -233,7 +233,7 @@ DmeDialog {
 
             Text {
                 visible: propsDialog.ctx.hasItem === true
-                text: "Action ID / Unique ID"
+                text: qsTranslate("Studio", "Action ID / Unique ID")
                 color: "#999"
                 font.pixelSize: 11
             }
@@ -256,7 +256,7 @@ DmeDialog {
 
             Text {
                 visible: propsDialog.isTeleport
-                text: "Destination"
+                text: qsTranslate("Studio", "Destination")
                 color: "#999"
                 font.pixelSize: 11
             }
@@ -298,7 +298,7 @@ DmeDialog {
                     value: propsDialog.ctx.serverId || 1
                 }
                 Button {
-                    text: "Replace with sign ID"
+                    text: qsTranslate("Studio", "Replace with sign ID")
                     onClicked: {
                         if (mapCtrl && mapCtrl.replaceContextItemVariant(signVariant.value))
                             propsDialog.applyAndClose();
@@ -309,13 +309,13 @@ DmeDialog {
                 Label {
                     id: variantError
                     visible: false
-                    text: "Choose a valid sign variant."
+                    text: qsTranslate("Studio", "Choose a valid sign variant.")
                 }
             }
 
             CheckBox {
                 id: enableText
-                text: "Enable Readable Text"
+                text: qsTranslate("Studio", "Enable Readable Text")
                 visible: propsDialog.ctx.canEnableText === true && propsDialog.ctx.writable !== true
             }
 
@@ -329,7 +329,7 @@ DmeDialog {
                     spacing: 4
 
                     Text {
-                        text: "Text"
+                        text: qsTranslate("Studio", "Text")
                         color: Colors.c("text")
                         font.pixelSize: Colors.size(12)
                     }
@@ -374,14 +374,14 @@ DmeDialog {
                     spacing: 4
 
                     Text {
-                        text: unicodePreview.checked ? "BBTK Unicode Preview" : "In-game preview (Tibia 7.72)"
+                        text: unicodePreview.checked ? qsTranslate("Studio", "BBTK Unicode Preview") : qsTranslate("Studio", "In-game preview (Tibia 7.72)")
                         color: Colors.c("text")
                         font.pixelSize: Colors.size(12)
                     }
 
                     CheckBox {
                         id: unicodePreview
-                        text: "Unicode"
+                        text: qsTranslate("Studio", "Unicode")
                         checked: true
                     }
 
@@ -439,7 +439,7 @@ DmeDialog {
 
             Text {
                 visible: propsDialog.ctx.hasItem === true
-                text: "Description"
+                text: qsTranslate("Studio", "Description")
                 color: "#999"
                 font.pixelSize: 11
             }
@@ -447,12 +447,12 @@ DmeDialog {
                 id: descriptionField
                 visible: propsDialog.ctx.hasItem === true
                 width: parent.width
-                placeholderText: "Optional item description"
+                placeholderText: qsTranslate("Studio", "Optional item description")
             }
 
             Text {
                 visible: propsDialog.ctx.hasItem === true
-                text: "Depot ID / Door ID / Tier"
+                text: qsTranslate("Studio", "Depot ID / Door ID / Tier")
                 color: "#999"
                 font.pixelSize: 11
             }
@@ -482,12 +482,12 @@ DmeDialog {
             Row {
                 visible: Backend.otbmReader.canaryFormat && (propsDialog.ctx.creatureIsNpc || propsDialog.ctx.npcSpawnRadius > 0)
                 spacing: 6
-                Text { text:"NPC spawn radius (0 = remove area)"; color:"#999"; font.pixelSize:11 }
+                Text { text:qsTranslate("Studio", "NPC spawn radius (0 = remove area)"); color:"#999"; font.pixelSize:11 }
                 DmeSpinBox { id:npcRadiusField; width:100; from:0; to:65535 }
             }
             Text {
                 visible: propsDialog.hasCreature
-                text: "Direction"
+                text: qsTranslate("Studio", "Direction")
                 color: "#999"
                 font.pixelSize: 11
             }
@@ -496,11 +496,11 @@ DmeDialog {
                 objectName: "creatureDirectionField"
                 visible: propsDialog.hasCreature
                 width: 160
-                model: ["North", "East", "South", "West"]
+                model: [qsTranslate("Studio", "North"), qsTranslate("Studio", "East"), qsTranslate("Studio", "South"), qsTranslate("Studio", "West")]
             }
             Text {
                 visible: propsDialog.hasCreature
-                text: "Spawn time - " + (propsDialog.ctx.creatureName || "")
+                text: qsTranslate("Studio", "Spawn time - ") + (propsDialog.ctx.creatureName || "")
                 color: "#999"
                 font.pixelSize: 11
             }
@@ -513,7 +513,7 @@ DmeDialog {
                     to: 86400
                 }
                 Text {
-                    text: "seconds"
+                    text: qsTranslate("Studio", "seconds")
                     color: "#999"
                     font.pixelSize: 11
                     anchors.verticalCenter: parent.verticalCenter
@@ -522,8 +522,8 @@ DmeDialog {
             Text {
                 visible: propsDialog.hasSpawn && !propsDialog.hasCreature
                 text: propsDialog.spawnCreatureCount > 0
-                      ? "Spawn time for all creatures in this area"
-                      : "Spawn time is stored per creature"
+                      ? qsTranslate("Studio", "Spawn time for all creatures in this area")
+                      : qsTranslate("Studio", "Spawn time is stored per creature")
                 color: "#999"
                 font.pixelSize: 11
             }
@@ -538,7 +538,7 @@ DmeDialog {
                     to: 86400
                 }
                 Text {
-                    text: "seconds  (" + propsDialog.spawnCreatureCount
+                    text: qsTranslate("Studio", "seconds  (") + propsDialog.spawnCreatureCount
                           + (propsDialog.spawnCreatureCount === 1
                              ? " creature)" : " creatures)")
                     color: "#999"
@@ -549,7 +549,7 @@ DmeDialog {
             Text {
                 visible: propsDialog.hasSpawn && !propsDialog.hasCreature
                          && propsDialog.ctx.spawnCreatureSpawntimeMixed === true
-                text: "Creatures currently use different spawn times. Applying will make them equal."
+                text: qsTranslate("Studio", "Creatures currently use different spawn times. Applying will make them equal.")
                 color: "#D29922"
                 font.pixelSize: 10
                 wrapMode: Text.WordWrap
@@ -558,7 +558,7 @@ DmeDialog {
             Text {
                 visible: propsDialog.hasSpawn && !propsDialog.hasCreature
                          && propsDialog.spawnCreatureCount === 0
-                text: "This area is empty. Set the time in the Creatures palette before placing a creature."
+                text: qsTranslate("Studio", "This area is empty. Set the time in the Creatures palette before placing a creature.")
                 color: "#777"
                 font.pixelSize: 10
                 wrapMode: Text.WordWrap
@@ -566,7 +566,7 @@ DmeDialog {
             }
             Text {
                 visible: propsDialog.hasSpawn
-                text: "Spawn radius"
+                text: qsTranslate("Studio", "Spawn radius")
                 color: "#999"
                 font.pixelSize: 11
             }
@@ -582,7 +582,7 @@ DmeDialog {
 
             Text {
                 visible: propsDialog.ctx.customAttributesSupported === true
-                text: "Custom attributes (OTBM 4)"
+                text: qsTranslate("Studio", "Custom attributes (OTBM 4)")
                 color: "#999"
                 font.pixelSize: 11
             }
@@ -598,7 +598,7 @@ DmeDialog {
                 Text {
                     anchors.centerIn: parent
                     visible: attributeModel.count === 0
-                    text: "No custom attributes"
+                    text: qsTranslate("Studio", "No custom attributes")
                     color: "#777"
                     font.pixelSize: 11
                 }
@@ -631,7 +631,7 @@ DmeDialog {
                             DmeTextField {
                                 width: 125
                                 text: attributeRow.key
-                                placeholderText: "Key"
+                                placeholderText: qsTranslate("Studio", "Key")
                                 onEditingFinished: attributeModel.setProperty(
                                     attributeRow.index, "key", text)
                             }
@@ -659,7 +659,7 @@ DmeDialog {
                             DmeTextField {
                                 width: 174
                                 text: attributeRow.value
-                                placeholderText: attributeRow.editable ? "Value" : "Preserved binary value"
+                                placeholderText: attributeRow.editable ? qsTranslate("Studio", "Value") : qsTranslate("Studio", "Preserved binary value")
                                 enabled: attributeRow.editable
                                 onEditingFinished: attributeModel.setProperty(
                                     attributeRow.index, "value", text)
@@ -676,7 +676,7 @@ DmeDialog {
             }
             DmeButton {
                 visible: propsDialog.ctx.customAttributesSupported === true
-                text: "Add Attribute"
+                text: qsTranslate("Studio", "Add Attribute")
                 width: 110
                 onClicked: attributeModel.append({
                     "key": "",
@@ -697,7 +697,7 @@ DmeDialog {
                 spacing: 6
                 anchors.horizontalCenter: parent.horizontalCenter
                 DmeButton {
-                    text: "Open Container"
+                    text: qsTranslate("Studio", "Open Container")
                     width: 120
                     visible: propsDialog.isContainer
                     onClicked: {
@@ -709,12 +709,12 @@ DmeDialog {
                     }
                 }
                 DmeButton {
-                    text: "OK"
+                    text: qsTranslate("Studio", "OK")
                     width: 90
                     onClicked: propsDialog.applyAndClose()
                 }
                 DmeButton {
-                    text: "Cancel"
+                    text: qsTranslate("Studio", "Cancel")
                     width: 90
                     onClicked: propsDialog.close()
                 }

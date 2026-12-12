@@ -81,7 +81,7 @@ Column {
         width: parent.width - 14
         spacing: 6
         Text {
-            text: "Town"
+            text: qsTranslate("Studio", "Town")
             color: "#999"
             font.pixelSize: 11
             width: 40
@@ -106,7 +106,7 @@ Column {
         width: parent.width - 14
         spacing: 6
         DmeButton {
-            text: "Add house"
+            text: qsTranslate("Studio", "Add house")
             width: (parent.width - 6) / 2
             enabled: townCombo.currentTownId > 0
             onClicked: {
@@ -115,7 +115,7 @@ Column {
             }
         }
         DmeButton {
-            text: "Remove"
+            text: qsTranslate("Studio", "Remove")
             width: (parent.width - 6) / 2
             enabled: root.selectedHouseId > 0
             onClicked: {
@@ -132,7 +132,7 @@ Column {
         width: parent.width - 14
         spacing: 6
         DmeButton {
-            text: "Draw"
+            text: qsTranslate("Studio", "Draw")
             width: (parent.width - 6) / 2
             enabled: root.selectedHouseId > 0
             checked: root.mapCtrl.houseBrush === root.selectedHouseId && !root.mapCtrl.houseExitMode
@@ -144,7 +144,7 @@ Column {
             }
         }
         DmeButton {
-            text: "Set exit"
+            text: qsTranslate("Studio", "Set exit")
             width: (parent.width - 6) / 2
             enabled: root.selectedHouseId > 0
             checked: root.mapCtrl.houseExitMode && root.mapCtrl.houseBrush === root.selectedHouseId
@@ -159,7 +159,7 @@ Column {
         id: houseNameField
         width: parent.width - 14
         enabled: root.selectedHouseId > 0
-        placeholderText: "House name"
+        placeholderText: qsTranslate("Studio", "House name")
         onEditingFinished: {
             if (root.selectedHouseId > 0 && text !== "") {
                 Backend.otbmReader.setHouseName(root.selectedHouseId, text);
@@ -174,7 +174,7 @@ Column {
         spacing: 6
         Text {
             id: rentLabel
-            text: "Rent"
+            text: qsTranslate("Studio", "Rent")
             color: "#999"
             font.pixelSize: 11
             width: 50
@@ -205,7 +205,7 @@ Column {
         spacing: 6
         Text {
             id: houseTownLabel
-            text: "Town"
+            text: qsTranslate("Studio", "Town")
             color: "#999"
             font.pixelSize: 11
             width: 50
@@ -264,7 +264,7 @@ Column {
                         elide: Text.ElideRight
                     }
                     Text {
-                        text: "id " + modelData.id + "   " + modelData.size
+                        text: qsTranslate("Studio", "id ") + modelData.id + "   " + modelData.size
                               + " sqm   rent " + modelData.rent
                         color: "#888"
                         font.pixelSize: 10

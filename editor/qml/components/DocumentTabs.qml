@@ -94,7 +94,7 @@ Item {
                     Accessible.onPressAction: tabs.app.closeTab(tabDelegate.index)
                     ToolTip.visible: nativeClose.containsMouse
                     ToolTip.delay: 500
-                    ToolTip.text: "Close map "+tabDelegate.modelData.title
+                    ToolTip.text: qsTranslate("Studio", "Close map ")+tabDelegate.modelData.title
                     MouseArea {
                         id: nativeClose
                         objectName: "tibiaDocumentCloseHitArea"+tabDelegate.index
@@ -140,7 +140,7 @@ Item {
             background: TibiaSkin.TibiaClassicFrame { kind: "button"; pressed: parent.down }
             onClicked: tabs.newRequested()
             Accessible.name: "New map tab"
-            ToolTip.visible: hovered; ToolTip.delay: 500; ToolTip.text: "New map (Ctrl+N)"
+            ToolTip.visible: hovered; ToolTip.delay: 500; ToolTip.text: qsTranslate("Studio", "New map (Ctrl+N)")
         }
     }
     }

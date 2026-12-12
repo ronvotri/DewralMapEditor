@@ -9,7 +9,7 @@ import "../themes/fluent/Colors.js" as Colors
 DmeDialog {
     id: dialog
     objectName: "animationPreviewDialog"
-    title: "Effects & Missiles"
+    title: qsTranslate("Studio", "Effects & Missiles")
     modal: false
     dim: false
     width: Math.min(1000, Controls.Overlay.overlay ? Controls.Overlay.overlay.width - 24 : 1000)
@@ -98,7 +98,7 @@ DmeDialog {
                 onActivated: index => dialog.missile = index === 1
                 Layout.preferredWidth: 150
             }
-            Text { text: "Client ID"; color: Colors.c("muted") }
+            Text { text: qsTranslate("Studio", "Client ID"); color: Colors.c("muted") }
             DmeSpinBox {
                 objectName: "animationId"
                 from: 1; to: dialog.assetIds.length ? dialog.assetIds[dialog.assetIds.length - 1] : 1
@@ -107,8 +107,8 @@ DmeDialog {
                 onValueModified: dialog.selectedId = value
             }
             Text { text: dialog.assetIds.length + " available"; color: Colors.c("muted"); Layout.fillWidth: true }
-            DmeButton { text: "Previous"; enabled: dialog.assetIds.length > 0; onClicked: dialog.selectAdjacent(-1) }
-            DmeButton { text: "Next"; enabled: dialog.assetIds.length > 0; onClicked: dialog.selectAdjacent(1) }
+            DmeButton { text: qsTranslate("Studio", "Previous"); enabled: dialog.assetIds.length > 0; onClicked: dialog.selectAdjacent(-1) }
+            DmeButton { text: qsTranslate("Studio", "Next"); enabled: dialog.assetIds.length > 0; onClicked: dialog.selectAdjacent(1) }
         }
         RowLayout {
             Layout.fillWidth: true
@@ -139,7 +139,7 @@ DmeDialog {
                         smooth: false
                         source: dialog.ready && dialog.catalogRevision > 0 ? dialog.imageSource(dialog.datReader.animationPreview(dialog.missile, row.modelData, 0, dialog.direction, 0)) : ""
                     }
-                    Text { x: 59; anchors.verticalCenter: parent.verticalCenter; text: "ID " + row.modelData; color: Colors.c("text") }
+                    Text { x: 59; anchors.verticalCenter: parent.verticalCenter; text: qsTranslate("Studio", "ID ") + row.modelData; color: Colors.c("text") }
                     MouseArea {
                         anchors.fill: parent
                         onClicked: { dialog.selectedId = row.modelData; assets.forceActiveFocus(); }
@@ -226,7 +226,7 @@ DmeDialog {
         }
         RowLayout {
             Layout.fillWidth: true
-            Text { text: "Ground"; color: Colors.c("muted") }
+            Text { text: qsTranslate("Studio", "Ground"); color: Colors.c("muted") }
             DmeComboBox {
                 objectName: "animationGround"
                 Layout.preferredWidth: 180
@@ -235,15 +235,15 @@ DmeDialog {
                 enabled: dialog.groundIds.length > 0
                 onActivated: index => dialog.groundId = dialog.groundIds[index]
             }
-            DmeCheckBox { id: grid; text: "Tile grid"; checked: true; onClicked: checked = !checked }
+            DmeCheckBox { id: grid; text: qsTranslate("Studio", "Tile grid"); checked: true; onClicked: checked = !checked }
             Item { Layout.fillWidth: true }
-            Text { text: "Zoom"; color: Colors.c("muted") }
+            Text { text: qsTranslate("Studio", "Zoom"); color: Colors.c("muted") }
             DmeComboBox { id: zoom; model: ["100%", "200%", "300%", "400%"]; currentIndex: 0; Layout.preferredWidth: 100 }
         }
         RowLayout {
             visible: dialog.missile
             Layout.fillWidth: true
-            Text { text: "Direction"; color: Colors.c("muted") }
+            Text { text: qsTranslate("Studio", "Direction"); color: Colors.c("muted") }
             DmeComboBox {
                 objectName: "missileDirection"
                 model: ["North", "North-east", "East", "South-east", "South", "South-west", "West", "North-west"]
@@ -251,9 +251,9 @@ DmeDialog {
                 onActivated: index => dialog.direction = index
                 Layout.preferredWidth: 140
             }
-            Text { text: "Tiles"; color: Colors.c("muted") }
+            Text { text: qsTranslate("Studio", "Tiles"); color: Colors.c("muted") }
             DmeSpinBox { from: 1; to: 6; value: dialog.distance; onValueModified: dialog.distance = value }
-            Text { text: "Flight ms"; color: Colors.c("muted") }
+            Text { text: qsTranslate("Studio", "Flight ms"); color: Colors.c("muted") }
             DmeSpinBox { from: 100; to: 5000; stepSize: 100; value: dialog.travelMs; onValueModified: dialog.travelMs = value }
             Item { Layout.fillWidth: true }
         }
@@ -267,13 +267,13 @@ DmeDialog {
                     dialog.playing = !dialog.playing;
                 }
             }
-            DmeButton { objectName: "animationRestart"; text: "Restart"; onClicked: dialog.restart() }
-            DmeButton { objectName: "animationStep"; text: "Next frame"; enabled: !!dialog.preview.ids; onClicked: dialog.stepFrame() }
+            DmeButton { objectName: "animationRestart"; text: qsTranslate("Studio", "Restart"); onClicked: dialog.restart() }
+            DmeButton { objectName: "animationStep"; text: qsTranslate("Studio", "Next frame"); enabled: !!dialog.preview.ids; onClicked: dialog.stepFrame() }
             Text {
                 text: dialog.preview.ids ? "Frame " + (dialog.preview.frame + 1) + "/" + dialog.preview.frames + "  ·  " + dialog.preview.width + " × " + dialog.preview.height + " tiles" : ""
                 color: Colors.c("muted"); Layout.fillWidth: true
             }
-            DmeButton { text: "Close"; onClicked: dialog.close() }
+            DmeButton { text: qsTranslate("Studio", "Close"); onClicked: dialog.close() }
         }
         Text {
             Layout.fillWidth: true

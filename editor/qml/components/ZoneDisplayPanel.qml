@@ -17,7 +17,7 @@ Rectangle {
     DmeColorPicker {
         id: zonePicker
         property int zoneIndex: 0
-        title: "Choose zone color"
+        title: qsTranslate("Studio", "Choose zone color")
         onAccepted: root.setZoneColor(zoneIndex, selectedColor)
     }
     color: Colors.c("surface")
@@ -27,7 +27,7 @@ Rectangle {
     implicitHeight: content.implicitHeight + (tibiaUi ? 33 : 24)
     Loader {
         anchors.fill: parent; active: root.tibiaUi
-        sourceComponent: TibiaSkin.TibiaPopupWindow { caption: "Zone display"; showCloseButton: false }
+        sourceComponent: TibiaSkin.TibiaPopupWindow { caption: qsTranslate("Studio", "Zone display"); showCloseButton: false }
     }
     Flickable {
         anchors.fill: parent
@@ -40,7 +40,7 @@ Rectangle {
         id: content
         width: parent.width
         spacing: 10
-        Text { visible: !root.tibiaUi; text: "Zone display"; color: Colors.c("heading"); font { family: Colors.family(); pixelSize: 12; bold: true } }
+        Text { visible: !root.tibiaUi; text: qsTranslate("Studio", "Zone display"); color: Colors.c("heading"); font { family: Colors.family(); pixelSize: 12; bold: true } }
         Rectangle { width: parent.width; height: 1; color: Colors.c("separator") }
         Repeater {
             model: [ {name:"Protection Zone",bit:1,color:"#399ee8"}, {name:"Non-PvP",bit:4,color:"#48b883"},
@@ -127,7 +127,7 @@ Rectangle {
             }
         }
         Rectangle { width: parent.width; height: 1; color: Colors.c("separator") }
-        Text { text: "Map layers"; color: Colors.c("heading"); font { family: Colors.family(); pixelSize: 12; bold: true } }
+        Text { text: qsTranslate("Studio", "Map layers"); color: Colors.c("heading"); font { family: Colors.family(); pixelSize: 12; bold: true } }
         Repeater {
             model: [{name:"Tiles",key:"tilesOpacity"}, {name:"Items",key:"itemsOpacity"}]
             delegate: Column {

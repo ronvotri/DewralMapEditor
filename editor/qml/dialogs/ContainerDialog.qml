@@ -104,7 +104,7 @@ DmeDialog {
 
             DmeButton {
                 objectName: "containerBackButton"
-                text: "Back"
+                text: qsTranslate("Studio", "Back")
                 width: 70
                 enabled: dialog.currentPath.length > dialog.rootPath.length
                 onClicked: dialog.goBack()
@@ -232,7 +232,7 @@ DmeDialog {
             }
             DmeButton {
                 objectName: "containerAddItemButton"
-                text: "Add Item"
+                text: qsTranslate("Studio", "Add Item")
                 width: 90
                 onClicked: {
                     dialog.addError = "";
@@ -247,7 +247,7 @@ DmeDialog {
 
             DmeButton {
                 objectName: "containerOpenButton"
-                text: "Open"
+                text: qsTranslate("Studio", "Open")
                 width: 80
                 enabled: dialog.selectedItem !== null
                          && (dialog.selectedItem.groupName === "Container"
@@ -255,7 +255,7 @@ DmeDialog {
                 onClicked: dialog.openSelectedContainer()
             }
             DmeButton {
-                text: "Move Up"
+                text: qsTranslate("Studio", "Move Up")
                 width: 90
                 enabled: dialog.selectedItem !== null
                 onClicked: {
@@ -266,7 +266,7 @@ DmeDialog {
                 }
             }
             DmeButton {
-                text: "Move Down"
+                text: qsTranslate("Studio", "Move Down")
                 width: 90
                 enabled: dialog.selectedItem !== null
                 onClicked: {
@@ -277,7 +277,7 @@ DmeDialog {
                 }
             }
             DmeButton {
-                text: "Delete"
+                text: qsTranslate("Studio", "Delete")
                 width: 80
                 variant: "danger"
                 enabled: dialog.selectedItem !== null
@@ -289,7 +289,7 @@ DmeDialog {
                 }
             }
             DmeButton {
-                text: "Close"
+                text: qsTranslate("Studio", "Close")
                 width: 80
                 onClicked: dialog.close()
             }

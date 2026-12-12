@@ -21,7 +21,7 @@ DmeDialog {
         typeFilter: dialog.category
     }
 
-    title: "Monster and NPC Manager"
+    title: qsTranslate("Studio", "Monster and NPC Manager")
     width: 700
 
     function clearEditor() {
@@ -118,7 +118,7 @@ DmeDialog {
 
     FileDialog {
         id: importDialog
-        title: "Import monster and NPC XML files"
+        title: qsTranslate("Studio", "Import monster and NPC XML files")
         fileMode: FileDialog.OpenFiles
         nameFilters: ["XML files (*.xml)", "All files (*)"]
         onAccepted: {
@@ -136,7 +136,7 @@ DmeDialog {
 
     FolderDialog {
         id: serverFolderDialog
-        title: "Select the TFS/Canary server directory"
+        title: qsTranslate("Studio", "Select the TFS/Canary server directory")
         onAccepted: {
             const result = Backend.creatureStore.importOtDirectory(selectedFolder);
             dialog.statusError = result.success !== true;
@@ -165,13 +165,13 @@ DmeDialog {
 
                     DmeButton {
                         width: 137
-                        text: "Monsters (" + Backend.creatureStore.monsterCount + ")"
+                        text: qsTranslate("Studio", "Monsters (") + Backend.creatureStore.monsterCount + ")"
                         variant: dialog.category === "monster" ? "primary" : "default"
                         onClicked: dialog.selectCategory("monster")
                     }
                     DmeButton {
                         width: 137
-                        text: "NPCs (" + Backend.creatureStore.npcCount + ")"
+                        text: qsTranslate("Studio", "NPCs (") + Backend.creatureStore.npcCount + ")"
                         variant: dialog.category === "npc" ? "primary" : "default"
                         onClicked: dialog.selectCategory("npc")
                     }
@@ -280,12 +280,12 @@ DmeDialog {
                     columns: 2
                     spacing: 6
                     DmeButton {
-                        text: "New"
+                        text: qsTranslate("Studio", "New")
                         width: 137
                         onClicked: dialog.clearEditor()
                     }
                     DmeButton {
-                        text: "Remove from palette"
+                        text: qsTranslate("Studio", "Remove from palette")
                         width: 137
                         enabled: dialog.originalName.length > 0
                         variant: "danger"
@@ -302,30 +302,30 @@ DmeDialog {
                         }
                     }
                     DmeButton {
-                        text: "Import XML..."
+                        text: qsTranslate("Studio", "Import XML...")
                         width: 137
                         onClicked: importDialog.open()
                     }
                     DmeButton {
-                        text: "Duplicate definition"
+                        text: qsTranslate("Studio", "Duplicate definition")
                         objectName: "duplicateCreatureDefinition"
                         width: 137
                         enabled: dialog.originalName.length > 0
                         onClicked: dialog.duplicateDraft(false)
                     }
                     DmeButton {
-                        text: "Level variant"
+                        text: qsTranslate("Studio", "Level variant")
                         objectName: "createCreatureLevelVariant"
                         width: 137
                         enabled: dialog.originalName.length > 0 && !npcCheck.checked
                         onClicked: dialog.duplicateDraft(true)
                     }
                     DmeButton {
-                        text: "Import server..."
+                        text: qsTranslate("Studio", "Import server...")
                         width: 137
                         ToolTip.visible: serverImportHover.hovered
                         ToolTip.delay: 500
-                        ToolTip.text: "Data Folder"
+                        ToolTip.text: qsTranslate("Studio", "Data Folder")
                         HoverHandler {
                             id: serverImportHover
                         }
@@ -338,31 +338,31 @@ DmeDialog {
                 width: 370
                 spacing: 6
 
-                Text { text: "Name"; color: "#999"; font.pixelSize: 11 }
+                Text { text: qsTranslate("Studio", "Name"); color: "#999"; font.pixelSize: 11 }
                 DmeTextField {
                     id: nameField
                     objectName: "creatureDefinitionName"
                     width: parent.width
-                    placeholderText: "Creature name"
+                    placeholderText: qsTranslate("Studio", "Creature name")
                 }
 
                 DmeCheckBox {
                     id: npcCheck
-                    text: "NPC"
+                    text: qsTranslate("Studio", "NPC")
                     onClicked: checked = !checked
                 }
 
                 Row {
                     visible: !npcCheck.checked
                     spacing: 6
-                    Text { text: "Variant level"; color: "#999"; anchors.verticalCenter: parent.verticalCenter }
+                    Text { text: qsTranslate("Studio", "Variant level"); color: "#999"; anchors.verticalCenter: parent.verticalCenter }
                     DmeSpinBox { id: levelMinimum; objectName: "creatureLevelMinimum"; from: 1; to: 65535; value: 1; width: 105 }
                     Text { text: "–"; color: "#999"; anchors.verticalCenter: parent.verticalCenter }
                     DmeSpinBox { id: levelMaximum; objectName: "creatureLevelMaximum"; from: 1; to: 65535; value: 1; width: 105 }
                 }
 
                 Text {
-                    text: "Outfit (use Look Type, or Look Item for an item outfit)"
+                    text: qsTranslate("Studio", "Outfit (use Look Type, or Look Item for an item outfit)")
                     color: "#999"
                     font.pixelSize: 11
                 }
@@ -370,7 +370,7 @@ DmeDialog {
                     spacing: 8
                     Column {
                         spacing: 3
-                        Text { text: "Look Type"; color: "#777"; font.pixelSize: 10 }
+                        Text { text: qsTranslate("Studio", "Look Type"); color: "#777"; font.pixelSize: 10 }
                         DmeSpinBox {
                             id: lookTypeField
                             width: 130
@@ -380,7 +380,7 @@ DmeDialog {
                     }
                     Column {
                         spacing: 3
-                        Text { text: "Look Item (Server ID)"; color: "#777"; font.pixelSize: 10 }
+                        Text { text: qsTranslate("Studio", "Look Item (Server ID)"); color: "#777"; font.pixelSize: 10 }
                         DmeSpinBox {
                             id: lookItemField
                             width: 130
@@ -390,19 +390,19 @@ DmeDialog {
                     }
                 }
 
-                Text { text: "Outfit colors"; color: "#999"; font.pixelSize: 11 }
+                Text { text: qsTranslate("Studio", "Outfit colors"); color: "#999"; font.pixelSize: 11 }
                 Grid {
                     columns: 2
                     columnSpacing: 10
                     rowSpacing: 5
 
-                    Text { text: "Head"; color: "#777"; width: 70; font.pixelSize: 11 }
+                    Text { text: qsTranslate("Studio", "Head"); color: "#777"; width: 70; font.pixelSize: 11 }
                     DmeSpinBox { id: headField; width: 110; from: 0; to: 255 }
-                    Text { text: "Body"; color: "#777"; width: 70; font.pixelSize: 11 }
+                    Text { text: qsTranslate("Studio", "Body"); color: "#777"; width: 70; font.pixelSize: 11 }
                     DmeSpinBox { id: bodyField; width: 110; from: 0; to: 255 }
-                    Text { text: "Legs"; color: "#777"; width: 70; font.pixelSize: 11 }
+                    Text { text: qsTranslate("Studio", "Legs"); color: "#777"; width: 70; font.pixelSize: 11 }
                     DmeSpinBox { id: legsField; width: 110; from: 0; to: 255 }
-                    Text { text: "Feet"; color: "#777"; width: 70; font.pixelSize: 11 }
+                    Text { text: qsTranslate("Studio", "Feet"); color: "#777"; width: 70; font.pixelSize: 11 }
                     DmeSpinBox { id: feetField; width: 110; from: 0; to: 255 }
                 }
 
@@ -427,7 +427,7 @@ DmeDialog {
 
         DmeButton {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: "Close"
+            text: qsTranslate("Studio", "Close")
             width: 90
             onClicked: dialog.close()
         }

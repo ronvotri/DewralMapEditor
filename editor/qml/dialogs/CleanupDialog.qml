@@ -9,7 +9,7 @@ DmeDialog {
     property string resultText: ""
     property bool resultError: false
 
-    title: "Cleanup Map"
+    title: qsTranslate("Studio", "Cleanup Map")
     width: 410
 
     onOpened: {
@@ -22,7 +22,7 @@ DmeDialog {
 
         Text {
             width: parent.width
-            text: "Choose the data that should be removed or repaired."
+            text: qsTranslate("Studio", "Choose the data that should be removed or repaired.")
             color: "#c0c0c0"
             font.pixelSize: 12
             wrapMode: Text.WordWrap
@@ -30,35 +30,35 @@ DmeDialog {
 
         DmeCheckBox {
             id: invalidItems
-            text: "Remove items missing from the loaded OTB"
+            text: qsTranslate("Studio", "Remove items missing from the loaded OTB")
             checked: true
             onClicked: checked = !checked
         }
 
         DmeCheckBox {
             id: emptyTiles
-            text: "Remove empty tiles"
+            text: qsTranslate("Studio", "Remove empty tiles")
             checked: true
             onClicked: checked = !checked
         }
 
         DmeCheckBox {
             id: invalidHouses
-            text: "Clear tiles assigned to missing houses"
+            text: qsTranslate("Studio", "Clear tiles assigned to missing houses")
             checked: true
             onClicked: checked = !checked
         }
 
         DmeCheckBox {
             id: duplicateUniqueIds
-            text: "Clear duplicate unique IDs (keep the first)"
+            text: qsTranslate("Studio", "Clear duplicate unique IDs (keep the first)")
             checked: true
             onClicked: checked = !checked
         }
 
         DmeCheckBox {
             id: unusedHouses
-            text: "Remove house definitions without tiles"
+            text: qsTranslate("Studio", "Remove house definitions without tiles")
             checked: false
             onClicked: checked = !checked
         }
@@ -77,7 +77,7 @@ DmeDialog {
             anchors.horizontalCenter: parent.horizontalCenter
 
             DmeButton {
-                text: "Run Cleanup"
+                text: qsTranslate("Studio", "Run Cleanup")
                 width: 110
                 variant: "danger"
                 enabled: invalidItems.checked || emptyTiles.checked
@@ -103,7 +103,7 @@ DmeDialog {
             }
 
             DmeButton {
-                text: "Close"
+                text: qsTranslate("Studio", "Close")
                 width: 90
                 onClicked: dialog.close()
             }

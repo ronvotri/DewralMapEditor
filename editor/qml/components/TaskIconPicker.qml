@@ -26,14 +26,14 @@ Popup {
     background: Rectangle { color: picker.panelColor; border.color: picker.borderColor; radius: 8 }
     contentItem: Column {
         spacing: 14
-        TimerLabel { text: "Choose task icon"; color: picker.foreground; font.pixelSize: 17; font.bold: true }
+        TimerLabel { text: qsTranslate("Studio", "Choose task icon"); color: picker.foreground; font.pixelSize: 17; font.bold: true }
         TimerLabel { width: parent.width; text: picker.task || "New task"; elide: Text.ElideRight; color: picker.muted; font.pixelSize: 12 }
         Grid {
             width: parent.width; columns: 4; spacing: 8
             Repeater {
-                model: [{key:"mapping", label:"Mapping"}, {key:"mine", label:"Mine"}, {key:"town", label:"Town"},
-                    {key:"nature", label:"Nature"}, {key:"dungeon", label:"Dungeon"}, {key:"creatures", label:"Creatures"},
-                    {key:"items", label:"Items"}, {key:"details", label:"Details"}]
+                model: [{key:"mapping", label:qsTranslate("Studio", "Mapping")}, {key:"mine", label:qsTranslate("Studio", "Mine")}, {key:"town", label:qsTranslate("Studio", "Town")},
+                    {key:"nature", label:qsTranslate("Studio", "Nature")}, {key:"dungeon", label:qsTranslate("Studio", "Dungeon")}, {key:"creatures", label:qsTranslate("Studio", "Creatures")},
+                    {key:"items", label:qsTranslate("Studio", "Items")}, {key:"details", label:qsTranslate("Studio", "Details")}]
                 delegate: Button {
                     id: option
                     required property var modelData
@@ -53,14 +53,14 @@ Popup {
                 }
             }
         }
-        DmeButton { objectName: "taskIconImport"; width: parent.width; height: 34; text: "Choose image…"; onClicked: imageDialog.open() }
-        TimerLabel { width: parent.width; wrapMode: Text.WordWrap; text: "PNG, JPG, WEBP or SVG. Your image is saved with DME."; color: picker.muted; font.pixelSize: 11 }
+        DmeButton { objectName: "taskIconImport"; width: parent.width; height: 34; text: qsTranslate("Studio", "Choose image…"); onClicked: imageDialog.open() }
+        TimerLabel { width: parent.width; wrapMode: Text.WordWrap; text: qsTranslate("Studio", "PNG, JPG, WEBP or SVG. Your image is saved with DME."); color: picker.muted; font.pixelSize: 11 }
         TimerLabel { width: parent.width; wrapMode: Text.WordWrap; text: picker.timerService.errorString || ""; visible: text.length > 0; color: "#e68a8a"; font.pixelSize: 11 }
-        DmeButton { width: parent.width; height: 30; text: "Cancel"; onClicked: picker.close() }
+        DmeButton { width: parent.width; height: 30; text: qsTranslate("Studio", "Cancel"); onClicked: picker.close() }
     }
     FileDialog {
         id: imageDialog
-        title: "Choose task icon"
+        title: qsTranslate("Studio", "Choose task icon")
         nameFilters: ["Images (*.png *.jpg *.jpeg *.webp *.bmp *.svg)"]
         onAccepted: {
             if (!picker.task) { picker.draftSelected(selectedFile.toString()); picker.close(); }

@@ -7,7 +7,7 @@ import "../themes/fluent/Colors.js" as Colors
 
 DmeDialog {
     id: root
-    title: "UI Colorize"
+    title: qsTranslate("Studio", "UI Colorize")
     modal: false
     dim: false
     width: Math.min(620, Overlay.overlay ? Overlay.overlay.width - 24 : 620)
@@ -20,11 +20,11 @@ DmeDialog {
         spacing: 10
         Text {
             Layout.fillWidth: true; wrapMode: Text.WordWrap
-            text: "Fluent Dark colors · Click a row to flash its UI elements. Changes are saved immediately."
+            text: qsTranslate("Studio", "Fluent Dark colors · Click a row to flash its UI elements. Changes are saved immediately.")
             color: Colors.c("muted"); font.family: Colors.family(); font.pixelSize: 12
         }
         DmeTextField {
-            Layout.fillWidth: true; height: 28; placeholderText: "Find a UI element…"
+            Layout.fillWidth: true; height: 28; placeholderText: qsTranslate("Studio", "Find a UI element…")
             onTextChanged: root.search = text.toLowerCase()
         }
         ListView {
@@ -50,7 +50,7 @@ DmeDialog {
         }
         Text {
             Layout.fillWidth: true
-            text: "Editing: " + Colors.roles.filter(role => role[0] === root.selectedKey)[0][1]
+            text: qsTranslate("Studio", "Editing: ") + Colors.roles.filter(role => role[0] === root.selectedKey)[0][1]
             color: Colors.c("heading"); font.family: Colors.family(); font.pixelSize: 12
         }
         RowLayout {
@@ -62,20 +62,20 @@ DmeDialog {
                 text: String(Colors.c(root.selectedKey)).toUpperCase()
                 onAccepted: { if (!Backend.uiTheme.setUiColor(root.selectedKey, text)) errorLabel.text = "Enter a valid color, for example #293E4C."; else errorLabel.text = ""; }
             }
-            DmeButton { text: "Apply HEX"; onClicked: { if (!Backend.uiTheme.setUiColor(root.selectedKey, hexField.text)) errorLabel.text = "Invalid color."; else errorLabel.text = ""; } }
-            DmeButton { text: "Color picker…"; width: 110; onClicked: { picker.selectedColor = Colors.c(root.selectedKey); picker.open(); } }
+            DmeButton { text: qsTranslate("Studio", "Apply HEX"); onClicked: { if (!Backend.uiTheme.setUiColor(root.selectedKey, hexField.text)) errorLabel.text = "Invalid color."; else errorLabel.text = ""; } }
+            DmeButton { text: qsTranslate("Studio", "Color picker…"); width: 110; onClicked: { picker.selectedColor = Colors.c(root.selectedKey); picker.open(); } }
         }
         Text { id: errorLabel; color: "#ed8787"; font.pixelSize: 12; visible: text.length > 0 }
         RowLayout {
-            DmeButton { text: "Reset this color"; width: 130; onClicked: Backend.uiTheme.resetUiColor(root.selectedKey) }
-            DmeButton { text: "Reset all colors"; width: 130; onClicked: resetConfirm.open() }
+            DmeButton { text: qsTranslate("Studio", "Reset this color"); width: 130; onClicked: Backend.uiTheme.resetUiColor(root.selectedKey) }
+            DmeButton { text: qsTranslate("Studio", "Reset all colors"); width: 130; onClicked: resetConfirm.open() }
             Item { Layout.fillWidth: true }
-            DmeButton { text: "Close"; onClicked: root.close() }
+            DmeButton { text: qsTranslate("Studio", "Close"); onClicked: root.close() }
         }
     }
     DmeColorPicker {
         id: picker
-        title: "Choose UI color"
+        title: qsTranslate("Studio", "Choose UI color")
         onAccepted: Backend.uiTheme.setUiColor(root.selectedKey, selectedColor)
     }
     Connections {
@@ -84,7 +84,7 @@ DmeDialog {
     }
     DmeConfirmDialog {
         id: resetConfirm
-        title: "Reset UI colors"
+        title: qsTranslate("Studio", "Reset UI colors")
         message: "Restore all Fluent Dark colors to their defaults?"
         onAccepted: Backend.uiTheme.resetUiColors()
     }

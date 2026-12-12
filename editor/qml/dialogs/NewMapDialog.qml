@@ -8,7 +8,7 @@ DmeDialog {
     required property var app
     property string preferredProfileKey: app.loadedClientKey
 
-    title: "New Map"
+    title: qsTranslate("Studio", "New Map")
     readonly property color labelColor: (tibiaTheme ? "#e0e0e0" : "#999")
 
     property var profileKeys: []
@@ -42,7 +42,7 @@ DmeDialog {
         Row {
             spacing: 6
             Text {
-                text: "Client version"
+                text: qsTranslate("Studio", "Client version")
                 color: root.labelColor
                 font.pixelSize: 11
                 width: 90
@@ -61,7 +61,7 @@ DmeDialog {
             id: sizeRow
             spacing: 6
             Text {
-                text: "Size"
+                text: qsTranslate("Studio", "Size")
                 color: root.labelColor
                 font.pixelSize: 11
                 width: 90
@@ -95,7 +95,7 @@ DmeDialog {
             anchors.horizontalCenter: parent.horizontalCenter
             DmeButton {
                 objectName: "newMapCreateButton"
-                text: "Create"
+                text: qsTranslate("Studio", "Create")
                 width: 90
                 enabled: verCombo.currentIndex >= 0
                 onClicked: {
@@ -108,7 +108,7 @@ DmeDialog {
                 }
             }
             DmeButton {
-                text: "Cancel"
+                text: qsTranslate("Studio", "Cancel")
                 width: 90
                 onClicked: root.close()
             }

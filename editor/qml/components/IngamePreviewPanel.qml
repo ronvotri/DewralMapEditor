@@ -52,7 +52,7 @@ Item {
     }
     Window {
         id: floatingWindow
-        title: "In-game Preview - Dewral Map Editor"
+        title: qsTranslate("Studio", "In-game Preview - Dewral Map Editor")
         visible: previewWindow.settings.showIngamePreviewWindow && !previewWindow.docked
         flags: previewWindow.tibiaUi ? Qt.FramelessWindowHint | Qt.Window : Qt.Window
         transientParent: null
@@ -346,7 +346,7 @@ Item {
             visible: !panel.tibiaUi
             x: 10; y: 8; spacing: 8
             Text { text: "\uE7FC"; font.family: "Segoe Fluent Icons"; font.pixelSize: 18; color: Fluent.c("accent") }
-            Text { text: "Game Preview"; font.family: Fluent.family(); font.pixelSize: 13; color: Fluent.c("text") }
+            Text { text: qsTranslate("Studio", "Game Preview"); font.family: Fluent.family(); font.pixelSize: 13; color: Fluent.c("text") }
         }
         MouseArea {
             id: headerDrag
@@ -382,10 +382,10 @@ Item {
                 width: panel.tibiaUi ? 40 : 28; height: panel.tibiaUi ? 44 : 32; text: "\uE722"; font.family: "Segoe Fluent Icons"
                 enabled: explorer.positioned && !panel.screenshotBusy
                 onClicked: panel.takeScreenshot()
-                ToolTip.visible: hovered; ToolTip.text: "Save screenshot · PNG at displayed resolution"
+                ToolTip.visible: hovered; ToolTip.text: qsTranslate("Studio", "Save screenshot · PNG at displayed resolution")
                 Accessible.name: "Save preview screenshot"
             }
-            PreviewButton { objectName:"previewFullscreen"; width:panel.tibiaUi ? 40 : 28; height:panel.tibiaUi ? 44 : 32; text:"\uE740"; font.family:"Segoe Fluent Icons"; onClicked:previewWindow.toggleFullscreen(); ToolTip.visible:hovered; ToolTip.text:"Fullscreen ("+(Backend.hotkeys.bindings.preview_fullscreen || "F11")+")" }
+            PreviewButton { objectName:"previewFullscreen"; width:panel.tibiaUi ? 40 : 28; height:panel.tibiaUi ? 44 : 32; text:"\uE740"; font.family:"Segoe Fluent Icons"; onClicked:previewWindow.toggleFullscreen(); ToolTip.visible:hovered; ToolTip.text:qsTranslate("Studio", "Fullscreen (")+(Backend.hotkeys.bindings.preview_fullscreen || "F11")+")" }
             anchors.right: parent.right; anchors.rightMargin: 6
             y: inlineWithPlayback ? playbackControls.y : playbackControls.y + playbackControls.height + 6
             spacing: 4
@@ -397,10 +397,10 @@ Item {
                     orientation: Qt.Vertical; width: 2; height: 32
                 }
             }
-            PreviewButton { objectName:"dockPreviewLeft"; width:panel.tibiaUi ? 40 : 28; height:panel.tibiaUi ? 44 : 32; svgIcon:"dock-left"; checked:previewWindow.docked && panel.settings.ingamePreviewDockSide==="left"; onClicked:previewWindow.dock("left"); ToolTip.visible:hovered; ToolTip.text:"Dock left" }
-            PreviewButton { objectName:"dockPreviewRight"; width:panel.tibiaUi ? 40 : 28; height:panel.tibiaUi ? 44 : 32; svgIcon:"dock-right"; checked:previewWindow.docked && panel.settings.ingamePreviewDockSide==="right"; onClicked:previewWindow.dock("right"); ToolTip.visible:hovered; ToolTip.text:"Dock right" }
-            PreviewButton { objectName:"detachPreview"; width:panel.tibiaUi ? 40 : 28; height:panel.tibiaUi ? 44 : 32; svgIcon:"detach"; onClicked:previewWindow.dock("window"); ToolTip.visible:hovered; ToolTip.text:"Open in separate window" }
-            PreviewButton { width:panel.tibiaUi ? 40 : 28; height:panel.tibiaUi ? 44 : 32; text:"×"; onClicked:panel.settings.showIngamePreviewWindow=false; ToolTip.visible:hovered; ToolTip.text:"Close preview" }
+            PreviewButton { objectName:"dockPreviewLeft"; width:panel.tibiaUi ? 40 : 28; height:panel.tibiaUi ? 44 : 32; svgIcon:"dock-left"; checked:previewWindow.docked && panel.settings.ingamePreviewDockSide==="left"; onClicked:previewWindow.dock("left"); ToolTip.visible:hovered; ToolTip.text:qsTranslate("Studio", "Dock left") }
+            PreviewButton { objectName:"dockPreviewRight"; width:panel.tibiaUi ? 40 : 28; height:panel.tibiaUi ? 44 : 32; svgIcon:"dock-right"; checked:previewWindow.docked && panel.settings.ingamePreviewDockSide==="right"; onClicked:previewWindow.dock("right"); ToolTip.visible:hovered; ToolTip.text:qsTranslate("Studio", "Dock right") }
+            PreviewButton { objectName:"detachPreview"; width:panel.tibiaUi ? 40 : 28; height:panel.tibiaUi ? 44 : 32; svgIcon:"detach"; onClicked:previewWindow.dock("window"); ToolTip.visible:hovered; ToolTip.text:qsTranslate("Studio", "Open in separate window") }
+            PreviewButton { width:panel.tibiaUi ? 40 : 28; height:panel.tibiaUi ? 44 : 32; text:"×"; onClicked:panel.settings.showIngamePreviewWindow=false; ToolTip.visible:hovered; ToolTip.text:qsTranslate("Studio", "Close preview") }
         }
         Rectangle { x: 0; y: panel.tibiaUi ? panel.captionHeight : 38; width: parent.width; height: 1; color: Fluent.c("separator") }
         Flow {
@@ -411,14 +411,14 @@ Item {
                 objectName: "previewSidebarToggle"
                 visible: panel.tibiaUi; width: 40; height: 44; text: "☰"
                 onClicked: panel.sidebarShown=!panel.sidebarShown
-                ToolTip.visible: hovered; ToolTip.text: "Toggle preview sidebar"
+                ToolTip.visible: hovered; ToolTip.text: qsTranslate("Studio", "Toggle preview sidebar")
             }
             PreviewButton {
                 objectName: "previewOutfit"
                 width: panel.tibiaUi ? 40 : 30; height: panel.tibiaUi ? 44 : 32; text: "\uE713"; font.family: "Segoe Fluent Icons"
                 checked: previewOptions.opened
                 onClicked: panel.sidebarVisible ? tibiaSidebar.openSection("player") : previewOptions.opened ? previewOptions.close() : previewOptions.open()
-                ToolTip.visible: hovered; ToolTip.text: "Player options"
+                ToolTip.visible: hovered; ToolTip.text: qsTranslate("Studio", "Player options")
             }
             PreviewButton {
                 objectName: "previewFollow"
@@ -429,21 +429,21 @@ Item {
                     if (checked) panel.syncToEditor(true);
                     panel.forceActiveFocus();
                 }
-                ToolTip.visible: hovered; ToolTip.text: "Follow map navigation" + (checked ? " · On" : " · Off")
+                ToolTip.visible: hovered; ToolTip.text: qsTranslate("Studio", "Follow map navigation") + (checked ? " · On" : " · Off")
             }
             PreviewButton {
                 objectName: "previewLight"
                 width: panel.tibiaUi ? 40 : 30; height: panel.tibiaUi ? 44 : 32; svgIcon: "lighting"; checkable: true
                 checked: panel.settings.ingamePreviewLighting
                 onClicked: { panel.settings.ingamePreviewLighting = checked; panel.forceActiveFocus(); }
-                ToolTip.visible: hovered; ToolTip.text: "Lighting" + (checked ? " · On" : " · Off")
+                ToolTip.visible: hovered; ToolTip.text: qsTranslate("Studio", "Lighting") + (checked ? " · On" : " · Off")
             }
             PreviewButton {
                 objectName: "previewCollision"
                 width: panel.tibiaUi ? 40 : 30; height: panel.tibiaUi ? 44 : 32; svgIcon: "PZ"; checkable: true
                 checked: !explorer.noClip
                 onClicked: { explorer.noClip = !checked; panel.forceActiveFocus(); }
-                ToolTip.visible: hovered; ToolTip.text: "Collision" + (checked ? " · On" : " · Off")
+                ToolTip.visible: hovered; ToolTip.text: qsTranslate("Studio", "Collision") + (checked ? " · On" : " · Off")
             }
             PreviewButton {
                 objectName: "previewViewSize"
@@ -451,14 +451,14 @@ Item {
                 text: panel.settings.ingamePreviewWidthTiles + " × " + panel.settings.ingamePreviewHeightTiles + "  ▾"
                 checked: viewportPopup.opened
                 onClicked: viewportPopup.opened ? viewportPopup.close() : viewportPopup.open()
-                ToolTip.visible: hovered; ToolTip.text: "View size in tiles"
+                ToolTip.visible: hovered; ToolTip.text: qsTranslate("Studio", "View size in tiles")
             }
             PreviewButton {
                 objectName: "previewWeather"
                 width: panel.tibiaUi ? 120 : 80; height: panel.tibiaUi ? 44 : 32; text: panel.tibiaUi ? "☂  Weather ▾" : "Weather"
                 checked: panel.settings.previewWeatherEnabled
                 onClicked: panel.sidebarVisible ? tibiaSidebar.openSection("weather") : previewWeatherDialog.opened ? previewWeatherDialog.close() : previewWeatherDialog.open()
-                ToolTip.visible: hovered; ToolTip.text: "Preview weather · independent of the editor map"
+                ToolTip.visible: hovered; ToolTip.text: qsTranslate("Studio", "Preview weather · independent of the editor map")
                 Accessible.name: "Preview weather settings"
             }
         }
@@ -468,7 +468,7 @@ Item {
             x: 6; y: Math.max(playbackControls.y + playbackControls.height, dockActions.y + dockActions.height) + 6
             height: 28; spacing: 8
             visible: panel.settings.ingamePreviewLighting && !panel.sidebarVisible
-            Text { width: 60; height: 28; text: "Brightness"; verticalAlignment: Text.AlignVCenter; color: Fluent.c("muted"); font.family: Fluent.family(); font.pixelSize: 11 }
+            Text { width: 60; height: 28; text: qsTranslate("Studio", "Brightness"); verticalAlignment: Text.AlignVCenter; color: Fluent.c("muted"); font.family: Fluent.family(); font.pixelSize: 11 }
             LightingSlider {
                 objectName: "previewBrightnessSlider"
                 width: Math.max(40, Math.min(180, panel.width - 214)); height: 28
@@ -502,7 +502,7 @@ Item {
                     Rectangle { width: 16; height: 16; color: previewPalette.paletteColor(panel.mapView.lightAmbientColor); border.color: Fluent.c("border") }
                     Text { text: panel.mapView.lightAmbientColor + " ▾"; color: Fluent.c("text"); font.family: Fluent.family(); font.pixelSize: 11 }
                 }
-                ToolTip.visible: hovered; ToolTip.text: "Light color"
+                ToolTip.visible: hovered; ToolTip.text: qsTranslate("Studio", "Light color")
             }
         }
         Popup {
@@ -521,7 +521,7 @@ Item {
             background: Rectangle { color: Fluent.c("popup"); border.color: Fluent.c("border"); radius: 6 }
             Column {
                 spacing: 8
-                Text { text: "View size · tiles"; color: Fluent.c("text"); font.family: Fluent.family(); font.pixelSize: 12 }
+                Text { text: qsTranslate("Studio", "View size · tiles"); color: Fluent.c("text"); font.family: Fluent.family(); font.pixelSize: 12 }
                 Repeater {
                     model: ["Width", "Height"]
                     delegate: Row {
@@ -534,7 +534,7 @@ Item {
                         PreviewButton { width: 28; height: 28; text: "+"; enabled: index === 0 ? panel.settings.ingamePreviewWidthTiles < 31 : panel.settings.ingamePreviewHeightTiles < 23; onClicked: index === 0 ? panel.changeViewportWidth(2) : panel.changeViewportHeight(2) }
                     }
                 }
-                PreviewButton { width: 230; height: 28; objectName: "previewStandardViewport"; text: "Standard · 15 × 11"; onClicked: { panel.settings.ingamePreviewWidthTiles = 15; panel.settings.ingamePreviewHeightTiles = 11; panel.forceActiveFocus(); } }
+                PreviewButton { width: 230; height: 28; objectName: "previewStandardViewport"; text: qsTranslate("Studio", "Standard · 15 × 11"); onClicked: { panel.settings.ingamePreviewWidthTiles = 15; panel.settings.ingamePreviewHeightTiles = 11; panel.forceActiveFocus(); } }
             }
         }
     }
@@ -559,10 +559,10 @@ Item {
         background: Rectangle { color: Fluent.c("surface"); radius: 6; border.color: Fluent.c("border") }
         contentItem: Column {
             spacing: 10
-            Text { text: "Player options"; color: Fluent.c("text"); font.family: Fluent.family(); font.bold: true }
+            Text { text: qsTranslate("Studio", "Player options"); color: Fluent.c("text"); font.family: Fluent.family(); font.bold: true }
             Row {
                 width: parent.width; spacing: 10
-                Text { width: parent.width - 110; height: 30; verticalAlignment: Text.AlignVCenter; text: "Player level"; color: Fluent.c("text") }
+                Text { width: parent.width - 110; height: 30; verticalAlignment: Text.AlignVCenter; text: qsTranslate("Studio", "Player level"); color: Fluent.c("text") }
                 DmeSpinBox {
                     objectName: "previewPlayerLevel"
                     width: 100; from: 1; to: 1000; editable: true
@@ -570,10 +570,10 @@ Item {
                     onValueModified: panel.settings.ingamePreviewPlayerLevel = value
                 }
             }
-            Text { text: "Speed: " + explorer.speed; color: Fluent.c("muted"); font.family: Fluent.family() }
+            Text { text: qsTranslate("Studio", "Speed: ") + explorer.speed; color: Fluent.c("muted"); font.family: Fluent.family() }
             PreviewButton {
                 objectName: "previewChangeOutfit"
-                width: parent.width; height: 32; text: "Change outfit…"
+                width: parent.width; height: 32; text: qsTranslate("Studio", "Change outfit…")
                 onClicked: { previewOptions.close(); outfitPopup.open(); }
             }
         }
@@ -582,7 +582,7 @@ Item {
     Window {
         id: outfitPopup
         objectName: "previewOutfitWindow"
-        title: "Customize Character"
+        title: qsTranslate("Studio", "Customize Character")
         transientParent: panel.Window.window
         width: 820
         height: 590
@@ -610,7 +610,7 @@ Item {
             width: 250
             spacing: 7
 
-            Text { text: "Character preview"; color: Fluent.c("text"); font.family: Fluent.family(); font.pixelSize: 12; font.bold: true }
+            Text { text: qsTranslate("Studio", "Character preview"); color: Fluent.c("text"); font.family: Fluent.family(); font.pixelSize: 12; font.bold: true }
             Rectangle {
                 width: 250; height: 172; color: Fluent.c("field"); border.color: Fluent.c("border"); radius: 6
                 Image {
@@ -625,13 +625,13 @@ Item {
                     text: panel.settings.ingamePreviewPlayerName
                 }
             }
-            Text { text: "Appearance"; color: Fluent.c("text"); font.family: Fluent.family(); font.pixelSize: 12; font.bold: true }
+            Text { text: qsTranslate("Studio", "Appearance"); color: Fluent.c("text"); font.family: Fluent.family(); font.pixelSize: 12; font.bold: true }
             Row {
                 width: parent.width
                 height: 26
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "Look type"
+                    text: qsTranslate("Studio", "Look type")
                     font.family: Fluent.family()
                     color: Fluent.c("muted")
                     font.pixelSize: 11
@@ -716,7 +716,7 @@ Item {
                     }
                 }
             }
-            Text { text: "Player name"; color: Fluent.c("muted"); font.family: Fluent.family(); font.pixelSize: 12 }
+            Text { text: qsTranslate("Studio", "Player name"); color: Fluent.c("muted"); font.family: Fluent.family(); font.pixelSize: 12 }
             TextField {
                 width: parent.width
                 text: panel.settings.ingamePreviewPlayerName
@@ -725,25 +725,25 @@ Item {
                 font.family: Fluent.family()
                 background: Rectangle { color: Fluent.c("field"); border.color: Fluent.c("border"); radius: 4 }
                 maximumLength: 40
-                placeholderText: "Player name"
+                placeholderText: qsTranslate("Studio", "Player name")
                 onTextEdited: panel.settings.ingamePreviewPlayerName = text
             }
-            PreviewButton { objectName: "savePreviewOutfit"; width: parent.width; height: 32; text: "Save outfit + name"; onClicked: { panel.saveOutfit(); outfitPopup.showSaved = true; } }
+            PreviewButton { objectName: "savePreviewOutfit"; width: parent.width; height: 32; text: qsTranslate("Studio", "Save outfit + name"); onClicked: { panel.saveOutfit(); outfitPopup.showSaved = true; } }
         }
         Item {
             x: 288; y: 18; width: outfitPopup.width - 306; height: outfitPopup.height - 78
             Row {
                 id: outfitTabs
                 spacing: 6
-                PreviewButton { width: 130; height: 32; text: "Available outfits"; checked: !outfitPopup.showSaved; onClicked: outfitPopup.showSaved = false }
-                PreviewButton { width: 130; height: 32; text: "Saved · " + panel.savedOutfits.length; checked: outfitPopup.showSaved; onClicked: outfitPopup.showSaved = true }
+                PreviewButton { width: 130; height: 32; text: qsTranslate("Studio", "Available outfits"); checked: !outfitPopup.showSaved; onClicked: outfitPopup.showSaved = false }
+                PreviewButton { width: 130; height: 32; text: qsTranslate("Studio", "Saved · ") + panel.savedOutfits.length; checked: outfitPopup.showSaved; onClicked: outfitPopup.showSaved = true }
             }
             TextField {
                 id: outfitSearch
                 objectName: "previewOutfitSearch"
                 anchors { left: parent.left; right: parent.right; top: outfitTabs.bottom; topMargin: 10 }
                 height: 32; visible: !outfitPopup.showSaved
-                placeholderText: "Find outfit ID…"
+                placeholderText: qsTranslate("Studio", "Find outfit ID…")
                 text: outfitPopup.outfitFilter
                 onTextEdited: outfitPopup.outfitFilter = text
                 color: Fluent.c("text"); placeholderTextColor: Fluent.c("muted"); font.family: Fluent.family()
@@ -800,9 +800,9 @@ Item {
                             source: panel.outfitSource(modelData.lookType, modelData.head, modelData.body, modelData.legs, modelData.feet)
                         }
                         Text { x: 86; y: 12; width: parent.width - 100; elide: Text.ElideRight; text: modelData.name || "Unnamed"; color: Fluent.c("text"); font.family: Fluent.family() }
-                        Text { x: 86; y: 32; text: "Outfit #" + modelData.lookType; color: Fluent.c("muted"); font.family: Fluent.family() }
-                        PreviewButton { x: 86; y: 54; width: 76; height: 28; text: "Use"; onClicked: panel.applyOutfit(modelData) }
-                        PreviewButton { x: 170; y: 54; width: 76; height: 28; text: "Delete"; onClicked: panel.removeOutfit(index) }
+                        Text { x: 86; y: 32; text: qsTranslate("Studio", "Outfit #") + modelData.lookType; color: Fluent.c("muted"); font.family: Fluent.family() }
+                        PreviewButton { x: 86; y: 54; width: 76; height: 28; text: qsTranslate("Studio", "Use"); onClicked: panel.applyOutfit(modelData) }
+                        PreviewButton { x: 170; y: 54; width: 76; height: 28; text: qsTranslate("Studio", "Delete"); onClicked: panel.removeOutfit(index) }
                     }
                 }
             }
@@ -812,11 +812,11 @@ Item {
         }
         Text {
             x: 18; y: outfitPopup.height - 33
-            text: "Changes apply to preview immediately"; color: Fluent.c("muted"); font.family: Fluent.family(); font.pixelSize: 11
+            text: qsTranslate("Studio", "Changes apply to preview immediately"); color: Fluent.c("muted"); font.family: Fluent.family(); font.pixelSize: 11
         }
         PreviewButton {
             x: outfitPopup.width - 114; y: outfitPopup.height - 39; width: 96; height: 28
-            text: "Done"; onClicked: outfitPopup.close()
+            text: qsTranslate("Studio", "Done"); onClicked: outfitPopup.close()
         }
     }
 

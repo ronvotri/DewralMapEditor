@@ -112,7 +112,7 @@ Item {
 
             DmeButton {
                 visible: root.timerService.ready === false && !root.timerService.loading
-                text: "Retry loading history"
+                text: qsTranslate("Studio", "Retry loading history")
                 onClicked: root.timerService.ensureLoaded()
             }
             StackLayout {
@@ -156,13 +156,13 @@ Item {
                     Row {
                         visible: root.showTimerDetails
                         spacing: 8
-                        DmeCheckBox { text: "Session checkpoints"; checked: root.timerService.checkpointEnabled; onClicked: root.timerService.checkpointEnabled = !checked }
-                        TimerLabel { anchors.verticalCenter: parent.verticalCenter; text: "Break reminder"; color: root.mutedText; font.pixelSize: 11 }
+                        DmeCheckBox { text: qsTranslate("Studio", "Session checkpoints"); checked: root.timerService.checkpointEnabled; onClicked: root.timerService.checkpointEnabled = !checked }
+                        TimerLabel { anchors.verticalCenter: parent.verticalCenter; text: qsTranslate("Studio", "Break reminder"); color: root.mutedText; font.pixelSize: 11 }
                         DmeSpinBox { width: 70; from: 0; to: 480; value: root.timerService.breakReminderMinutes; onValueModified: root.timerService.breakReminderMinutes = value }
-                        TimerLabel { anchors.verticalCenter: parent.verticalCenter; text: "min"; color: root.mutedText; font.pixelSize: 11 }
+                        TimerLabel { anchors.verticalCenter: parent.verticalCenter; text: qsTranslate("Studio", "min"); color: root.mutedText; font.pixelSize: 11 }
                     }
-                    DmeTextField { id: noteField; width: parent.width; visible: root.showTimerDetails && root.timerService.active; placeholderText: "Optional session note" }
-                    TimerLabel { visible: root.showTimerDetails; text: "SESSION SUMMARY"; color: root.mutedText; font.pixelSize: 10; font.bold: true; font.letterSpacing: 0.6 }
+                    DmeTextField { id: noteField; width: parent.width; visible: root.showTimerDetails && root.timerService.active; placeholderText: qsTranslate("Studio", "Optional session note") }
+                    TimerLabel { visible: root.showTimerDetails; text: qsTranslate("Studio", "SESSION SUMMARY"); color: root.mutedText; font.pixelSize: 10; font.bold: true; font.letterSpacing: 0.6 }
                     DmePanel {
                         visible: root.showTimerDetails
                         width: parent.width
@@ -170,24 +170,24 @@ Item {
                         Grid {
                             anchors { fill: parent; margins: 9 }
                             columns: 2; columnSpacing: 42; rowSpacing: 7
-                            TimerLabel { text: "Today   " + root.timerService.todayText; color: root.foreground; font.pixelSize: 11 }
-                            TimerLabel { text: "This week   " + root.timerService.weekText; color: root.foreground; font.pixelSize: 11 }
-                            TimerLabel { text: "This map   " + root.timerService.currentMapText; color: root.foreground; font.pixelSize: 11 }
-                            TimerLabel { text: "Total   " + root.timerService.totalText; color: root.foreground; font.pixelSize: 11 }
-                            TimerLabel { text: "Operations   " + root.timerService.operationCount; color: root.mutedText; font.pixelSize: 10 }
-                            TimerLabel { text: "Changed tiles   " + root.timerService.changedTileCount; color: root.mutedText; font.pixelSize: 10 }
+                            TimerLabel { text: qsTranslate("Studio", "Today   ") + root.timerService.todayText; color: root.foreground; font.pixelSize: 11 }
+                            TimerLabel { text: qsTranslate("Studio", "This week   ") + root.timerService.weekText; color: root.foreground; font.pixelSize: 11 }
+                            TimerLabel { text: qsTranslate("Studio", "This map   ") + root.timerService.currentMapText; color: root.foreground; font.pixelSize: 11 }
+                            TimerLabel { text: qsTranslate("Studio", "Total   ") + root.timerService.totalText; color: root.foreground; font.pixelSize: 11 }
+                            TimerLabel { text: qsTranslate("Studio", "Operations   ") + root.timerService.operationCount; color: root.mutedText; font.pixelSize: 10 }
+                            TimerLabel { text: qsTranslate("Studio", "Changed tiles   ") + root.timerService.changedTileCount; color: root.mutedText; font.pixelSize: 10 }
                         }
                     }
                     Row {
                         visible: root.showTimerDetails
                         spacing: 8
                         DmeCheckBox {
-                            text: "Idle-Pause"
+                            text: qsTranslate("Studio", "Idle-Pause")
                             checked: root.timerService.idlePauseMinutes > 0
                             onClicked: root.timerService.idlePauseMinutes = checked ? 0 : 15
                         }
                         DmeSpinBox { width: 70; from: 0; to: 120; value: root.timerService.idlePauseMinutes; onValueModified: root.timerService.idlePauseMinutes = value }
-                        TimerLabel { anchors.verticalCenter: parent.verticalCenter; text: "min"; color: root.mutedText; font.pixelSize: 11 }
+                        TimerLabel { anchors.verticalCenter: parent.verticalCenter; text: qsTranslate("Studio", "min"); color: root.mutedText; font.pixelSize: 11 }
                     }
                     Item { width: 1; height: 2 }
                     }
@@ -246,28 +246,28 @@ Item {
                         spacing: 5
                         Row {
                             spacing: 6
-                            DmeTextField { id: editTask; width: 190; placeholderText: "Task" }
-                            DmeTextField { id: editDuration; width: 105; placeholderText: "HH:MM:SS" }
+                            DmeTextField { id: editTask; width: 190; placeholderText: qsTranslate("Studio", "Task") }
+                            DmeTextField { id: editDuration; width: 105; placeholderText: qsTranslate("Studio", "HH:MM:SS") }
                         }
-                        DmeTextField { id: editNote; width: parent.width; placeholderText: "Note" }
+                        DmeTextField { id: editNote; width: parent.width; placeholderText: qsTranslate("Studio", "Note") }
                         Row {
                             spacing: 6
                             DmeButton {
-                                text: "Save changes"
+                                text: qsTranslate("Studio", "Save changes")
                                 onClicked: {
                                     var seconds = root.durationFromText(editDuration.text)
                                     if (seconds >= 0 && root.timerService.updateSession(root.selectedSession.id, editTask.text, editNote.text, seconds))
                                         root.selectedSession = null
                                 }
                             }
-                            DmeButton { text: "Delete"; onClicked: { root.timerService.removeSession(root.selectedSession.id); root.selectedSession = null } }
-                            DmeButton { text: "Cancel"; onClicked: root.selectedSession = null }
+                            DmeButton { text: qsTranslate("Studio", "Delete"); onClicked: { root.timerService.removeSession(root.selectedSession.id); root.selectedSession = null } }
+                            DmeButton { text: qsTranslate("Studio", "Cancel"); onClicked: root.selectedSession = null }
                         }
                     }
                     Row {
                         spacing: 8
-                        DmeButton { text: "Export CSV"; onClicked: if (csvDialog.ensureLoaded()) csvDialog.item.open() }
-                        DmeButton { text: "Export JSON"; onClicked: if (jsonDialog.ensureLoaded()) jsonDialog.item.open() }
+                        DmeButton { text: qsTranslate("Studio", "Export CSV"); onClicked: if (csvDialog.ensureLoaded()) csvDialog.item.open() }
+                        DmeButton { text: qsTranslate("Studio", "Export JSON"); onClicked: if (jsonDialog.ensureLoaded()) jsonDialog.item.open() }
                     }
                 }
                 }
@@ -302,7 +302,7 @@ Item {
 
     DmeConfirmDialog {
         id: removeTimerConfirm
-        title: "Delete timer"
+        title: qsTranslate("Studio", "Delete timer")
         message: "Delete timer \"" + root.pendingTimerRemoval
                  + "\", including its current run and recorded sessions?"
         onAccepted: {

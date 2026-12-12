@@ -17,8 +17,8 @@ DmeDialog {
         Row {
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: 8
-            DmeButton { text: "Yes"; width: 90; variant: "primary"; onClicked: { root.accepted(); root.close(); } }
-            DmeButton { text: "Cancel"; width: 90; onClicked: root.close() }
+            DmeButton { text: qsTranslate("Studio", "Yes"); width: 90; variant: "primary"; onClicked: { root.accepted(); root.close(); } }
+            DmeButton { text: qsTranslate("Studio", "Cancel"); width: 90; onClicked: root.close() }
         }
     }
 }

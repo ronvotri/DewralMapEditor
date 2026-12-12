@@ -49,7 +49,7 @@ Column {
 
     DmeButton {
         id: spawnButton
-        text: "Spawn brush"
+        text: qsTranslate("Studio", "Spawn brush")
         width: parent.width - 14
         checked: root.mapCtrl.spawnBrush
         onClicked: root.mapCtrl.spawnBrush = !root.mapCtrl.spawnBrush
@@ -62,7 +62,7 @@ Column {
 
         Text {
             id: spawntimeLabel
-            text: "Spawn time (s)"
+            text: qsTranslate("Studio", "Spawn time (s)")
             color: "#999"
             font.pixelSize: 11
             width: 80
@@ -84,7 +84,7 @@ Column {
 
         Text {
             id: spawnRadiusLabel
-            text: "Spawn radius"
+            text: qsTranslate("Studio", "Spawn radius")
             color: "#999"
             font.pixelSize: 11
             width: 80
@@ -230,7 +230,7 @@ Column {
                     text: creatureDelegate.familyExpanded ? "▾" : "▸"
                     font.pixelSize: Math.min(12, width)
                     ToolTip.visible: hovered
-                    ToolTip.text: creatureDelegate.familyExpanded ? "Collapse level variants" : "Expand exact server definitions"
+                    ToolTip.text: creatureDelegate.familyExpanded ? qsTranslate("Studio", "Collapse level variants") : qsTranslate("Studio", "Expand exact server definitions")
                     onClicked: creatureFilter.toggleFamily(creatureDelegate.name, creatureDelegate.isNpc)
                 }
                 ToolButton {
@@ -241,7 +241,7 @@ Column {
                     text: creatureDelegate.favorite ? "★" : "☆"
                     font.pixelSize: Math.min(12, width)
                     ToolTip.visible: hovered
-                    ToolTip.text: creatureDelegate.favorite ? "Remove favorite" : "Favorite this exact creature definition"
+                    ToolTip.text: creatureDelegate.favorite ? qsTranslate("Studio", "Remove favorite") : qsTranslate("Studio", "Favorite this exact creature definition")
                     onClicked: {
                         if (typeof root.app.toggleCreatureFavorite === "function") root.app.toggleCreatureFavorite(creatureDelegate.name,creatureDelegate.isNpc);
                     }
@@ -255,7 +255,7 @@ Column {
             width: parent.width - 30
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
-            text: quickSelector.currentIndex === 1 ? "No favorites in this category. Use ☆ on a creature definition."
+            text: quickSelector.currentIndex === 1 ? qsTranslate("Studio", "No favorites in this category. Use ☆ on a creature definition.")
                   : quickSelector.currentIndex === 2 ? "No recently used creatures in this category."
                   : root.filterMode === "npc"
                   ? "No NPCs loaded. Import NPC XML files from Tools > Monster and NPC Manager."

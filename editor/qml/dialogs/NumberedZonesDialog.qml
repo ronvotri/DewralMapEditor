@@ -11,7 +11,7 @@ DmeDialog {
     property int total: 0
     readonly property color fg: "#e0e0e0"
     readonly property color muted: "#b1b1b1"
-    title: "Numbered zones"
+    title: qsTranslate("Studio", "Numbered zones")
     width: 580
     onAboutToShow: {
         zoneId.value = mapView.numberedZoneId;
@@ -34,7 +34,7 @@ DmeDialog {
         Text { text: dialog.mapReader.canaryFormat ? "Canary zones" : "RME-ZONES"; color: dialog.fg; font { pixelSize: 14; bold: true } }
         DmeCheckBox {
             objectName: "zonesEnabled"
-            text: "Save numbered zones in this map"
+            text: qsTranslate("Studio", "Save numbered zones in this map")
             checked: dialog.mapReader.numberedZonesEnabled
             onClicked: dialog.mapReader.numberedZonesEnabled = !checked
         }
@@ -47,7 +47,7 @@ DmeDialog {
         }
         Row {
             spacing: 12
-            Text { anchors.verticalCenter: parent.verticalCenter; text: "Zone ID"; color: dialog.fg }
+            Text { anchors.verticalCenter: parent.verticalCenter; text: qsTranslate("Studio", "Zone ID"); color: dialog.fg }
             DmeSpinBox { id: zoneId; objectName: "zoneId"; width: 125; from: 0; to: 65535; value: 1 }
             DmeButton {
                 objectName: "paintZone"; text: zoneId.value === 0 ? "Clear zones brush" : "Paint zone"
@@ -58,11 +58,11 @@ DmeDialog {
         }
         Text {
             width: parent.width
-            text: "Paint adds this ID without replacing other zones. Ctrl + drag removes only this ID. ID 0 clears all zones on a tile."
+            text: qsTranslate("Studio", "Paint adds this ID without replacing other zones. Ctrl + drag removes only this ID. ID 0 clears all zones on a tile.")
             color: dialog.muted; font.pixelSize: 12; wrapMode: Text.WordWrap
         }
         DmeCheckBox {
-            text: "Show numbered zones on the map"
+            text: qsTranslate("Studio", "Show numbered zones on the map")
             checked: dialog.mapView.showNumberedZones
             onClicked: dialog.mapView.showNumberedZones = !checked
         }
@@ -71,14 +71,14 @@ DmeDialog {
             spacing: 12
             DmeCheckBox {
                 id: selectionOnly; objectName: "zonesSelectionOnly"
-                text: "Selection only"; onClicked: checked = !checked
+                text: qsTranslate("Studio", "Selection only"); onClicked: checked = !checked
                 anchors.verticalCenter: parent.verticalCenter
             }
-            DmeButton { objectName: "findZones"; text: "Find zones"; width: 110; onClicked: dialog.search() }
+            DmeButton { objectName: "findZones"; text: qsTranslate("Studio", "Find zones"); width: 110; onClicked: dialog.search() }
         }
         Text {
             width: parent.width
-            text: "ID 0 finds all zones. " + dialog.total + " tile(s)"
+            text: qsTranslate("Studio", "ID 0 finds all zones. ") + dialog.total + " tile(s)"
                   + (dialog.total > dialog.results.length ? " · showing first 1000" : "")
             color: dialog.muted; font.pixelSize: 12
         }
@@ -96,7 +96,7 @@ DmeDialog {
                     color: hover.containsMouse ? "#344752" : "transparent"
                     Text {
                         anchors { left: parent.left; leftMargin: 8; verticalCenter: parent.verticalCenter }
-                        text: "Zone " + row.modelData.zones + "    ·    " + row.modelData.x + ", " + row.modelData.y + ", " + row.modelData.z
+                        text: qsTranslate("Studio", "Zone ") + row.modelData.zones + "    ·    " + row.modelData.x + ", " + row.modelData.y + ", " + row.modelData.z
                         color: dialog.fg; font.pixelSize: 12
                     }
                     MouseArea {
@@ -104,10 +104,10 @@ DmeDialog {
                         onClicked: { dialog.mapView.centerOnPosition(row.modelData.x, row.modelData.y, row.modelData.z); dialog.close(); }
                     }
                 }
-                Text { anchors.centerIn: parent; visible: list.count === 0; text: "Find zones to jump to a tile"; color: dialog.muted; font.pixelSize: 12 }
+                Text { anchors.centerIn: parent; visible: list.count === 0; text: qsTranslate("Studio", "Find zones to jump to a tile"); color: dialog.muted; font.pixelSize: 12 }
             }
             DmeScrollBar { anchors { right: parent.right; top: parent.top; bottom: parent.bottom } flickable: list }
         }
-        DmeButton { text: "Close"; width: 100; anchors.right: parent.right; onClicked: dialog.close() }
+        DmeButton { text: qsTranslate("Studio", "Close"); width: 100; anchors.right: parent.right; onClicked: dialog.close() }
     }
 }

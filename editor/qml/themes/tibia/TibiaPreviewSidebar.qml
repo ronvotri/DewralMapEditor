@@ -287,7 +287,7 @@ Item {
         Column {
             id: sections; width: scroller.width - (scroller.contentHeight > scroller.height ? 13 : 0); spacing: 2
             Section {
-                objectName: "sidebarMinimapSection"; title: "Minimap"; inset: 6; rowSpacing: 2
+                objectName: "sidebarMinimapSection"; title: qsTranslate("Studio", "Minimap"); inset: 6; rowSpacing: 2
                 Item {
                     width: parent.width; height: 115
                     TibiaPreviewFrame {
@@ -318,21 +318,21 @@ Item {
                                 }
                             }
                         }
-                        ClassicButton { objectName: "sidebarMinimapZoomOut"; x: 0; y: 48; glyph: "zoom-out"; tip: "Zoom minimap out"; enabled: minimap.pxPerTile > 1; onClicked: minimap.pxPerTile = Math.max(1, minimap.pxPerTile - 1) }
-                        ClassicButton { objectName: "sidebarMinimapZoomIn"; x: 0; y: 71; glyph: "zoom-in"; tip: "Zoom minimap in"; enabled: minimap.pxPerTile < 8; onClicked: minimap.pxPerTile = Math.min(8, minimap.pxPerTile + 1) }
-                        ClassicButton { objectName: "sidebarMinimapFloorUp"; x: 23; y: 48; glyph: "floor-up"; tip: "Browse floor above"; enabled: minimap.focusFloor > 0; onClicked: root.minimapFloorOffset = minimap.focusFloor - 1 - root.controller.z }
-                        ClassicButton { objectName: "sidebarMinimapFloorDown"; x: 23; y: 71; glyph: "floor-down"; tip: "Browse floor below"; enabled: minimap.focusFloor < 15; onClicked: root.minimapFloorOffset = minimap.focusFloor + 1 - root.controller.z }
-                        ClassicButton { objectName: "sidebarMinimapCentre"; y: 93; width: 43; text: "Centre"; tip: "Centre minimap on the player"; onClicked: root.centreMinimap() }
+                        ClassicButton { objectName: "sidebarMinimapZoomOut"; x: 0; y: 48; glyph: "zoom-out"; tip: qsTranslate("Studio", "Zoom minimap out"); enabled: minimap.pxPerTile > 1; onClicked: minimap.pxPerTile = Math.max(1, minimap.pxPerTile - 1) }
+                        ClassicButton { objectName: "sidebarMinimapZoomIn"; x: 0; y: 71; glyph: "zoom-in"; tip: qsTranslate("Studio", "Zoom minimap in"); enabled: minimap.pxPerTile < 8; onClicked: minimap.pxPerTile = Math.min(8, minimap.pxPerTile + 1) }
+                        ClassicButton { objectName: "sidebarMinimapFloorUp"; x: 23; y: 48; glyph: "floor-up"; tip: qsTranslate("Studio", "Browse floor above"); enabled: minimap.focusFloor > 0; onClicked: root.minimapFloorOffset = minimap.focusFloor - 1 - root.controller.z }
+                        ClassicButton { objectName: "sidebarMinimapFloorDown"; x: 23; y: 71; glyph: "floor-down"; tip: qsTranslate("Studio", "Browse floor below"); enabled: minimap.focusFloor < 15; onClicked: root.minimapFloorOffset = minimap.focusFloor + 1 - root.controller.z }
+                        ClassicButton { objectName: "sidebarMinimapCentre"; y: 93; width: 43; text: qsTranslate("Studio", "Centre"); tip: qsTranslate("Studio", "Centre minimap on the player"); onClicked: root.centreMinimap() }
                     }
                 }
                 Column { width: parent.width; spacing: 0; VitalBar { objectName: "sidebarHealth" } VitalBar { objectName: "sidebarMana"; glyph: "mana" } }
             }
             Section {
-                id: playerSection; objectName: "sidebarPlayerSection"; title: "Player options"; glyph: "player"
+                id: playerSection; objectName: "sidebarPlayerSection"; title: qsTranslate("Studio", "Player options"); glyph: "player"
                 readonly property int labelWidth: 60
                 Row {
                     width: parent.width; spacing: 6
-                    Label { width: playerSection.labelWidth; height: nameField.height; text: "Name:" }
+                    Label { width: playerSection.labelWidth; height: nameField.height; text: qsTranslate("Studio", "Name:") }
                     ClassicField {
                         id: nameField; objectName: "sidebarPlayerName"; width: parent.width - playerSection.labelWidth - parent.spacing
                         text: root.settings.ingamePreviewPlayerName
@@ -342,7 +342,7 @@ Item {
                 }
                 Row {
                     width: parent.width; spacing: 6
-                    Label { width: playerSection.labelWidth; height: levelField.height; text: "Level:" }
+                    Label { width: playerSection.labelWidth; height: levelField.height; text: qsTranslate("Studio", "Level:") }
                     ClassicSpinBox {
                         id: levelField; objectName: "sidebarPlayerLevel"; width: parent.width - playerSection.labelWidth - parent.spacing
                         from: 1; to: 1000; value: root.settings.ingamePreviewPlayerLevel
@@ -351,7 +351,7 @@ Item {
                 }
                 Row {
                     width: parent.width; spacing: 6
-                    Label { width: playerSection.labelWidth; height: speedField.height; text: "Speed:" }
+                    Label { width: playerSection.labelWidth; height: speedField.height; text: qsTranslate("Studio", "Speed:") }
                     ClassicSpinBox {
                         id: speedField; objectName: "sidebarPlayerSpeed"; width: parent.width - playerSection.labelWidth - parent.spacing
                         from: 20; to: 3000; value: root.controller.speed
@@ -360,13 +360,13 @@ Item {
                 }
                 Row {
                     width: parent.width; height: 48; spacing: 6
-                    Label { width: playerSection.labelWidth; height: parent.height; text: "Outfit:" }
+                    Label { width: playerSection.labelWidth; height: parent.height; text: qsTranslate("Studio", "Outfit:") }
                     Item {
                         width: parent.width - playerSection.labelWidth - parent.spacing; height: parent.height
                         ClassicButton {
                             objectName: "sidebarPreviousOutfit"
                             anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
-                            width: 26; height: 24; labelFont: "ui"; text: "<"; tip: "Previous outfit"
+                            width: 26; height: 24; labelFont: "ui"; text: "<"; tip: qsTranslate("Studio", "Previous outfit")
                             onClicked: root.settings.ingamePreviewLookType = Math.max(1, root.settings.ingamePreviewLookType - 1)
                         }
                         Image {
@@ -379,26 +379,26 @@ Item {
                         ClassicButton {
                             objectName: "sidebarNextOutfit"
                             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-                            width: 26; height: 24; labelFont: "ui"; text: ">"; tip: "Next outfit"
+                            width: 26; height: 24; labelFont: "ui"; text: ">"; tip: qsTranslate("Studio", "Next outfit")
                             onClicked: root.settings.ingamePreviewLookType = Math.min(Math.max(1, Backend.datReader.outfitCount), root.settings.ingamePreviewLookType + 1)
                         }
                     }
                 }
                 ClassicButton {
                     objectName: "sidebarChooseOutfit"
-                    width: parent.width; height: 24; labelFont: "7"; text: "Choose outfit..."
+                    width: parent.width; height: 24; labelFont: "7"; text: qsTranslate("Studio", "Choose outfit...")
                     onClicked: root.outfitRequested()
                 }
             }
             Section {
-                id: settingsSection; objectName: "sidebarSettingsSection"; title: "Preview settings"; glyph: "settings"; inset: 6
+                id: settingsSection; objectName: "sidebarSettingsSection"; title: qsTranslate("Studio", "Preview settings"); glyph: "settings"; inset: 6
                 Section {
-                    id: weatherSection; objectName: "sidebarWeatherSection"; title: "Weather"; glyph: "weather"; expanded: false
+                    id: weatherSection; objectName: "sidebarWeatherSection"; title: qsTranslate("Studio", "Weather"); glyph: "weather"; expanded: false
                     readonly property int labelWidth: 56
                     readonly property int valueWidth: 59
-                    ClassicCheckBox { objectName: "sidebarWeatherEnabled"; text: "Enable weather"; checked: root.settings.previewWeatherEnabled; onClicked: root.settings.previewWeatherEnabled = !checked }
+                    ClassicCheckBox { objectName: "sidebarWeatherEnabled"; text: qsTranslate("Studio", "Enable weather"); checked: root.settings.previewWeatherEnabled; onClicked: root.settings.previewWeatherEnabled = !checked }
                     Repeater {
-                        model: [{label: "Rain", key: "Rain"}, {label: "Storm", key: "Storm"}, {label: "Snow", key: "Snow"}, {label: "Fog", key: "Fog"}, {label: "Leaves", key: "Leaves"}, {label: "Fireflies", key: "Fireflies"}, {label: "Wind", key: "Wind"}]
+                        model: [{label: qsTranslate("Studio", "Rain"), key: "Rain"}, {label: qsTranslate("Studio", "Storm"), key: "Storm"}, {label: qsTranslate("Studio", "Snow"), key: "Snow"}, {label: qsTranslate("Studio", "Fog"), key: "Fog"}, {label: qsTranslate("Studio", "Leaves"), key: "Leaves"}, {label: qsTranslate("Studio", "Fireflies"), key: "Fireflies"}, {label: qsTranslate("Studio", "Wind"), key: "Wind"}]
                         delegate: Row {
                             required property var modelData
                             width: parent.width; spacing: 5; height: 18
@@ -424,7 +424,7 @@ Item {
                     }
                     Row {
                         width: parent.width; spacing: 5
-                        Label { width: weatherSection.labelWidth; height: qualityBox.height; text: "Quality:" }
+                        Label { width: weatherSection.labelWidth; height: qualityBox.height; text: qsTranslate("Studio", "Quality:") }
                         ClassicComboBox {
                             id: qualityBox; objectName: "sidebarWeatherQuality"
                             width: parent.width - weatherSection.labelWidth - parent.spacing
@@ -437,18 +437,18 @@ Item {
                     }
                 }
                 Section {
-                    objectName: "sidebarVisibilitySection"; title: "Visibility"; glyph: "visibility"; expanded: false
-                    ClassicCheckBox { objectName: "sidebarShowCreatures"; text: "Show creatures"; checked: root.settings.ingamePreviewShowCreatures; onClicked: root.settings.ingamePreviewShowCreatures = !checked }
-                    ClassicCheckBox { objectName: "sidebarShowItems"; text: "Show items"; checked: root.settings.ingamePreviewShowItems; onClicked: root.settings.ingamePreviewShowItems = !checked }
-                    ClassicCheckBox { objectName: "sidebarAnimateItems"; text: "Animate items"; checked: root.settings.ingamePreviewAnimateItems; onClicked: root.settings.ingamePreviewAnimateItems = !checked }
-                    ClassicCheckBox { objectName: "sidebarShowBorders"; text: "Show borders"; checked: root.settings.ingamePreviewShowBorders; onClicked: root.settings.ingamePreviewShowBorders = !checked }
+                    objectName: "sidebarVisibilitySection"; title: qsTranslate("Studio", "Visibility"); glyph: "visibility"; expanded: false
+                    ClassicCheckBox { objectName: "sidebarShowCreatures"; text: qsTranslate("Studio", "Show creatures"); checked: root.settings.ingamePreviewShowCreatures; onClicked: root.settings.ingamePreviewShowCreatures = !checked }
+                    ClassicCheckBox { objectName: "sidebarShowItems"; text: qsTranslate("Studio", "Show items"); checked: root.settings.ingamePreviewShowItems; onClicked: root.settings.ingamePreviewShowItems = !checked }
+                    ClassicCheckBox { objectName: "sidebarAnimateItems"; text: qsTranslate("Studio", "Animate items"); checked: root.settings.ingamePreviewAnimateItems; onClicked: root.settings.ingamePreviewAnimateItems = !checked }
+                    ClassicCheckBox { objectName: "sidebarShowBorders"; text: qsTranslate("Studio", "Show borders"); checked: root.settings.ingamePreviewShowBorders; onClicked: root.settings.ingamePreviewShowBorders = !checked }
                 }
                 Section {
-                    objectName: "sidebarLightingSection"; title: "Lighting"; glyph: "lighting"; expanded: false
-                    ClassicCheckBox { objectName: "sidebarLightingEnabled"; text: "Enable lighting"; checked: root.settings.ingamePreviewLighting; onClicked: root.settings.ingamePreviewLighting = !checked }
-                    Label { width: parent.width; text: "Ambient: " + root.mapView.lightAmbient }
+                    objectName: "sidebarLightingSection"; title: qsTranslate("Studio", "Lighting"); glyph: "lighting"; expanded: false
+                    ClassicCheckBox { objectName: "sidebarLightingEnabled"; text: qsTranslate("Studio", "Enable lighting"); checked: root.settings.ingamePreviewLighting; onClicked: root.settings.ingamePreviewLighting = !checked }
+                    Label { width: parent.width; text: qsTranslate("Studio", "Ambient: ") + root.mapView.lightAmbient }
                     ClassicSlider { objectName: "sidebarAmbient"; width: parent.width; from: 0; to: 255; value: root.mapView.lightAmbient; onMoved: root.mapView.lightAmbient = Math.round(value) }
-                    ClassicButton { objectName: "sidebarLightColor"; width: parent.width; text: "Light color..."; onClicked: root.lightColorRequested() }
+                    ClassicButton { objectName: "sidebarLightColor"; width: parent.width; text: qsTranslate("Studio", "Light color..."); onClicked: root.lightColorRequested() }
                 }
             }
         }

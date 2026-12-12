@@ -12,7 +12,7 @@ DmeDialog {
     property int selectedIndex: -1
     property var selectedWaypoint: null
 
-    title: "Waypoints"
+    title: qsTranslate("Studio", "Waypoints")
     width: 390
 
     function refresh(keepIndex) {
@@ -141,12 +141,12 @@ DmeDialog {
             spacing: 6
 
             DmeButton {
-                text: "Add"
+                text: qsTranslate("Studio", "Add")
                 width: 90
                 onClicked: dialog.refresh(Backend.otbmReader.addWaypoint())
             }
             DmeButton {
-                text: "Remove"
+                text: qsTranslate("Studio", "Remove")
                 width: 90
                 enabled: dialog.selectedIndex >= 0
                 onClicked: {
@@ -157,7 +157,7 @@ DmeDialog {
         }
 
         Text {
-            text: "Name"
+            text: qsTranslate("Studio", "Name")
             color: "#999"
             font.pixelSize: 11
         }
@@ -169,7 +169,7 @@ DmeDialog {
         }
 
         Text {
-            text: "Position"
+            text: qsTranslate("Studio", "Position")
             color: "#999"
             font.pixelSize: 11
         }
@@ -201,7 +201,7 @@ DmeDialog {
                 onValueModified: dialog.applyPosition()
             }
             DmeButton {
-                text: "Go To"
+                text: qsTranslate("Studio", "Go To")
                 width: 80
                 enabled: dialog.selectedIndex >= 0
                 onClicked: dialog.mapCtrl.centerOnPosition(
@@ -214,7 +214,7 @@ DmeDialog {
             anchors.horizontalCenter: parent.horizontalCenter
 
             DmeButton {
-                text: "Close"
+                text: qsTranslate("Studio", "Close")
                 width: 90
                 onClicked: {
                     dialog.commitName();

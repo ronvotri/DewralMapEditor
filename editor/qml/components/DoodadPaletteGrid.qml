@@ -281,14 +281,14 @@ Item {
         id: prefabMenu
         property string prefabName: ""
         Action {
-            text: "Delete prefab"
+            text: qsTranslate("Studio", "Delete prefab")
             onTriggered: deleteConfirm.open()
         }
     }
 
     DmeConfirmDialog {
         id: deleteConfirm
-        title: "Delete Prefab"
+        title: qsTranslate("Studio", "Delete Prefab")
         message: "Delete prefab \"" + prefabMenu.prefabName + "\"?"
         onAccepted: Backend.brushStore.deletePrefab(prefabMenu.prefabName)
     }

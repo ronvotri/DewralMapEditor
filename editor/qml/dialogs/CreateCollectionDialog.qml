@@ -17,7 +17,7 @@ DmeDialog {
     readonly property color textColor: "#C9D1D9"
     signal collectionCreated(string name, int firstServerId)
 
-    title: "Create Collection"
+    title: qsTranslate("Studio", "Create Collection")
     width: Math.min(620, Overlay.overlay.width - 32)
     height: Math.min(540, Overlay.overlay.height - 32)
 
@@ -72,7 +72,7 @@ DmeDialog {
     contentItem: ColumnLayout {
         spacing: 10
         Text {
-            text: "Collection name"
+            text: qsTranslate("Studio", "Collection name")
             color: dialog.textColor
             font.pixelSize: 12
         }
@@ -80,7 +80,7 @@ DmeDialog {
             id: collectionName
             objectName: "collectionName"
             Layout.fillWidth: true
-            placeholderText: "e.g. Cave decorations"
+            placeholderText: qsTranslate("Studio", "e.g. Cave decorations")
             onAccepted: dialog.commit()
         }
         RowLayout {
@@ -93,7 +93,7 @@ DmeDialog {
             }
             DmeButton {
                 objectName: "resetCollectionItems"
-                text: "Reset items"
+                text: qsTranslate("Studio", "Reset items")
                 implicitWidth: 100
                 onClicked: dialog.pendingServerIds = dialog.originalServerIds.slice()
             }
@@ -140,7 +140,7 @@ DmeDialog {
                     Text {
                         x: 5; y: 70
                         width: parent.width - 10
-                        text: "ID " + cell.modelData
+                        text: qsTranslate("Studio", "ID ") + cell.modelData
                         horizontalAlignment: Text.AlignHCenter
                         color: dialog.textColor
                         font.pixelSize: 10
@@ -152,7 +152,7 @@ DmeDialog {
                         width: 22; height: 22
                         text: "×"
                         onClicked: dialog.removeItem(cell.modelData)
-                        ToolTip.text: "Exclude from collection"
+                        ToolTip.text: qsTranslate("Studio", "Exclude from collection")
                         ToolTip.visible: hover.hovered
                         HoverHandler { id: hover }
                     }
@@ -167,7 +167,7 @@ DmeDialog {
         }
         Text {
             Layout.fillWidth: true
-            text: "Includes ground and items from every selected tile. Use × to exclude an item."
+            text: qsTranslate("Studio", "Includes ground and items from every selected tile. Use × to exclude an item.")
             color: dialog.textColor
             font.pixelSize: 11
             wrapMode: Text.WordWrap
@@ -184,14 +184,14 @@ DmeDialog {
             Layout.alignment: Qt.AlignRight
             DmeButton {
                 objectName: "saveCollection"
-                text: "Create collection"
+                text: qsTranslate("Studio", "Create collection")
                 implicitWidth: 140
                 enabled: dialog.pendingServerIds.length > 0
                 onClicked: dialog.commit()
             }
             DmeButton {
                 objectName: "cancelCollection"
-                text: "Cancel"
+                text: qsTranslate("Studio", "Cancel")
                 implicitWidth: 90
                 onClicked: dialog.close()
             }

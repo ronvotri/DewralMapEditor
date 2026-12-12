@@ -121,7 +121,7 @@ Control {
 
         spacing: 6
 
-        BrushButton {objectName: "mapBrushToggle";svgIcon: "brush";text: "Pędzel z wzorca";checked: bar.sessionActive;onClicked: {if(bar.sessionActive)bar.session.endOnMap();else bar.activationRequested();}}
+        BrushButton {objectName: "mapBrushToggle";svgIcon: "brush";text: qsTranslate("Studio", "Pędzel z wzorca");checked: bar.sessionActive;onClicked: {if(bar.sessionActive)bar.session.endOnMap();else bar.activationRequested();}}
 
         BrushButton {objectName: "mapBrushStyle";visible: bar.sessionActive;width: Math.min(220,bar.width-16);text: bar.styleName;dropdown: true;previewSource: bar.session?bar.session.styleIcon(bar.session.styleId):"";enabled: !bar.locked;onClicked: stylePicker.open()}
 
@@ -129,13 +129,13 @@ Control {
 
             visible: bar.sessionActive;spacing: 2
 
-            BrushButton {objectName: "mapBrushCorridor";svgIcon: "path";helpText: "Ścieżka — przeciągnij, aby narysować korytarz";text: "Ścieżka";checked: bar.mapView.generationPaintMode===3;enabled: !!bar.session&&!!bar.session.styleId&&!bar.locked;onClicked: bar.session.armBrush(3)}
+            BrushButton {objectName: "mapBrushCorridor";svgIcon: "path";helpText: "Ścieżka — przeciągnij, aby narysować korytarz";text: qsTranslate("Studio", "Ścieżka");checked: bar.mapView.generationPaintMode===3;enabled: !!bar.session&&!!bar.session.styleId&&!bar.locked;onClicked: bar.session.armBrush(3)}
 
-            BrushButton {objectName: "mapBrushRoom";svgIcon: "area";helpText: "Obszar — maluj większe, nieregularne powierzchnie";text: "Obszar";checked: bar.mapView.generationPaintMode===4;enabled: !!bar.session&&!!bar.session.styleId&&!bar.locked;onClicked: {if(bar.session.brushWidthValue<11)bar.session.setMapWidth(17);bar.session.armBrush(4)}}
+            BrushButton {objectName: "mapBrushRoom";svgIcon: "area";helpText: "Obszar — maluj większe, nieregularne powierzchnie";text: qsTranslate("Studio", "Obszar");checked: bar.mapView.generationPaintMode===4;enabled: !!bar.session&&!!bar.session.styleId&&!bar.locked;onClicked: {if(bar.session.brushWidthValue<11)bar.session.setMapWidth(17);bar.session.armBrush(4)}}
 
-            BrushButton {objectName: "mapBrushReshape";svgIcon: "reshape";text: "Zwężaj";helpText: "Przebudowa — zamykaj fragmenty komory i dopasuj ściany";checked: bar.mapView.generationPaintMode===6;enabled: !!bar.session&&!!bar.session.styleId&&!bar.locked;onClicked: bar.session.armBrush(6)}
+            BrushButton {objectName: "mapBrushReshape";svgIcon: "reshape";text: qsTranslate("Studio", "Zwężaj");helpText: "Przebudowa — zamykaj fragmenty komory i dopasuj ściany";checked: bar.mapView.generationPaintMode===6;enabled: !!bar.session&&!!bar.session.styleId&&!bar.locked;onClicked: bar.session.armBrush(6)}
 
-            BrushButton {objectName: "mapBrushPrefab";svgIcon: "prefab";helpText: "Prefab — wstaw cały zapisany układ";text: "Struktura";checked: bar.mapView.generationPaintMode===5;enabled: !!bar.session&&bar.session.brushPrefabs.length>0&&!bar.locked;onClicked: bar.session.armBrush(5)}
+            BrushButton {objectName: "mapBrushPrefab";svgIcon: "prefab";helpText: "Prefab — wstaw cały zapisany układ";text: qsTranslate("Studio", "Struktura");checked: bar.mapView.generationPaintMode===5;enabled: !!bar.session&&bar.session.brushPrefabs.length>0&&!bar.locked;onClicked: bar.session.armBrush(5)}
 
         }
 
@@ -143,27 +143,27 @@ Control {
 
             visible: bar.sessionActive;spacing: 6
 
-            Label {height: 30;verticalAlignment: Text.AlignVCenter;text: "Rozmiar";color: Colors.c("muted");font.pixelSize: 11}
+            Label {height: 30;verticalAlignment: Text.AlignVCenter;text: qsTranslate("Studio", "Rozmiar");color: Colors.c("muted");font.pixelSize: 11}
 
             SpinBox {objectName: "mapBrushWidth";width: 90;height: 30;from: 3;to: 63;value: bar.session?bar.session.brushWidthValue:7;editable: true;enabled: !bar.locked;onValueModified: bar.session.setMapWidth(value)}
 
         }
 
-        BrushButton {objectName: "pickMapBrushSource";svgIcon: "select";helpText: "Zaznacz gotowy fragment mapy do nauki wzorca";visible: bar.sessionActive;text: "Zaznacz wzorzec";enabled: !bar.locked;onClicked: bar.session.pickMapExample()}
+        BrushButton {objectName: "pickMapBrushSource";svgIcon: "select";helpText: "Zaznacz gotowy fragment mapy do nauki wzorca";visible: bar.sessionActive;text: qsTranslate("Studio", "Zaznacz wzorzec");enabled: !bar.locked;onClicked: bar.session.pickMapExample()}
 
-        BrushButton {objectName: "learnMapBrushSource";svgIcon: "learn";helpText: "Zapamiętaj zaznaczenie jako nowy wzorzec";visible: bar.sessionActive;text: "Zapamiętaj";enabled: !!bar.session&&bar.mapView.selectionCount>0&&!bar.locked;onClicked: bar.session.learnMapSelection()}
+        BrushButton {objectName: "learnMapBrushSource";svgIcon: "learn";helpText: "Zapamiętaj zaznaczenie jako nowy wzorzec";visible: bar.sessionActive;text: qsTranslate("Studio", "Zapamiętaj");enabled: !!bar.session&&bar.mapView.selectionCount>0&&!bar.locked;onClicked: bar.session.learnMapSelection()}
 
         ComboBox {visible: bar.sessionActive&&bar.mapView.generationPaintMode===5;width: 180;height: 30;model: bar.session?bar.session.brushPrefabs:[];textRole: "name";currentIndex: bar.session?bar.session.selectedPrefabIndex:-1;onActivated: bar.session.choosePrefab(currentIndex)}
 
-        SpinBox {visible: bar.sessionActive&&bar.mapView.generationPaintMode===5;width: 80;height: 30;from: 1;to: 32;value: bar.session?bar.session.structureSpan:1;onValueModified: bar.session.structureSpan=value;ToolTip.visible: hovered;ToolTip.text: "Długość powtarzanej części struktury"}
+        SpinBox {visible: bar.sessionActive&&bar.mapView.generationPaintMode===5;width: 80;height: 30;from: 1;to: 32;value: bar.session?bar.session.structureSpan:1;onValueModified: bar.session.structureSpan=value;ToolTip.visible: hovered;ToolTip.text: qsTranslate("Studio", "Długość powtarzanej części struktury")}
 
-        BrushButton {objectName: "mapBrushOptions";svgIcon: "settings";visible: bar.sessionActive;text: "Ustawienia";dropdown: true;enabled: !bar.locked;onClicked: options.open()}
+        BrushButton {objectName: "mapBrushOptions";svgIcon: "settings";visible: bar.sessionActive;text: qsTranslate("Studio", "Ustawienia");dropdown: true;enabled: !bar.locked;onClicked: options.open()}
 
-        BrushButton {objectName: "mapBrushLibrary";svgIcon: "library";visible: bar.sessionActive;text: "Biblioteka";enabled: !bar.locked;onClicked: bar.session.openLibrary()}
+        BrushButton {objectName: "mapBrushLibrary";svgIcon: "library";visible: bar.sessionActive;text: qsTranslate("Studio", "Biblioteka");enabled: !bar.locked;onClicked: bar.session.openLibrary()}
 
-        BrushButton {objectName: "closeMapBrush";svgIcon: "close";visible: bar.sessionActive;text: "Wyłącz pędzel";onClicked: bar.session.endOnMap()}
+        BrushButton {objectName: "closeMapBrush";svgIcon: "close";visible: bar.sessionActive;text: qsTranslate("Studio", "Wyłącz pędzel");onClicked: bar.session.endOnMap()}
 
-        Label {visible: !bar.sessionActive;height: 30;verticalAlignment: Text.AlignVCenter;text: "Maluj na podstawie fragmentów swojej mapy";color: Colors.c("muted");font.pixelSize: 11;width: Math.min(300,bar.width-16);elide: Text.ElideRight}
+        Label {visible: !bar.sessionActive;height: 30;verticalAlignment: Text.AlignVCenter;text: qsTranslate("Studio", "Maluj na podstawie fragmentów swojej mapy");color: Colors.c("muted");font.pixelSize: 11;width: Math.min(300,bar.width-16);elide: Text.ElideRight}
 
     }
 
@@ -179,7 +179,7 @@ Control {
 
         Label {objectName: "mapBrushStatus";Layout.fillWidth: true;maximumLineCount: 2;wrapMode: Text.WordWrap;elide: Text.ElideRight;color: Colors.c("muted");font.pixelSize: 11;text: bar.session?(bar.session.library.busy?(bar.session.quickLearning?"Zapamiętuję wzorzec…":"Przygotowuję teren…"):bar.session.message):"";ToolTip.visible: statusHover.hovered;ToolTip.text: text;HoverHandler {id: statusHover}}
 
-        Label {visible: bar.width>1000;text: "LPM — maluj    Ctrl+Z — cofnij    Esc — zakończ";color: Colors.c("muted");font.pixelSize: 11}
+        Label {visible: bar.width>1000;text: qsTranslate("Studio", "LPM — maluj    Ctrl+Z — cofnij    Esc — zakończ");color: Colors.c("muted");font.pixelSize: 11}
 
     }
 
@@ -203,7 +203,7 @@ Control {
 
             spacing: 6
 
-            Label {text: "Twoje wzorce";color: Colors.c("text");font.bold: true;padding: 6}
+            Label {text: qsTranslate("Studio", "Twoje wzorce");color: Colors.c("text");font.bold: true;padding: 6}
 
             ScrollView {
 
@@ -243,9 +243,9 @@ Control {
 
             }
 
-            Label {visible: !!bar.session&&!bar.session.styles.length;width: parent.width;wrapMode: Text.WordWrap;text: "Zaznacz gotowy fragment mapy i kliknij Zapamiętaj.";color: Colors.c("muted");padding: 6}
+            Label {visible: !!bar.session&&!bar.session.styles.length;width: parent.width;wrapMode: Text.WordWrap;text: qsTranslate("Studio", "Zaznacz gotowy fragment mapy i kliknij Zapamiętaj.");color: Colors.c("muted");padding: 6}
 
-            BrushButton {text: "Pobierz nowy wzorzec z mapy";width: parent.width;onClicked: {stylePicker.close();bar.session.pickMapExample()}}
+            BrushButton {text: qsTranslate("Studio", "Pobierz nowy wzorzec z mapy");width: parent.width;onClicked: {stylePicker.close();bar.session.pickMapExample()}}
 
         }
 
@@ -269,9 +269,9 @@ Control {
 
             spacing: 8
 
-            Label {text: "Kształt i teren";color: Colors.c("text");font.bold: true}
+            Label {text: qsTranslate("Studio", "Kształt i teren");color: Colors.c("text");font.bold: true}
 
-            Label {text: "Nieregularność: "+(bar.session?bar.session.roughnessValue:35)+"%";color: Colors.c("muted")}
+            Label {text: qsTranslate("Studio", "Nieregularność: ")+(bar.session?bar.session.roughnessValue:35)+"%";color: Colors.c("muted")}
 
             Slider {
                 id: roughnessSlider
@@ -279,9 +279,9 @@ Control {
                 TibiaSkin.TibiaSliderSkin { control: roughnessSlider }
             }
 
-            CheckBox {text: "Zastępuj teren pod pędzlem";checked: !!bar.session&&bar.session.replaceTerrain;palette.windowText: Colors.c("text");onToggled: bar.session.setReplaceTerrain(checked)}
+            CheckBox {text: qsTranslate("Studio", "Zastępuj teren pod pędzlem");checked: !!bar.session&&bar.session.replaceTerrain;palette.windowText: Colors.c("text");onToggled: bar.session.setReplaceTerrain(checked)}
 
-            BrushButton {text: "Użyj zaznaczonego podłoża jako wnętrza";enabled: bar.mapView.selectionCount>0;onClicked: {
+            BrushButton {text: qsTranslate("Studio", "Użyj zaznaczonego podłoża jako wnętrza");enabled: bar.mapView.selectionCount>0;onClicked: {
 
                 const sample=bar.mapView.generationExample();let ground=0;
 
@@ -295,7 +295,7 @@ Control {
 
             }}
 
-            Label {Layout.fillWidth: true;wrapMode: Text.WordWrap;text: "Puszczenie myszy zapisuje pociągnięcie. Ctrl+Z cofa teren razem z brzegami.";color: Colors.c("muted");font.pixelSize: 11}
+            Label {Layout.fillWidth: true;wrapMode: Text.WordWrap;text: qsTranslate("Studio", "Puszczenie myszy zapisuje pociągnięcie. Ctrl+Z cofa teren razem z brzegami.");color: Colors.c("muted");font.pixelSize: 11}
 
         }
 

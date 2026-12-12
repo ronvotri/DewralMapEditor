@@ -354,7 +354,7 @@ Rectangle {
             hoverEnabled: true
             ToolTip.visible: hovered
             ToolTip.delay: 650
-            ToolTip.text: "Brightness"
+            ToolTip.text: qsTranslate("Studio", "Brightness")
             width: root.tibiaUi ? 166 : 130; height: root.commandHeight
             from: 0; to: 255; stepSize: 1
             focusPolicy: Qt.NoFocus
@@ -415,7 +415,7 @@ Rectangle {
                 Loader { anchors.fill: parent; active: root.tibiaUi; sourceComponent: TibiaSkin.TibiaClassicFrame { kind: "field" } }
             }
             Accessible.name: "Light color"
-            ToolTip.visible: hovered; ToolTip.delay: 650; ToolTip.text: "Choose light color"
+            ToolTip.visible: hovered; ToolTip.delay: 650; ToolTip.text: qsTranslate("Studio", "Choose light color")
         }
     }
     MouseArea {
@@ -434,7 +434,7 @@ Rectangle {
         contentItem: LightingControls { id: lightingControls; mapView: root.mapView; paletteOnly: true }
         background: Loader {
             sourceComponent: root.tibiaUi ? classicColorFrame : modernColorFrame
-            Component { id: classicColorFrame; TibiaSkin.TibiaWindowFrame { caption: "Light color"; centerCaption: true; movable: false; onCloseRequested: lightingPopup.close() } }
+            Component { id: classicColorFrame; TibiaSkin.TibiaWindowFrame { caption: qsTranslate("Studio", "Light color"); centerCaption: true; movable: false; onCloseRequested: lightingPopup.close() } }
             Component { id: modernColorFrame; Rectangle { color: Colors.c("cell"); border.color: Colors.c("border") } }
         }
         onClosed: root.mapView.forceActiveFocus()

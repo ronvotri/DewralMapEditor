@@ -51,9 +51,9 @@ Item {
         Grid {
             width: parent.width; columns: 2; columnSpacing: 10; rowSpacing: 10; visible: root.service.linked
             Repeater {
-                model: [{label:"Active time",key:"activeMs",time:true},{label:"AFK time",key:"idleMs",time:true},
-                        {label:"Edits",key:"edits"},{label:"Tile changes",key:"tiles"},
-                        {label:"Saves",key:"saves"},{label:"Save errors",key:"saveErrors"}]
+                model: [{label:qsTranslate("Studio", "Active time"),key:"activeMs",time:true},{label:qsTranslate("Studio", "AFK time"),key:"idleMs",time:true},
+                        {label:qsTranslate("Studio", "Edits"),key:"edits"},{label:qsTranslate("Studio", "Tile changes"),key:"tiles"},
+                        {label:qsTranslate("Studio", "Saves"),key:"saves"},{label:qsTranslate("Studio", "Save errors"),key:"saveErrors"}]
                 delegate: Rectangle {
                     required property var modelData
                     width: (content.width-10)/2; height: 72; radius: 5
@@ -88,8 +88,8 @@ Item {
         Row {
             spacing: 8
             DmeButton { text: root.service.linked ? "Account" : "Connect account"; height: 32; onClicked: root.accountRequested() }
-            DmeButton { text: "Refresh"; height: 32; visible: root.service.linked; enabled: !root.service.summaryLoading; onClicked: root.service.refreshSummary() }
-            DmeButton { text: "Full report ↗"; height: 32; visible: root.service.linked; enabled: root.service.serverUrl.length>0; onClicked: Qt.openUrlExternally(root.service.serverUrl) }
+            DmeButton { text: qsTranslate("Studio", "Refresh"); height: 32; visible: root.service.linked; enabled: !root.service.summaryLoading; onClicked: root.service.refreshSummary() }
+            DmeButton { text: qsTranslate("Studio", "Full report ↗"); height: 32; visible: root.service.linked; enabled: root.service.serverUrl.length>0; onClicked: Qt.openUrlExternally(root.service.serverUrl) }
         }
     }
 }

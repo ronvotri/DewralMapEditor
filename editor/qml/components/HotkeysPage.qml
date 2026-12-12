@@ -39,10 +39,10 @@ ColumnLayout {
         }
     }
 
-    Text { text: "Hotkeys"; color: page.textColor; font { pixelSize: 18; bold: true } }
+    Text { text: qsTranslate("Studio", "Hotkeys"); color: page.textColor; font { pixelSize: 18; bold: true } }
     Text {
         Layout.fillWidth: true
-        text: "Click a shortcut to change it. Changes are saved automatically."
+        text: qsTranslate("Studio", "Click a shortcut to change it. Changes are saved automatically.")
         wrapMode: Text.WordWrap
         color: page.mutedColor
         font.pixelSize: 11
@@ -54,11 +54,11 @@ ColumnLayout {
             id: search
             objectName: "hotkeySearch"
             Layout.fillWidth: true
-            placeholderText: "Search commands or shortcuts…"
+            placeholderText: qsTranslate("Studio", "Search commands or shortcuts…")
         }
         DmeButton {
             objectName: "resetAllHotkeys"
-            text: "Restore all defaults"
+            text: qsTranslate("Studio", "Restore all defaults")
             Layout.preferredWidth: 145
             onClicked: { page.hotkeys.resetAll(); page.feedback = "Default hotkeys restored."; }
         }
@@ -168,7 +168,7 @@ ColumnLayout {
                             Accessible.name: "Restore default for " + row.modelData.label
                             HoverHandler { id: resetHover }
                             ToolTip.visible: resetHover.hovered
-                            ToolTip.text: "Restore default shortcut"
+                            ToolTip.text: qsTranslate("Studio", "Restore default shortcut")
                             enabled: row.modelData.editable
                                      && row.modelData.shortcut !== row.modelData.defaultShortcut
                             onClicked: page.feedback = page.hotkeys.resetShortcut(row.modelData.id)
@@ -179,7 +179,7 @@ ColumnLayout {
             Text {
                 anchors.centerIn: parent
                 visible: commandList.count === 0
-                text: "No matching commands."
+                text: qsTranslate("Studio", "No matching commands.")
                 color: page.mutedColor
                 font.pixelSize: 12
             }
@@ -192,7 +192,7 @@ ColumnLayout {
 
     Text {
         Layout.fillWidth: true
-        text: "Preview walking keys apply while the in-game preview has focus. Fixed controls handle navigation and cancelling."
+        text: qsTranslate("Studio", "Preview walking keys apply while the in-game preview has focus. Fixed controls handle navigation and cancelling.")
         wrapMode: Text.WordWrap
         color: page.mutedColor
         font.pixelSize: 10
@@ -201,7 +201,7 @@ ColumnLayout {
     DmeDialog {
         id: captureDialog
         objectName: "hotkeyCaptureDialog"
-        title: "Change hotkey"
+        title: qsTranslate("Studio", "Change hotkey")
         width: 420
         height: 270
         property string commandId: ""
@@ -253,7 +253,7 @@ ColumnLayout {
                     font { pixelSize: 13; bold: true }
                     wrapMode: Text.WordWrap
                 }
-                Text { text: "Press the new shortcut (for example Ctrl+G)."; color: page.mutedColor; font.pixelSize: 11 }
+                Text { text: qsTranslate("Studio", "Press the new shortcut (for example Ctrl+G)."); color: page.mutedColor; font.pixelSize: 11 }
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 44
@@ -276,7 +276,7 @@ ColumnLayout {
             spacing: 8
             DmeButton {
                 objectName: "clearHotkey"
-                text: "Clear"
+                text: qsTranslate("Studio", "Clear")
                 onClicked: {
                     captureDialog.candidate = "";
                     captureDialog.error = "";
@@ -284,8 +284,8 @@ ColumnLayout {
                 }
             }
             Item { Layout.fillWidth: true }
-            DmeButton { text: "Cancel"; onClicked: captureDialog.close() }
-            DmeButton { objectName: "applyHotkey"; text: "Apply"; onClicked: captureDialog.apply() }
+            DmeButton { text: qsTranslate("Studio", "Cancel"); onClicked: captureDialog.close() }
+            DmeButton { objectName: "applyHotkey"; text: qsTranslate("Studio", "Apply"); onClicked: captureDialog.apply() }
         }
     }
 

@@ -8,7 +8,7 @@ DmeDialog {
     id: dialog
     required property var mapCtrl
 
-    title: "Custom Floor Range"
+    title: qsTranslate("Studio", "Custom Floor Range")
     width: 400
     property bool failed: false
 
@@ -25,11 +25,11 @@ DmeDialog {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             color: "#c9d1d9"
-            text: "Select the same X/Y area on every chosen floor. Smaller Z means a higher floor. Existing selection is cleared when the range changes."
+            text: qsTranslate("Studio", "Select the same X/Y area on every chosen floor. Smaller Z means a higher floor. Existing selection is cleared when the range changes.")
         }
         RowLayout {
             Layout.fillWidth: true
-            Text { text: "Z Start"; color: "#c9d1d9" }
+            Text { text: qsTranslate("Studio", "Z Start"); color: "#c9d1d9" }
             DmeSpinBox {
                 id: topField
                 objectName: "customFloorRangeTop"
@@ -37,7 +37,7 @@ DmeDialog {
                 from: 0; to: 15
                 onValueModified: dialog.failed = false
             }
-            Text { text: "Z End"; color: "#c9d1d9" }
+            Text { text: qsTranslate("Studio", "Z End"); color: "#c9d1d9" }
             DmeSpinBox {
                 id: bottomField
                 objectName: "customFloorRangeBottom"
@@ -58,24 +58,24 @@ DmeDialog {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             color: "#c9d1d9"
-            text: "Ordinary Copy anchors whole-stack selections at Z Start. Paste on the destination's top floor. Existing paste rules still apply; this is not cross-profile Smart Paste."
+            text: qsTranslate("Studio", "Ordinary Copy anchors whole-stack selections at Z Start. Paste on the destination's top floor. Existing paste rules still apply; this is not cross-profile Smart Paste.")
         }
         Text {
             Layout.fillWidth: true
             visible: dialog.failed
             wrapMode: Text.WordWrap
             color: "#e57373"
-            text: "Finish the current selection or paste operation before changing the range."
+            text: qsTranslate("Studio", "Finish the current selection or paste operation before changing the range.")
         }
         RowLayout {
             Layout.alignment: Qt.AlignRight
             DmeButton {
-                text: "Cancel"
+                text: qsTranslate("Studio", "Cancel")
                 onClicked: dialog.reject()
             }
             DmeButton {
                 objectName: "customFloorRangeApply"
-                text: "Apply"
+                text: qsTranslate("Studio", "Apply")
                 enabled: topField.value <= bottomField.value
                 onClicked: {
                     if (dialog.mapCtrl.setCustomSelectionFloors(topField.value, bottomField.value)) {

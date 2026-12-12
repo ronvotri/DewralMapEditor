@@ -143,7 +143,7 @@ DmeDialog {
                 Text {
                     width: 80
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "Server ID"
+                    text: qsTranslate("Studio", "Server ID")
                     color: "#8B949E"
                     font.pixelSize: 11
                 }
@@ -205,7 +205,7 @@ DmeDialog {
 
                 DmeButton {
                     width: 100
-                    text: "Close"
+                    text: qsTranslate("Studio", "Close")
                     onClicked: root.close()
                 }
             }
@@ -367,7 +367,7 @@ DmeDialog {
                     DmeButton {
                         width: 88
                         height: 32
-                        text: "Add"
+                        text: qsTranslate("Studio", "Add")
                         variant: "primary"
                         enabled: fromField.value !== toField.value
                         onClicked: root.addRule()
@@ -376,7 +376,7 @@ DmeDialog {
                     DmeButton {
                         width: 88
                         height: 32
-                        text: "Remove"
+                        text: qsTranslate("Studio", "Remove")
                         enabled: root.selectedRule >= 0
                         onClicked: root.removeSelectedRule()
                     }
@@ -389,7 +389,7 @@ DmeDialog {
                     DmeButton {
                         width: 88
                         height: 32
-                        text: "Execute"
+                        text: qsTranslate("Studio", "Execute")
                         variant: "primary"
                         enabled: replacementRules.count > 0
                         onClicked: root.executeRules()
@@ -398,7 +398,7 @@ DmeDialog {
                     DmeButton {
                         width: 88
                         height: 32
-                        text: "Close"
+                        text: qsTranslate("Studio", "Close")
                         onClicked: root.close()
                     }
                 }
@@ -467,7 +467,7 @@ DmeDialog {
             }
 
             Text {
-                text: "Server ID " + itemId
+                text: qsTranslate("Studio", "Server ID ") + itemId
                 color: "#8B949E"
                 font.pixelSize: 10
             }

@@ -1,5 +1,6 @@
 <RCC>
     <qresource prefix="/">
+        <file>bbtk-vi.json</file>
         <file>qml/themes/tibia/classic/battle.png</file>
         <file>qml/themes/tibia/classic/progressbar.png</file>
         <file>qml/themes/tibia/classic/buttons.png</file>

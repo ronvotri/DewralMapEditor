@@ -96,7 +96,7 @@ Item {
             visible: root.width >= 240
             Layout.fillWidth: true
             Layout.minimumWidth: 0
-            text: root.timerService.active ? root.timerService.taskName : "Work timer"
+            text: root.timerService.active ? root.timerService.taskName : qsTranslate("Studio", "Work timer")
             color: root.foreground; font.pixelSize: root.tibiaStatus ? 11 : 12
             elide: Text.ElideRight
             verticalAlignment: Text.AlignVCenter

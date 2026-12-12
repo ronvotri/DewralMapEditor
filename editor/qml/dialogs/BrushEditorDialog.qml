@@ -19,7 +19,7 @@ DmeDialog {
         mapCtrl: root.mapCtrl
     }
 
-    title: "Tileset & Brush Manager"
+    title: qsTranslate("Studio", "Tileset & Brush Manager")
 
     property string tab: "tilesets"
     property string curGround: ""
@@ -168,7 +168,7 @@ DmeDialog {
     FileDialogs.FileDialog {
         id: groundExportDialog
         property var cells: []
-        title: "Export ground brush as PNG"
+        title: qsTranslate("Studio", "Export ground brush as PNG")
         fileMode: FileDialogs.FileDialog.SaveFile
         nameFilters: ["PNG images (*.png)"]
         defaultSuffix: "png"
@@ -184,7 +184,7 @@ DmeDialog {
     FileDialogs.MessageDialog {
         id: groundExportError
         objectName: "groundBrushExportError"
-        title: "Brush export failed"
+        title: qsTranslate("Studio", "Brush export failed")
         buttons: FileDialogs.MessageDialog.Ok
     }
 
@@ -192,7 +192,7 @@ DmeDialog {
         id: groundArchiveDialog
         objectName: "groundBrushArchiveDialog"
         property var brushes: []
-        title: "Export all ground brushes as PNGs in a ZIP"
+        title: qsTranslate("Studio", "Export all ground brushes as PNGs in a ZIP")
         fileMode: FileDialogs.FileDialog.SaveFile
         nameFilters: ["ZIP archives (*.zip)"]
         defaultSuffix: "zip"
@@ -728,13 +728,13 @@ DmeDialog {
 
     DmeDialog {
         id: newDoodadPaletteDialog
-        title: "New Doodad Palette"
+        title: qsTranslate("Studio", "New Doodad Palette")
         contentItem: Column {
             width: 320
             spacing: 10
             Text {
                 width: parent.width
-                text: "Create a category for your custom doodads and multi-tile compositions."
+                text: qsTranslate("Studio", "Create a category for your custom doodads and multi-tile compositions.")
                 color: root.mutedColor
                 font.pixelSize: 11
                 wrapMode: Text.WordWrap
@@ -742,7 +742,7 @@ DmeDialog {
             DmeTextField {
                 id: newDoodadPaletteName
                 width: parent.width
-                placeholderText: "Palette name"
+                placeholderText: qsTranslate("Studio", "Palette name")
                 onAccepted: createPaletteButton.clicked()
             }
             Text {
@@ -757,7 +757,7 @@ DmeDialog {
                 spacing: 8
                 DmeButton {
                     id: createPaletteButton
-                    text: "Create"
+                    text: qsTranslate("Studio", "Create")
                     width: 90
                     onClicked: {
                         var name = newDoodadPaletteName.text.trim();
@@ -773,7 +773,7 @@ DmeDialog {
                         root.refreshDoodads(name, "");
                     }
                 }
-                DmeButton { text: "Cancel"; width: 90; onClicked: newDoodadPaletteDialog.close() }
+                DmeButton { text: qsTranslate("Studio", "Cancel"); width: 90; onClicked: newDoodadPaletteDialog.close() }
             }
         }
         onOpened: {
@@ -784,7 +784,7 @@ DmeDialog {
 
     DmeConfirmDialog {
         id: deleteTilesetDialog
-        title: "Delete tileset"
+        title: qsTranslate("Studio", "Delete tileset")
         message: root.pendingDeleteCategory === "doodad"
                  ? "Delete '" + root.pendingDeleteTileset + "' and all custom doodads stored in this palette?"
                  : "Delete tileset '" + root.pendingDeleteTileset + "'? The source items are not deleted."
@@ -823,7 +823,7 @@ DmeDialog {
                 rightMargin: root.rightPadding
                 top: parent.top
             }
-            text: "Close"
+            text: qsTranslate("Studio", "Close")
             width: 90
             onClicked: root.requestClose()
         }
@@ -850,7 +850,7 @@ DmeDialog {
                 id: pickerSearch
                 objectName: "brushManagerPickerSearch"
                 width: parent.width
-                placeholderText: "Name, ID or range (12000+50)..."
+                placeholderText: qsTranslate("Studio", "Name, ID or range (12000+50)...")
                 onTextChanged: {
                     pf.searchText = text;
                     root.pickerSelectionAnchor = -1;
@@ -860,7 +860,7 @@ DmeDialog {
             DmeCheckBox {
                 id: hideInvisibleCheckBox
                 objectName: "brushManagerHideInvisibleSprites"
-                text: "Hide invisible sprites"
+                text: qsTranslate("Studio", "Hide invisible sprites")
                 checked: pf.hideInvisibleSprites
                 onClicked: pf.hideInvisibleSprites = !checked
             }
@@ -886,7 +886,7 @@ DmeDialog {
                 }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "In a tileset (hover for details)"
+                    text: qsTranslate("Studio", "In a tileset (hover for details)")
                     color: root.mutedColor
                     font.pixelSize: 10
                 }
@@ -1037,7 +1037,7 @@ DmeDialog {
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "Size"
+                    text: qsTranslate("Studio", "Size")
                     color: root.mutedColor
                     font.pixelSize: 11
                 }
@@ -1101,21 +1101,21 @@ DmeDialog {
             Row {
                 spacing: 6
                 DmeButton {
-                    text: "Tilesets"
+                    text: qsTranslate("Studio", "Tilesets")
                     width: 100
                     checked: root.tab === "tilesets"
                     opacity: root.tab === "tilesets" ? 1.0 : 0.65
                     onClicked: root.tab = "tilesets"
                 }
                 DmeButton {
-                    text: "Ground brush"
+                    text: qsTranslate("Studio", "Ground brush")
                     width: 110
                     checked: root.tab === "ground"
                     opacity: root.tab === "ground" ? 1.0 : 0.65
                     onClicked: root.tab = "ground"
                 }
                 DmeButton {
-                    text: "Wall brush"
+                    text: qsTranslate("Studio", "Wall brush")
                     objectName: "brushManagerWallTab"
                     width: 110
                     checked: root.tab === "wall"
@@ -1123,7 +1123,7 @@ DmeDialog {
                     onClicked: root.tab = "wall"
                 }
                 DmeButton {
-                    text: "Doodad composer"
+                    text: qsTranslate("Studio", "Doodad composer")
                     width: 130
                     checked: root.tab === "doodad"
                     opacity: root.tab === "doodad" ? 1.0 : 0.65
@@ -1146,7 +1146,7 @@ DmeDialog {
             DmeSeparator { width: parent.width }
 
             Text {
-                text: "Double-click a preview sprite to find it in the picker on the left."
+                text: qsTranslate("Studio", "Double-click a preview sprite to find it in the picker on the left.")
                 color: root.mutedColor
                 font.pixelSize: 11
             }
@@ -1157,13 +1157,13 @@ DmeDialog {
                 width: parent.width
 
                 Text {
-                    text: "Tileset Manager"
+                    text: qsTranslate("Studio", "Tileset Manager")
                     color: root.textColor
                     font { pixelSize: 17; bold: true }
                 }
                 Text {
                     width: parent.width
-                    text: "Organize the categories shown in every palette. Use Ctrl to select individual items and Shift to select a range in either grid. Double-click picker items or use Add selected to add them; press Delete or use Remove selected to remove tileset items."
+                    text: qsTranslate("Studio", "Organize the categories shown in every palette. Use Ctrl to select individual items and Shift to select a range in either grid. Double-click picker items or use Add selected to add them; press Delete or use Remove selected to remove tileset items.")
                     color: root.mutedColor
                     font.pixelSize: 11
                     wrapMode: Text.WordWrap
@@ -1171,7 +1171,7 @@ DmeDialog {
 
                 Row {
                     spacing: 8
-                    Text { text: "Palette"; color: root.mutedColor; anchors.verticalCenter: parent.verticalCenter }
+                    Text { text: qsTranslate("Studio", "Palette"); color: root.mutedColor; anchors.verticalCenter: parent.verticalCenter }
                     DmeComboBox {
                         id: tilesetCategoryCombo
                         objectName: "brushManagerTilesetCategoryCombo"
@@ -1184,7 +1184,7 @@ DmeDialog {
                             root.refreshTilesets("");
                         }
                     }
-                    Text { text: "Tileset"; color: root.mutedColor; anchors.verticalCenter: parent.verticalCenter }
+                    Text { text: qsTranslate("Studio", "Tileset"); color: root.mutedColor; anchors.verticalCenter: parent.verticalCenter }
                     DmeComboBox {
                         id: tilesetCombo
                         objectName: "brushManagerTilesetCombo"
@@ -1193,7 +1193,7 @@ DmeDialog {
                         onActivated: index => root.loadTileset(index >= 0 ? root.tilesetNames[index] : "")
                     }
                     DmeButton {
-                        text: "New"
+                        text: qsTranslate("Studio", "New")
                         objectName: "brushManagerNewTileset"
                         width: 70
                         height: tilesetCombo.height
@@ -1212,7 +1212,7 @@ DmeDialog {
                         id: tilesetNameField
                         objectName: "brushManagerTilesetName"
                         width: 260
-                        placeholderText: "Tileset name"
+                        placeholderText: qsTranslate("Studio", "Tileset name")
                         onAccepted: root.saveTilesetName()
                     }
                     DmeButton {
@@ -1223,7 +1223,7 @@ DmeDialog {
                         onClicked: root.saveTilesetName()
                     }
                     DmeButton {
-                        text: "Delete tileset"
+                        text: qsTranslate("Studio", "Delete tileset")
                         width: 110
                         height: tilesetNameField.height
                         variant: "danger"
@@ -1361,7 +1361,7 @@ DmeDialog {
                 width: parent.width
 
                 Text {
-                    text: "Doodad Composer"
+                    text: qsTranslate("Studio", "Doodad Composer")
                     color: root.textColor
                     font { pixelSize: 17; bold: true }
                 }
@@ -1377,7 +1377,7 @@ DmeDialog {
 
                 Row {
                     spacing: 8
-                    Text { text: "Doodad palette"; color: root.mutedColor; anchors.verticalCenter: parent.verticalCenter }
+                    Text { text: qsTranslate("Studio", "Doodad palette"); color: root.mutedColor; anchors.verticalCenter: parent.verticalCenter }
                     DmeComboBox {
                         id: doodadPaletteCombo
                         width: 210
@@ -1385,11 +1385,11 @@ DmeDialog {
                         onActivated: root.refreshDoodads(currentText, "")
                     }
                     DmeButton {
-                        text: "New palette"
+                        text: qsTranslate("Studio", "New palette")
                         width: 100
                         onClicked: newDoodadPaletteDialog.open()
                     }
-                    Text { text: "Doodad"; color: root.mutedColor; anchors.verticalCenter: parent.verticalCenter }
+                    Text { text: qsTranslate("Studio", "Doodad"); color: root.mutedColor; anchors.verticalCenter: parent.verticalCenter }
                     DmeComboBox {
                         id: doodadCombo
                         width: 190
@@ -1399,12 +1399,12 @@ DmeDialog {
                                 root.loadDoodad(root.doodadNames[index]);
                         }
                     }
-                    DmeButton { text: "New"; width: 64; onClicked: root.newDoodad() }
+                    DmeButton { text: qsTranslate("Studio", "New"); width: 64; onClicked: root.newDoodad() }
                 }
 
                 Row {
                     spacing: 8
-                    Text { text: "Placement"; color: root.mutedColor; anchors.verticalCenter: parent.verticalCenter }
+                    Text { text: qsTranslate("Studio", "Placement"); color: root.mutedColor; anchors.verticalCenter: parent.verticalCenter }
                     DmeComboBox {
                         objectName: "brushManagerDoodadMode"
                         width: 210
@@ -1419,7 +1419,7 @@ DmeDialog {
                     DmeButton {
                         objectName: "brushManagerDoodadAddSelected"
                         visible: root.doodadRandomMode
-                        text: "Add selected"
+                        text: qsTranslate("Studio", "Add selected")
                         width: 110
                         enabled: root.selectedServerIds.length > 0
                         onClicked: {
@@ -1431,14 +1431,14 @@ DmeDialog {
 
                 Row {
                     spacing: 8
-                    Text { text: "Name"; color: root.mutedColor; anchors.verticalCenter: parent.verticalCenter }
+                    Text { text: qsTranslate("Studio", "Name"); color: root.mutedColor; anchors.verticalCenter: parent.verticalCenter }
                     DmeTextField {
                         id: doodadNameField
                         objectName: "brushManagerDoodadName"
                         width: 220
-                        placeholderText: "Custom doodad name"
+                        placeholderText: qsTranslate("Studio", "Custom doodad name")
                     }
-                    Text { visible: !root.doodadRandomMode; text: "Width"; color: root.mutedColor; anchors.verticalCenter: parent.verticalCenter }
+                    Text { visible: !root.doodadRandomMode; text: qsTranslate("Studio", "Width"); color: root.mutedColor; anchors.verticalCenter: parent.verticalCenter }
                     DmeSpinBox {
                         id: doodadWidthField
                         objectName: "brushManagerDoodadWidth"
@@ -1449,7 +1449,7 @@ DmeDialog {
                         value: 2
                         onValueModified: root.resizeDoodadGrid(value, root.doodadHeight)
                     }
-                    Text { visible: !root.doodadRandomMode; text: "Height"; color: root.mutedColor; anchors.verticalCenter: parent.verticalCenter }
+                    Text { visible: !root.doodadRandomMode; text: qsTranslate("Studio", "Height"); color: root.mutedColor; anchors.verticalCenter: parent.verticalCenter }
                     DmeSpinBox {
                         id: doodadHeightField
                         objectName: "brushManagerDoodadHeight"
@@ -1486,9 +1486,9 @@ DmeDialog {
                         x: 12
                         y: 8
                         spacing: 8
-                        Text { width: parent.parent.width - 324; text: "Item"; color: root.mutedColor }
-                        Text { width: 100; text: "Weight"; color: root.mutedColor }
-                        Text { width: 70; text: "Chance"; color: root.mutedColor }
+                        Text { width: parent.parent.width - 324; text: qsTranslate("Studio", "Item"); color: root.mutedColor }
+                        Text { width: 100; text: qsTranslate("Studio", "Weight"); color: root.mutedColor }
+                        Text { width: 70; text: qsTranslate("Studio", "Chance"); color: root.mutedColor }
                     }
                     ListView {
                         id: doodadItemsList
@@ -1526,7 +1526,7 @@ DmeDialog {
                                         hoverEnabled: true
                                         onDoubleClicked: root.revealPickerItem(doodadChoice.sid)
                                         ToolTip.visible: containsMouse
-                                        ToolTip.text: "Double-click to find in the picker"
+                                        ToolTip.text: qsTranslate("Studio", "Double-click to find in the picker")
                                     }
                                 }
                                 Text {
@@ -1556,7 +1556,7 @@ DmeDialog {
                                     objectName: "brushManagerDoodadRemove" + doodadChoice.index
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: 70
-                                    text: "Remove"
+                                    text: qsTranslate("Studio", "Remove")
                                     onClicked: dItems.remove(doodadChoice.index)
                                 }
                             }
@@ -1565,7 +1565,7 @@ DmeDialog {
                             anchors.centerIn: parent
                             width: parent.width - 24
                             visible: dItems.count === 0
-                            text: "Click an item in the left picker to add it here."
+                            text: qsTranslate("Studio", "Click an item in the left picker to add it here.")
                             horizontalAlignment: Text.AlignHCenter
                             wrapMode: Text.WordWrap
                             color: root.mutedColor
@@ -1695,7 +1695,7 @@ DmeDialog {
                         onClicked: root.saveDoodad()
                     }
                     DmeButton {
-                        text: "Delete"
+                        text: qsTranslate("Studio", "Delete")
                         width: 80
                         variant: "danger"
                         enabled: root.curDoodad !== ""
@@ -1732,12 +1732,12 @@ DmeDialog {
                         onActivated: root.loadGround(model[currentIndex])
                     }
                     DmeButton {
-                        text: "New"
+                        text: qsTranslate("Studio", "New")
                         width: 60
                         onClicked: root.newGround()
                     }
                     DmeButton {
-                        text: "Remove"
+                        text: qsTranslate("Studio", "Remove")
                         width: 60
                         enabled: root.curGround !== ""
                         onClicked: {
@@ -1749,7 +1749,7 @@ DmeDialog {
                 Row {
                     spacing: 6
                     Text {
-                        text: "Name"
+                        text: qsTranslate("Studio", "Name")
                         color: root.mutedColor
                         font.pixelSize: 11
                         anchors.verticalCenter: parent.verticalCenter
@@ -1761,7 +1761,7 @@ DmeDialog {
                         height: 22
                     }
                     Text {
-                        text: "Z-order"
+                        text: qsTranslate("Studio", "Z-order")
                         color: root.mutedColor
                         font.pixelSize: 11
                         anchors.verticalCenter: parent.verticalCenter
@@ -1776,7 +1776,7 @@ DmeDialog {
                 }
 
                 Text {
-                    text: "Ground items (drop an item; weight = chance)"
+                    text: qsTranslate("Studio", "Ground items (drop an item; weight = chance)")
                     color: root.mutedColor
                     font.pixelSize: 11
                 }
@@ -1825,7 +1825,7 @@ DmeDialog {
                                     acceptedButtons: Qt.LeftButton | Qt.RightButton
                                     ToolTip.visible: containsMouse
                                     ToolTip.delay: 450
-                                    ToolTip.text: "Server ID: " + sid
+                                    ToolTip.text: qsTranslate("Studio", "Server ID: ") + sid
                                     onClicked: mouse => {
                                         if (mouse.button === Qt.RightButton)
                                             gItems.remove(index);
@@ -1849,7 +1849,7 @@ DmeDialog {
                 }
 
                 Text {
-                    text: "Borders (drop tiles; right click clears a slot)"
+                    text: qsTranslate("Studio", "Borders (drop tiles; right click clears a slot)")
                     color: root.mutedColor
                     font.pixelSize: 11
                 }
@@ -1857,7 +1857,7 @@ DmeDialog {
                 Row {
                     spacing: 6
                     Text {
-                        text: "Alignment:"
+                        text: qsTranslate("Studio", "Alignment:")
                         color: root.mutedColor
                         font.pixelSize: 11
                         anchors.verticalCenter: parent.verticalCenter
@@ -1878,7 +1878,7 @@ DmeDialog {
                         }
                     }
                     Text {
-                        text: "Border target:"
+                        text: qsTranslate("Studio", "Border target:")
                         color: root.mutedColor
                         font.pixelSize: 11
                         anchors.verticalCenter: parent.verticalCenter
@@ -1902,7 +1902,7 @@ DmeDialog {
                 }
                 Text {
                     visible: root.optionalBorderMode
-                    text: "Used by RME's Optional Border Tool on explicitly marked tiles."
+                    text: qsTranslate("Studio", "Used by RME's Optional Border Tool on explicitly marked tiles.")
                     color: root.mutedColor
                     font.pixelSize: 10
                 }
@@ -1935,7 +1935,7 @@ DmeDialog {
                         Text {
                             anchors.centerIn: parent
                             visible: gItems.count === 0
-                            text: "Ground"
+                            text: qsTranslate("Studio", "Ground")
                             color: root.mutedColor
                             font.pixelSize: 9
                         }
@@ -2086,7 +2086,7 @@ DmeDialog {
                                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                                 ToolTip.visible: containsMouse && root.borderPrimaryId(modelData.bt) > 0
                                 ToolTip.delay: 450
-                                ToolTip.text: "Server ID: " + root.borderPrimaryId(modelData.bt)
+                                ToolTip.text: qsTranslate("Studio", "Server ID: ") + root.borderPrimaryId(modelData.bt)
                                 onClicked: mouse => {
                                     root.selectedBorderType = modelData.bt;
                                     if (mouse.button === Qt.RightButton)
@@ -2107,14 +2107,14 @@ DmeDialog {
                         spacing: 6
 
                         Text {
-                            text: "Variants for selected slot"
+                            text: qsTranslate("Studio", "Variants for selected slot")
                             color: root.textColor
                             font.pixelSize: 12
                             font.bold: true
                         }
                         Text {
                             width: parent.width
-                            text: "Drop items onto a border slot or double-click a picker item to add it to the selected slot. Weight controls how often each variant is used."
+                            text: qsTranslate("Studio", "Drop items onto a border slot or double-click a picker item to add it to the selected slot. Weight controls how often each variant is used.")
                             color: root.mutedColor
                             font.pixelSize: 10
                             wrapMode: Text.WordWrap
@@ -2129,7 +2129,7 @@ DmeDialog {
                             Text {
                                 anchors.centerIn: parent
                                 visible: root.borderVariants.length === 0
-                                text: "No variants in this slot"
+                                text: qsTranslate("Studio", "No variants in this slot")
                                 color: root.mutedColor
                                 font.pixelSize: 10
                             }
@@ -2157,20 +2157,20 @@ DmeDialog {
                                             hoverEnabled: true
                                             ToolTip.visible: containsMouse
                                             ToolTip.delay: 450
-                                            ToolTip.text: "Server ID: " + Number(modelData.id)
+                                            ToolTip.text: qsTranslate("Studio", "Server ID: ") + Number(modelData.id)
                                             onDoubleClicked: root.revealPickerItem(modelData.id)
                                         }
                                     }
                                     Text {
                                         width: 76
                                         anchors.verticalCenter: parent.verticalCenter
-                                        text: "ID " + Number(modelData.id)
+                                        text: qsTranslate("Studio", "ID ") + Number(modelData.id)
                                         color: root.textColor
                                         font.pixelSize: 10
                                     }
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
-                                        text: "Weight"
+                                        text: qsTranslate("Studio", "Weight")
                                         color: root.mutedColor
                                         font.pixelSize: 10
                                     }
@@ -2216,7 +2216,7 @@ DmeDialog {
                                 }
                             }
                             DmeButton {
-                                text: "Clear slot"
+                                text: qsTranslate("Studio", "Clear slot")
                                 width: 90
                                 enabled: root.borderVariants.length > 0
                                 onClicked: root.clearBorderSlot(root.selectedBorderType)
@@ -2229,13 +2229,13 @@ DmeDialog {
                     spacing: 6
                     DmeButton {
                         objectName: "brushManagerSaveGround"
-                        text: "Save"
+                        text: qsTranslate("Studio", "Save")
                         width: 90
                         onClicked: root.saveGround()
                     }
                     DmeButton {
                         objectName: "brushManagerExportGround"
-                        text: "Export PNG…"
+                        text: qsTranslate("Studio", "Export PNG…")
                         width: 110
                         enabled: gItems.count > 0
                         onClicked: {
@@ -2249,12 +2249,12 @@ DmeDialog {
                     }
                     DmeButton {
                         objectName: "brushManagerExportAllGround"
-                        text: "Export all PNGs (ZIP)…"
+                        text: qsTranslate("Studio", "Export all PNGs (ZIP)…")
                         width: 165
                         enabled: groundCombo.model.length > 0
                         HoverHandler { id: groundArchiveHover }
                         ToolTip.visible: groundArchiveHover.hovered
-                        ToolTip.text: "Download one PNG per saved ground brush in a ZIP archive."
+                        ToolTip.text: qsTranslate("Studio", "Download one PNG per saved ground brush in a ZIP archive.")
                         onClicked: {
                             groundArchiveDialog.brushes = root.groundExportBrushes();
                             var folder = StandardPaths.writableLocation(StandardPaths.DownloadLocation);

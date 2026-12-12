@@ -1,3 +1,7 @@
+#include <QTranslator>
+#include <QFile>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QMouseEvent>
 #include <QKeyEvent>
 #include <QImage>
@@ -15,6 +19,30 @@
 #include <QTimer>
 
 #include <cstdio>
+
+namespace {
+// Only translate UI labels. Map strings, model keys and serialized data stay intact.
+class StudioTranslator final : public QTranslator {
+    QJsonObject labels;
+public:
+    StudioTranslator() {
+        for (const auto &path : {QStringLiteral(":/bbtk-vi.json"),
+                                 QCoreApplication::applicationDirPath() + QStringLiteral("/bbtk-vi.json")}) {
+            QFile file(path);
+            if (!file.open(QIODevice::ReadOnly)) continue;
+            const auto dict = QJsonDocument::fromJson(file.readAll()).object();
+            for (auto it = dict.begin(); it != dict.end(); ++it)
+                if (it.value().isString() && !it.value().toString().isEmpty())
+                    labels.insert(it.key(), it.value());
+        }
+    }
+    bool isEmpty() const override { return labels.isEmpty(); }
+    QString translate(const char *context, const char *source, const char *, int) const override {
+        if (!source || !context || qstrcmp(context, "Studio") != 0) return {};
+        return labels.value(QString::fromUtf8(source)).toString();
+    }
+};
+}
 
 #include "backend.h"
 #include "uiscale.h"
@@ -158,7 +186,19 @@ int main(int argc, char *argv[])
     QObject::connect(&app, &QCoreApplication::aboutToQuit,
                      backend.docMgr(), &DocumentManager::markCleanShutdown);
 
+    StudioTranslator vietnamese;
     QQmlApplicationEngine engine;
+    const QString languageKey = QStringLiteral("studioLanguage");
+    const auto applyLanguage = [&] {
+        const bool vi = engine.uiLanguage() == QStringLiteral("vi");
+        if (vi) QCoreApplication::installTranslator(&vietnamese);
+        else QCoreApplication::removeTranslator(&vietnamese);
+        QSettings().setValue(languageKey, vi ? QStringLiteral("vi") : QStringLiteral("en"));
+        engine.retranslate();
+    };
+    engine.setUiLanguage(QSettings().value(languageKey, QStringLiteral("en")).toString());
+    applyLanguage();
+    QObject::connect(&engine, &QQmlEngine::uiLanguageChanged, &engine, applyLanguage);
 
     QObject::connect(&engine, &QQmlApplicationEngine::warnings,
                      [](const QList<QQmlError> &warnings) {

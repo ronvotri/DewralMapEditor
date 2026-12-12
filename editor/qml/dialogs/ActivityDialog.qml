@@ -5,7 +5,7 @@ import "../style"
 
 DmeDialog {
     id: root
-    title: "DME Activity"
+    title: qsTranslate("Studio", "DME Activity")
     width: 480
     modal: true
     standardButtons: Dialog.NoButton
@@ -50,19 +50,19 @@ DmeDialog {
         }
         Column {
             width: parent.width; spacing: 10; visible: !root.service.linked
-            Text { text: "Sign in to your team"; color: "#f0f0f0"; font.pixelSize: 16; font.weight: Font.DemiBold }
-            Text { width: parent.width; wrapMode: Text.WordWrap; text: "Use the account provided by your administrator."; color: "#a4adb3"; font.pixelSize: 12 }
+            Text { text: qsTranslate("Studio", "Sign in to your team"); color: "#f0f0f0"; font.pixelSize: 16; font.weight: Font.DemiBold }
+            Text { width: parent.width; wrapMode: Text.WordWrap; text: qsTranslate("Studio", "Use the account provided by your administrator."); color: "#a4adb3"; font.pixelSize: 12 }
             Column {
                 width: parent.width; spacing: 6
-                Text { text: "Email"; color: "#c5cbd0"; font.pixelSize: 12 }
-                AccountField { id: email; objectName: "activityEmail"; width: parent.width; placeholderText: "mapper@example.com"; inputMethodHints: Qt.ImhEmailCharactersOnly }
+                Text { text: qsTranslate("Studio", "Email"); color: "#c5cbd0"; font.pixelSize: 12 }
+                AccountField { id: email; objectName: "activityEmail"; width: parent.width; placeholderText: qsTranslate("Studio", "mapper@example.com"); inputMethodHints: Qt.ImhEmailCharactersOnly }
             }
             Column {
                 width: parent.width; spacing: 6
-                Text { text: "Password"; color: "#c5cbd0"; font.pixelSize: 12 }
+                Text { text: qsTranslate("Studio", "Password"); color: "#c5cbd0"; font.pixelSize: 12 }
                 AccountField {
                     id: password; objectName: "activityPassword"; width: parent.width
-                    placeholderText: "Enter your password"; echoMode: TextInput.Password; maximumLength: 256
+                    placeholderText: qsTranslate("Studio", "Enter your password"); echoMode: TextInput.Password; maximumLength: 256
                     onAccepted: if (signInButton.enabled) root.service.signIn(server.text,email.text,password.text,device.text)
                 }
             }
@@ -85,8 +85,8 @@ DmeDialog {
             }
             Row {
                 spacing: 8
-                DmeButton { text: "Refresh tracking rules"; height: 32; enabled: !root.service.busy; onClicked: root.service.refreshMaps() }
-                DmeButton { text: "Sign out"; height: 32; enabled: !root.service.busy; onClicked: root.service.disconnectDevice() }
+                DmeButton { text: qsTranslate("Studio", "Refresh tracking rules"); height: 32; enabled: !root.service.busy; onClicked: root.service.refreshMaps() }
+                DmeButton { text: qsTranslate("Studio", "Sign out"); height: 32; enabled: !root.service.busy; onClicked: root.service.disconnectDevice() }
             }
         }
         Column {
@@ -100,10 +100,10 @@ DmeDialog {
             }
             Column {
                 width: parent.width; spacing: 6; visible: connectionButton.expanded
-                Text { text: "Server address"; color: "#c5cbd0"; font.pixelSize: 12 }
-                AccountField { id: server; objectName: "activityServer"; width: parent.width; text: root.service.serverUrl || "http://localhost:3000"; placeholderText: "https://activity.example.com"; enabled: !root.service.linked }
-                Text { text: "Device name"; color: "#c5cbd0"; font.pixelSize: 12; visible: !root.service.linked }
-                AccountField { id: device; width: parent.width; visible: !root.service.linked; text: "DME workstation" }
+                Text { text: qsTranslate("Studio", "Server address"); color: "#c5cbd0"; font.pixelSize: 12 }
+                AccountField { id: server; objectName: "activityServer"; width: parent.width; text: root.service.serverUrl || "http://localhost:3000"; placeholderText: qsTranslate("Studio", "https://activity.example.com"); enabled: !root.service.linked }
+                Text { text: qsTranslate("Studio", "Device name"); color: "#c5cbd0"; font.pixelSize: 12; visible: !root.service.linked }
+                AccountField { id: device; width: parent.width; visible: !root.service.linked; text: qsTranslate("Studio", "DME workstation") }
             }
         }
         Rectangle { width: parent.width; height: 1; color: "#3a4044" }
@@ -113,8 +113,8 @@ DmeDialog {
         }
         Row {
             width: parent.width; spacing: 8
-            DmeButton { width: (parent.width - 8) / 2; height: 34; text: "Open panel"; enabled: server.text.length > 0; onClicked: Qt.openUrlExternally(server.text) }
-            DmeButton { width: (parent.width - 8) / 2; height: 34; text: "Close"; onClicked: root.close() }
+            DmeButton { width: (parent.width - 8) / 2; height: 34; text: qsTranslate("Studio", "Open panel"); enabled: server.text.length > 0; onClicked: Qt.openUrlExternally(server.text) }
+            DmeButton { width: (parent.width - 8) / 2; height: 34; text: qsTranslate("Studio", "Close"); onClicked: root.close() }
         }
     }
 }

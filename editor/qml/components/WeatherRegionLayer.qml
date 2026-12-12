@@ -143,8 +143,8 @@ Item {
         visible: layer.editing
         anchors.top: parent.top; anchors.right: parent.right; anchors.margins: 8
         spacing: 5
-        DmeButton { text: "Weather: " + (layer.document?layer.document.selectedId:""); width: 180; onClicked: layer.openPanel() }
-        DmeButton { text: "Finish"; width: 70; onClicked: { layer.stop(false);layer.editing=false; } }
+        DmeButton { text: qsTranslate("Studio", "Weather: ") + (layer.document?layer.document.selectedId:""); width: 180; onClicked: layer.openPanel() }
+        DmeButton { text: qsTranslate("Studio", "Finish"); width: 70; onClicked: { layer.stop(false);layer.editing=false; } }
     }
     WeatherRegionsDialog {
         id: panel

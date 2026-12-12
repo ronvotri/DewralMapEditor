@@ -17,7 +17,7 @@ Column {
     Row {
         visible: !root.paletteOnly
         width: parent.width; spacing: 8
-        Text { text: "Brightness"; color: Colors.c("text"); font.pixelSize: 12 }
+        Text { text: qsTranslate("Studio", "Brightness"); color: Colors.c("text"); font.pixelSize: 12 }
         Text { text: root.mapView.lightAmbient + " / 255"; color: Colors.c("muted"); font.pixelSize: 12 }
     }
     LightingSlider {
@@ -30,7 +30,7 @@ Column {
     Button {
         visible: !root.paletteOnly
         width: parent.width
-        text: "Light color · " + root.mapView.lightAmbientColor
+        text: qsTranslate("Studio", "Light color · ") + root.mapView.lightAmbientColor
         onClicked: root.paletteOpen = !root.paletteOpen
         contentItem: Row {
             spacing: 10
@@ -43,7 +43,7 @@ Column {
         visible: root.tibiaUi && root.paletteOnly
         spacing: 8
         Rectangle { width: 18; height: 18; color: root.paletteColor(root.mapView.lightAmbientColor); border.color: "#b4b4ad" }
-        Text { anchors.verticalCenter: parent.verticalCenter; text: "Color " + root.mapView.lightAmbientColor; color: "#d5d5ce"; font.family: "Verdana"; font.pixelSize: 11 }
+        Text { anchors.verticalCenter: parent.verticalCenter; text: qsTranslate("Studio", "Color ") + root.mapView.lightAmbientColor; color: "#d5d5ce"; font.family: "Verdana"; font.pixelSize: 11 }
     }
     Grid {
         visible: root.paletteOpen
@@ -64,7 +64,7 @@ Column {
                 MouseArea { id: cellMouse; anchors.fill: parent; hoverEnabled: true; onClicked: root.mapView.lightAmbientColor = parent.index }
                 ToolTip.visible: cellMouse.containsMouse
                 ToolTip.delay: 650
-                ToolTip.text: "Color " + index
+                ToolTip.text: qsTranslate("Studio", "Color ") + index
             }
         }
     }

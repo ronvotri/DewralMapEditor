@@ -8,7 +8,7 @@ DmeDialog {
     property color selectedColor: "#4a9ec7"
     property real hue: selectedColor.hsvHue < 0 ? 0 : selectedColor.hsvHue
     width: 400
-    title: "Choose color"
+    title: qsTranslate("Studio", "Choose color")
     onOpened: { hex.text = String(selectedColor).toUpperCase(); if (selectedColor.hsvHue >= 0) hue = selectedColor.hsvHue; }
     function choose(color) { selectedColor = color; if (selectedColor.hsvHue >= 0) hue = selectedColor.hsvHue; hex.text = String(selectedColor).toUpperCase(); }
     contentItem: Column {
@@ -120,8 +120,8 @@ DmeDialog {
         }
         Row {
             anchors.right: parent.right; spacing: 8
-            DmeButton { width: 100; text: "Cancel"; onClicked: root.reject() }
-            DmeButton { objectName: "colorApplyButton"; width: 100; text: "Apply"; enabled: hex.acceptableInput; variant: "primary"; onClicked: root.accept() }
+            DmeButton { width: 100; text: qsTranslate("Studio", "Cancel"); onClicked: root.reject() }
+            DmeButton { objectName: "colorApplyButton"; width: 100; text: qsTranslate("Studio", "Apply"); enabled: hex.acceptableInput; variant: "primary"; onClicked: root.accept() }
         }
     }
 }

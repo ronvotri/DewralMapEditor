@@ -13,7 +13,7 @@ DmeDialog {
     property bool resultError: false
     property bool initializing: false
 
-    title: "Ground Prefab Generator"
+    title: qsTranslate("Studio", "Ground Prefab Generator")
     width: 600
     height: Math.min(780, Math.max(300, Overlay.overlay ? Overlay.overlay.height - 40 : 780))
     movable: true
@@ -88,7 +88,7 @@ DmeDialog {
         signal edited()
         property alias currentIndex: picker.currentIndex
         property alias weight: weightBox.value
-        property string label: "Ground"
+        property string label: qsTranslate("Studio", "Ground")
         width: 550; height: 40; spacing: 8
         Text {
             text: row.label; color: "#c9d1d9"; width: 110; height: 40
@@ -223,60 +223,60 @@ DmeDialog {
             width: scroll.availableWidth - 16; spacing: 10
             Text {
                 width: parent.width; wrapMode: Text.WordWrap
-                text: "Creates one random ground cluster under the cursor, like the RME workflow. The preview updates while this window stays open. Left click places the current cluster and immediately rolls a new size and shape; right click finishes. No selection is required."
+                text: qsTranslate("Studio", "Creates one random ground cluster under the cursor, like the RME workflow. The preview updates while this window stays open. Left click places the current cluster and immediately rolls a new size and shape; right click finishes. No selection is required.")
                 color: "#a8b3c1"; font.pixelSize: 12
             }
-            Text { text: "Ground mix (%)"; color: "#f0f6fc"; font.bold: true }
-            GroundRow { id: groundA; objectName: "clusterGroundA"; label: "Ground A"; weight: 50; onEdited: dialog.schedulePreview() }
-            GroundRow { id: groundB; label: "Ground B"; weight: 30; onEdited: dialog.schedulePreview() }
-            GroundRow { id: groundC; label: "Ground C"; weight: 15; onEdited: dialog.schedulePreview() }
-            GroundRow { id: groundD; label: "Ground D"; weight: 5; onEdited: dialog.schedulePreview() }
+            Text { text: qsTranslate("Studio", "Ground mix (%)"); color: "#f0f6fc"; font.bold: true }
+            GroundRow { id: groundA; objectName: "clusterGroundA"; label: qsTranslate("Studio", "Ground A"); weight: 50; onEdited: dialog.schedulePreview() }
+            GroundRow { id: groundB; label: qsTranslate("Studio", "Ground B"); weight: 30; onEdited: dialog.schedulePreview() }
+            GroundRow { id: groundC; label: qsTranslate("Studio", "Ground C"); weight: 15; onEdited: dialog.schedulePreview() }
+            GroundRow { id: groundD; label: qsTranslate("Studio", "Ground D"); weight: 5; onEdited: dialog.schedulePreview() }
             Text {
-                text: "Entered values are normalized to 100% (current total: "
+                text: qsTranslate("Studio", "Entered values are normalized to 100% (current total: ")
                       + dialog.selectedWeightTotal() + "). Grounds form connected patches. Internal transitions and each ground brush's normal outer border are generated. No extra outside ground tiles are added."
                 width: parent.width; wrapMode: Text.WordWrap
                 color: "#8b949e"; font.pixelSize: 11
             }
-            Text { text: "Generate prefab pack"; color: "#f0f6fc"; font.bold: true }
+            Text { text: qsTranslate("Studio", "Generate prefab pack"); color: "#f0f6fc"; font.bold: true }
             Text {
                 width: parent.width; wrapMode: Text.WordWrap
-                text: "Creates many variants like the library in the video. Each saved prefab contains the generated grounds, internal transitions, normal outer borders and selected doodads, ready to attach to the cursor."
+                text: qsTranslate("Studio", "Creates many variants like the library in the video. Each saved prefab contains the generated grounds, internal transitions, normal outer borders and selected doodads, ready to attach to the cursor.")
                 color: "#8b949e"; font.pixelSize: 11
             }
             Grid {
                 columns: 2; columnSpacing: 10; rowSpacing: 7
-                Text { text: "Category"; color: "#c9d1d9"; width: 150; height: 26; verticalAlignment: Text.AlignVCenter }
-                DmeTextField { id: prefabCategory; width: 386; text: "Ground Clusters"; placeholderText: "Prefab category" }
-                Text { text: "Base name"; color: "#c9d1d9"; width: 150; height: 26; verticalAlignment: Text.AlignVCenter }
-                DmeTextField { id: prefabBaseName; width: 386; text: "Mixed ground"; placeholderText: "e.g. Swamp patches" }
-                Text { text: "Variants"; color: "#c9d1d9"; width: 150; height: 26; verticalAlignment: Text.AlignVCenter }
+                Text { text: qsTranslate("Studio", "Category"); color: "#c9d1d9"; width: 150; height: 26; verticalAlignment: Text.AlignVCenter }
+                DmeTextField { id: prefabCategory; width: 386; text: qsTranslate("Studio", "Ground Clusters"); placeholderText: qsTranslate("Studio", "Prefab category") }
+                Text { text: qsTranslate("Studio", "Base name"); color: "#c9d1d9"; width: 150; height: 26; verticalAlignment: Text.AlignVCenter }
+                DmeTextField { id: prefabBaseName; width: 386; text: qsTranslate("Studio", "Mixed ground"); placeholderText: qsTranslate("Studio", "e.g. Swamp patches") }
+                Text { text: qsTranslate("Studio", "Variants"); color: "#c9d1d9"; width: 150; height: 26; verticalAlignment: Text.AlignVCenter }
                 DmeSpinBox { id: prefabCount; width: 120; from: 1; to: 50; value: 12 }
             }
             Row {
                 spacing: 8
-                DmeButton { text: "Generate prefab pack"; width: 180; variant: "primary"; onClicked: dialog.generatePrefabPack() }
+                DmeButton { text: qsTranslate("Studio", "Generate prefab pack"); width: 180; variant: "primary"; onClicked: dialog.generatePrefabPack() }
             }
             Grid {
                 columns: 2; columnSpacing: 10; rowSpacing: 7
-                Text { text: "Seed"; color: "#c9d1d9"; width: 150; height: 26; verticalAlignment: Text.AlignVCenter }
+                Text { text: qsTranslate("Studio", "Seed"); color: "#c9d1d9"; width: 150; height: 26; verticalAlignment: Text.AlignVCenter }
                 Row {
                     spacing: 6
                     DmeSpinBox { id: seed; width: 280; from: 1; to: 2147483647; value: 731925; onValueModified: dialog.schedulePreview() }
-                    DmeButton { text: "New seed"; width: 100; onClicked: dialog.newPreview() }
+                    DmeButton { text: qsTranslate("Studio", "New seed"); width: 100; onClicked: dialog.newPreview() }
                 }
-                Text { text: "Random radius min / max"; color: "#c9d1d9"; width: 150; height: 26; verticalAlignment: Text.AlignVCenter }
+                Text { text: qsTranslate("Studio", "Random radius min / max"); color: "#c9d1d9"; width: 150; height: 26; verticalAlignment: Text.AlignVCenter }
                 Row { spacing: 8; DmeSpinBox { id: minRadius; objectName: "clusterMinRadius"; width: 189; from: 1; to: 64; value: 2; onValueModified: dialog.schedulePreview() } DmeSpinBox { id: maxRadius; width: 189; from: minRadius.value; to: 64; value: 7; onValueModified: dialog.schedulePreview() } }
-                Text { text: "Irregularity (%)"; color: "#c9d1d9"; width: 150; height: 26; verticalAlignment: Text.AlignVCenter }
+                Text { text: qsTranslate("Studio", "Irregularity (%)"); color: "#c9d1d9"; width: 150; height: 26; verticalAlignment: Text.AlignVCenter }
                 DmeSpinBox { id: irregularity; width: 386; from: 0; to: 100; value: 60; onValueModified: dialog.schedulePreview() }
-                Text { text: "Doodad density (%)"; color: "#c9d1d9"; width: 150; height: 26; verticalAlignment: Text.AlignVCenter }
+                Text { text: qsTranslate("Studio", "Doodad density (%)"); color: "#c9d1d9"; width: 150; height: 26; verticalAlignment: Text.AlignVCenter }
                 DmeSpinBox { id: doodadDensity; width: 386; from: 0; to: 30; value: 8; onValueModified: dialog.schedulePreview() }
             }
-            Text { text: "Optional doodad clusters"; color: "#f0f6fc"; font.bold: true }
+            Text { text: qsTranslate("Studio", "Optional doodad clusters"); color: "#f0f6fc"; font.bold: true }
             Row {
                 spacing: 8
                 PreviewCombo { id: doodadPicker; kind: "doodads"; model: ["None"].concat(dialog.doodadNames); width: 430 }
                 DmeButton {
-                    text: "Add"; width: 90; enabled: doodadPicker.currentIndex > 0
+                    text: qsTranslate("Studio", "Add"); width: 90; enabled: doodadPicker.currentIndex > 0
                     onClicked: {
                         const name = String(dialog.doodadNames[doodadPicker.currentIndex - 1]);
                         if (dialog.selectedDoodads.indexOf(name) < 0)
@@ -303,8 +303,8 @@ DmeDialog {
             }
             Row {
                 spacing: 8; anchors.horizontalCenter: parent.horizontalCenter
-                DmeButton { text: "New random preview"; width: 180; variant: "primary"; onClicked: dialog.newPreview() }
-                DmeButton { text: "Close"; width: 90; onClicked: dialog.close() }
+                DmeButton { text: qsTranslate("Studio", "New random preview"); width: 180; variant: "primary"; onClicked: dialog.newPreview() }
+                DmeButton { text: qsTranslate("Studio", "Close"); width: 90; onClicked: dialog.close() }
             }
         }
     }

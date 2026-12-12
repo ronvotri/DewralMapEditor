@@ -19,7 +19,7 @@ Item {
     component Label:Text {color:"#d5d5ce";font.family:"Verdana";font.pixelSize:11;elide:Text.ElideRight}
     function openSelected() { if(selectedMap && Backend.fileTools.exists(selectedMap))startup.beginLoadMap(selectedMap,selectedKey); }
     Skin.TibiaWindowFrame {
-        anchors.fill:parent;caption:"Dewral Map Editor — BBTK Edition";centerCaption:true;headerHeight:28
+        anchors.fill:parent;caption:qsTranslate("Studio", "Dewral Map Editor — BBTK Edition");centerCaption:true;headerHeight:28
         onCloseRequested:root.startup.close();onDragStarted:root.startup.startSystemMove()
     }
     RowLayout {
@@ -32,15 +32,15 @@ Item {
                 RowLayout {
                     Image {Layout.preferredWidth:28;Layout.preferredHeight:28;source:"qrc:/ui/app-icon.png"}
                     ColumnLayout {
-                        Label {text:"Dewral Map Editor — BBTK Edition";font.bold:true;font.pixelSize:17}
-                        Label {text:"Map workspace";color:"#aaa99f"}
+                        Label {text:qsTranslate("Studio", "Dewral Map Editor — BBTK Edition");font.bold:true;font.pixelSize:17}
+                        Label {text:qsTranslate("Studio", "Map workspace");color:"#aaa99f"}
                     }
                 }
                 Item {Layout.preferredHeight:8}
-                DmeButton {objectName:"startupDashboardOpen";Layout.fillWidth:true;Layout.preferredHeight:38;text:"Open map…";onClicked:startup.openMapDialog();Image {width:22;height:22;anchors.left:parent.left;anchors.leftMargin:14;anchors.verticalCenter:parent.verticalCenter;source:"../themes/tibia/icons/open.svg"}}
-                DmeButton {objectName:"startupDashboardNew";Layout.fillWidth:true;Layout.preferredHeight:38;text:"New map…";onClicked:startup.openNewMapDialog();Image {width:22;height:22;anchors.left:parent.left;anchors.leftMargin:14;anchors.verticalCenter:parent.verticalCenter;source:"../themes/tibia/icons/new.svg"}}
+                DmeButton {objectName:"startupDashboardOpen";Layout.fillWidth:true;Layout.preferredHeight:38;text:qsTranslate("Studio", "Open map…");onClicked:startup.openMapDialog();Image {width:22;height:22;anchors.left:parent.left;anchors.leftMargin:14;anchors.verticalCenter:parent.verticalCenter;source:"../themes/tibia/icons/open.svg"}}
+                DmeButton {objectName:"startupDashboardNew";Layout.fillWidth:true;Layout.preferredHeight:38;text:qsTranslate("Studio", "New map…");onClicked:startup.openNewMapDialog();Image {width:22;height:22;anchors.left:parent.left;anchors.leftMargin:14;anchors.verticalCenter:parent.verticalCenter;source:"../themes/tibia/icons/new.svg"}}
                 Item {Layout.preferredHeight:8}
-                Label {text:"Active client";font.bold:true;font.pixelSize:13}
+                Label {text:qsTranslate("Studio", "Active client");font.bold:true;font.pixelSize:13}
                 DmeComboBox {
                     objectName:"startupProfileSelector"
                     Layout.fillWidth:true;Layout.preferredHeight:30
@@ -58,8 +58,8 @@ Item {
                     }}
                 }
                 Label {Layout.fillWidth:true;text:root.selectedKey ? profiles.profileStatus(root.selectedKey) : "Add a profile to configure client files";color:"#aaa99f";wrapMode:Text.WordWrap}
-                DmeButton {objectName:"startupManageClients";Layout.fillWidth:true;Layout.preferredHeight:34;text:"Manage clients…";onClicked:startup.openClientProfiles()}
-                Label {Layout.fillWidth:true;text:"Each map remembers its client profile.";wrapMode:Text.WordWrap;elide:Text.ElideNone;color:"#aaa99f"}
+                DmeButton {objectName:"startupManageClients";Layout.fillWidth:true;Layout.preferredHeight:34;text:qsTranslate("Studio", "Manage clients…");onClicked:startup.openClientProfiles()}
+                Label {Layout.fillWidth:true;text:qsTranslate("Studio", "Each map remembers its client profile.");wrapMode:Text.WordWrap;elide:Text.ElideNone;color:"#aaa99f"}
                 Item {Layout.fillHeight:true}
             }
         }
@@ -67,8 +67,8 @@ Item {
             Layout.fillWidth:true;Layout.fillHeight:true
             ColumnLayout {
                 anchors.fill:parent;anchors.margins:14;spacing:10
-                Label {text:"Recent maps";font.bold:true;font.pixelSize:14}
-                DmeTextField {id:search;objectName:"startupRecentSearch";Layout.fillWidth:true;Layout.preferredHeight:30;placeholderText:"Search maps…"}
+                Label {text:qsTranslate("Studio", "Recent maps");font.bold:true;font.pixelSize:14}
+                DmeTextField {id:search;objectName:"startupRecentSearch";Layout.fillWidth:true;Layout.preferredHeight:30;placeholderText:qsTranslate("Studio", "Search maps…")}
                 Item {
                     Layout.fillWidth:true;Layout.fillHeight:true
                     ListView {
@@ -101,9 +101,9 @@ Item {
                 }
                 RowLayout {
                     Layout.fillWidth:true
-                    DmeButton {text:"Remove from list";enabled:!!root.selectedMap;Layout.preferredHeight:30;onClicked:{root.startup.app.removeRecent(root.selectedMap);}}
+                    DmeButton {text:qsTranslate("Studio", "Remove from list");enabled:!!root.selectedMap;Layout.preferredHeight:30;onClicked:{root.startup.app.removeRecent(root.selectedMap);}}
                     Item {Layout.fillWidth:true}
-                    DmeButton {objectName:"startupOpenSelected";text:"Open selected";enabled:!!root.selectedMap && Backend.fileTools.exists(root.selectedMap);Layout.preferredWidth:150;Layout.preferredHeight:34;onClicked:root.openSelected()}
+                    DmeButton {objectName:"startupOpenSelected";text:qsTranslate("Studio", "Open selected");enabled:!!root.selectedMap && Backend.fileTools.exists(root.selectedMap);Layout.preferredWidth:150;Layout.preferredHeight:34;onClicked:root.openSelected()}
                 }
             }
         }

@@ -23,7 +23,7 @@ Item {
         active: root.framed
         anchors.fill: parent
         sourceComponent: TibiaSkin.TibiaPopupWindow {
-            caption: "Tools"; movable: false
+            caption: qsTranslate("Studio", "Tools"); movable: false
             showCloseButton: true; showCollapseButton: true
             collapsed: root.collapsed
             onCloseRequested: root.collapsed=true
@@ -67,7 +67,7 @@ Item {
 
     visible: !root.collapsed || !root.framed
     spacing: 8
-    Text { id: toolsHeading; visible: !root.compact && !root.framed; text: "Tools"; color: Colors.c("heading"); font.family: Colors.family(); font.pixelSize: Colors.size(12); font.bold: Colors.bold(); renderType: Text.NativeRendering }
+    Text { id: toolsHeading; visible: !root.compact && !root.framed; text: qsTranslate("Studio", "Tools"); color: Colors.c("heading"); font.family: Colors.family(); font.pixelSize: Colors.size(12); font.bold: Colors.bold(); renderType: Text.NativeRendering }
     Grid {
         id: toolsGrid
         readonly property int standaloneButtonWidth: root.tibiaUi ? 44 : 62
