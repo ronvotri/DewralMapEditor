@@ -1656,7 +1656,7 @@ bool BbtkRegionScan::acceptZoneStage(const QJsonObject &obj)
     const auto root=QFileInfo(obj.value("directory").toString()).canonicalFilePath();
     const auto backup=obj.value("backupFiles").toObject(),candidate=obj.value("candidateFiles").toObject();
     const auto counts=m_zoneReport.value("counts").toObject(),decisions=counts.value("decisions").toObject();
-    const int changed=decisions.value(m_zoneOperation=="add"?"SET_PZ_BIT":"CLEAR_PZ_BIT").toInt();
+    const int changedTiles=decisions.value(m_zoneOperation=="add"?"SET_PZ_BIT":"CLEAR_PZ_BIT").toInt();
     if(m_zoneInputs.size()!=4||m_zoneReport.isEmpty()||m_zoneKind!="protection"
        ||obj.value("schema").toString()!="bbtk-disposable-geometry-v1"
        ||obj.value("transactionKind").toString()!="PROTECTION_ZONE"
@@ -1666,9 +1666,9 @@ bool BbtkRegionScan::acceptZoneStage(const QJsonObject &obj)
        ||obj.value("zoneReviewSha256")!=m_zoneReport.value("reviewSha256")
        ||!hexDigest(obj.value("candidateReviewSha256").toString())
        ||obj.value("selection")!=m_zoneReport.value("selection")||obj.value("zoneDraft")!=m_zoneReport.value("draft")
-       ||obj.value("target")!=m_zoneReport.value("map")||changed<=0
-       ||obj.value("changedTiles")!=QJsonValue(changed)
-       ||obj.value("unchangedTiles")!=QJsonValue(counts.value("cells").toInt()-changed)
+       ||obj.value("target")!=m_zoneReport.value("map")||changedTiles<=0
+       ||obj.value("changedTiles")!=QJsonValue(changedTiles)
+       ||obj.value("unchangedTiles")!=QJsonValue(counts.value("cells").toInt()-changedTiles)
        ||!hexDigest(obj.value("manifestSha256").toString())
        ||!expectedBackup(obj.value("target").toObject(),backup,name)
        ||backup.keys()!=candidate.keys()||backup.value(name)==candidate.value(name))return false;
@@ -1681,7 +1681,7 @@ bool BbtkRegionScan::acceptZoneStage(const QJsonObject &obj)
     m_zoneReceipt=obj;m_zoneDirectory=root;m_zoneCandidateMap=QDir(root).filePath("candidate/"+name);
     m_report=m_stdout;
     m_summary=QStringLiteral("Verified disposable PZ candidate:\n%1\nBackup: %2\nChanged tiles: %3 · unchanged: %4\nNot activated. Native map/export/runtime QA required.")
-        .arg(m_zoneCandidateMap,QDir(root).filePath("backup/"+name)).arg(changed).arg(obj.value("unchangedTiles").toInt());
+        .arg(m_zoneCandidateMap,QDir(root).filePath("backup/"+name)).arg(changedTiles).arg(obj.value("unchangedTiles").toInt());
     m_status=QStringLiteral("PZ candidate verified — NOT activated.");
     emit changed();return true;
 }
