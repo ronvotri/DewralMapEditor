@@ -443,6 +443,27 @@ int main(int argc,char **argv)
     if(!write(zoneScript,pzFixture)||!check(service.restoreZone(true)&&waitForJob(service)
         &&read(service.zoneRestoredMap())=="target marker"&&read(pzCandidate)=="target marker pz-only",
         qPrintable(service.status())))return 1;
+    // Exact brush mask must not be widened into a rectangle, including
+    // after all painted cells have been erased.
+    auto painted=pzConfig;
+    painted["brushActive"]=true;
+    painted["brushRuns"]=QVariantList{QVariant(QVariantList{5,200,100,100}),QVariant(QVariantList{7,200,101,101})};
+    auto emptyPaint=painted;emptyPaint["brushRuns"]=QVariantList{};
+    auto badPaint=painted;badPaint["kind"]="arena";
+    if(!check(!service.startZoneReview(emptyPaint)&&!service.startZoneReview(badPaint),"Empty/unsupported brush admitted"))return 1;
+    const QByteArray brushFixture=
+        "import sys,json,pathlib,hashlib\n"
+        "a=sys.argv[1:]; assert a[a.index('--brush')+1]=='5,200,100,100;7,200,101,101' and a[a.index('--review')+1]=='protection'\n"
+        "mp=pathlib.Path(a[a.index('--map')+1]); sel=dict(rect=[100,200,101,200],floors=[5,7],brushRuns=[[5,200,100,100],[7,200,101,101]])\n"
+        "runs=[dict(z=z,y=y,x1=x,x2=b,state='PLAIN',flags=0,nativePzBit=False,decision='SET_PZ_BIT',blocker=None) for z,y,x,b in sel['brushRuns']]\n"
+        "r=dict(schema=1,phase='zone-draft-review',readyToActivate=False,map=dict(map=dict(name=mp.name,sha256=hashlib.sha256(mp.read_bytes()).hexdigest()),sidecars={}),legacyHeader=dict(version=2,width=1024,height=1024,major=2,minor=22),selection=sel,draft=dict(schema='bbtk-zone-draft-v1',activation='NONE',key='bbtk.zone.room',kind='protection',operation='add',policy='LEGACY_PZ_BIT_ONLY'),counts=dict(cells=2,presentTiles=2,states=dict(PLAIN=2),decisions=dict(SET_PZ_BIT=2)),floorCounts=[dict(z=z,counts=dict(PLAIN=1)) for z in [5,7]],runs=runs,blockingTiles={},blockerEvidence=dict(count=0,samples=[],truncated=False),pending=['ZONE_WRITER_NOT_IMPLEMENTED'],limits=[],reviewSha256='b'*64)\n"
+        "print(json.dumps(r))\n";
+    if(!write(zoneScript,brushFixture)||!check(service.startZoneReview(painted)&&waitForJob(service)&&service.hasZoneReport()
+        &&service.canStageZone()&&service.zoneCounts().value("cells").toInt()==2&&service.zoneRuns(5).size()==1
+        &&service.zoneRuns(7).size()==1,qPrintable(service.status())))return 1;
+    auto widerBrush=brushFixture;widerBrush.replace("print(json.dumps(r))","runs[0]['x2']=101; print(json.dumps(r))");
+    if(!write(zoneScript,widerBrush)||!check(service.startZoneReview(painted)&&waitForJob(service)&&!service.hasZoneReport(),
+        "Unpainted cells included in brush response"))return 1;
     // Zone Library bridge: inspect a bounded previous file, verify exact rows,
     // remove explicitly and save a new immutable artifact; export remains inert.
     const auto zoneLibScript=QDir(repo).filePath("tools/zone-library.py");

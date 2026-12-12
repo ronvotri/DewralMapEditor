@@ -290,6 +290,7 @@ bool BbtkRegionScan::startZoneReview(const QVariantMap &c)
     m_zoneKind=c.value("kind").toString();m_zoneOperation=c.value("operation").toString();m_zoneKey=c.value("key").toString();
     QString brush;
     if(!zoneBrushArgument(QJsonObject::fromVariantMap(c).value("brushRuns"),m_rect,m_floors,brush)
+       ||(c.value("brushActive").toBool()&&brush.isEmpty())
        ||(!brush.isEmpty()&&!m_zoneKind.isEmpty()&&m_zoneKind!="protection"))
         return reject(QStringLiteral("Brush geometry is invalid or unsupported. Paint exact native PZ cells only."));
     if(!brush.isEmpty())args<<"--brush"<<brush;
