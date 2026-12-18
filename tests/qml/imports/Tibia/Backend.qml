@@ -148,7 +148,8 @@ QtObject {
     property QtObject otbmReader: QtObject {
         property string studioJson: '{"schema":1,"npcs":[]}'
         function studioNpcs(){return studioJson}
-        function studioId(){return "studio-12345678-1234-1234-1234-123456789abc"}
+        property int studioSequence: 0
+        function studioId(){return "studio-12345678-1234-1234-1234-"+String(++studioSequence).padStart(12,"0")}
         function stageStudioNpcs(json,old){
             if(old!==studioJson)return "conflict"
             studioJson=json

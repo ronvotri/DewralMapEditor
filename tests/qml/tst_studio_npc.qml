@@ -63,6 +63,40 @@ Item {
             compare(d.npc.dialogue[0].choices[2].to,"mission")
             d.close()
         }
+        function test_twoSteps(){
+            Backend.creatureStore={rowForCreature:()=>0,creatureAt:()=>({lookType:177})}
+            const a={x:1040,y:1012,z:7,creatureName:"Professor Oak"}
+            const b={x:1044,y:1012,z:7,creatureName:"Professor Oak"}
+            const e=d.serviceEditor
+            d.begin(a)
+            e.enableQuest=true
+            e.missionName.text="Thư mời"
+            d.npc.dialogue[0].choices[0].to="mission"
+            d.edit(0)
+            const id=d.npc.id
+            d.save()
+            tryCompare(d,"visible",false)
+            d.begin(b)
+            e.enableQuest=true
+            d.npc.dialogue[0].choices[0].to="mission"
+            d.edit(0)
+            const cfg=e.config()
+            cfg.after=id;cfg.outfit=106;cfg.daily=true;cfg.title="Tìm đường"
+            cfg.area={name:"Thung lũng",x1:1040,y1:1012,x2:1042,y2:1013,z:7}
+            e.loadConfig(cfg)
+            verify(d.check().includes("NPC cần gặp"))
+            cfg.area.x1=1041
+            e.loadConfig(cfg)
+            compare(d.check(),"")
+            d.save()
+            tryCompare(d,"visible",false)
+            d.begin(b)
+            compare(e.config().after,id)
+            compare(e.config().area.x1,1041)
+            compare(e.config().outfit,106)
+            compare(e.config().daily,true)
+            d.close()
+        }
         function test_dialogue() {
             Backend.uiTheme.style="fluent-dark"
             d.npc={faces:{neutral:"",happy:"",sad:""},dialogue:[d.makeLine("start","Xin chào","Chào {doi}")]}
