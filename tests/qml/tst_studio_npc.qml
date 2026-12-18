@@ -30,13 +30,43 @@ Item {
             verify(d.check().length>0)
             d.close()
         }
+        function test_services() {
+            Backend.creatureStore={rowForCreature:()=>0,creatureAt:()=>({lookType:177})}
+            const ctx={x:1021,y:1023,z:7,creatureName:"Professor Oak"}
+            d.begin(ctx)
+            const e=d.serviceEditor
+            e.open()
+            tryCompare(e,"visible",true)
+            e.enableQuest=true
+            e.enableShop=true
+            e.missionName.text="Thử sức"
+            e.objective.currentIndex=4
+            e.page=1
+            e.gifts=[{id:2147,count:2}]
+            e.page=2
+            e.stock=[{id:2274,buy:30,sell:5,lock:true}]
+            e.page=3
+            e.team=[{name:"pikachu",level:9},{name:"onix",level:20}]
+            e.close()
+            verify(d.check().length>0)
+            d.npc.dialogue[0].choices=[{label:"Đấu",to:"practice"},{label:"Mua",to:"shop"},{label:"Giao",to:"mission"}]
+            d.edit(0)
+            compare(d.check(),"")
+            const expected=JSON.stringify(e.config())
+            d.save()
+            tryCompare(d,"visible",false)
+            d.begin(ctx)
+            compare(JSON.stringify(e.config()),expected)
+            compare(d.npc.dialogue[0].choices[2].to,"mission")
+            d.close()
+        }
         function test_dialogue() {
             Backend.uiTheme.style="fluent-dark"
             d.npc={faces:{neutral:"",happy:"",sad:""},dialogue:[d.makeLine("start","Xin chào","Chào {doi}")]}
             d.edit(0)
             d.open()
             tryCompare(d,"visible",true)
-            compare(d.targets.length,4)
+            compare(d.targets.length,5)
             d.collect()
             compare(d.npc.dialogue[0].choices[0].label,"Tạm biệt")
             d.close()

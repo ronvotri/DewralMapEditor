@@ -10,7 +10,7 @@ DmeDialog {
     parent: Overlay.overlay
     movable: false
     width: Math.min(920,parent.width-20)
-    height: Math.min(730,parent.height-20)
+    height: Math.min(805,parent.height-20)
     title: "BBTK • Nhân vật và hội thoại"
     property var reader
     property string original
@@ -23,7 +23,7 @@ DmeDialog {
     property int faceIndex: 0
     readonly property var moods: ["neutral","happy","sad"]
     readonly property var vars: ["","xu","doi","bong"]
-    readonly property var actions: ["end","shop","practice"]
+    readonly property var actions: ["end","shop","practice","mission"]
     function begin(ctx) {
         reader=Backend.otbmReader
         original=reader.studioNpcs()
@@ -40,7 +40,7 @@ DmeDialog {
                 dialogue:[makeLine("start","Lời chào","Chào bạn!")]
             }
             if(npc.template!==ctx.creatureName)throw Error("Ô này còn hội thoại của NPC khác.")
-            nameField.text=npc.name; starts.text=npc.from; ends.text=npc.to
+            services.loadConfig(npc.services); nameField.text=npc.name; starts.text=npc.from; ends.text=npc.to
             shop.checked=npc.shop; quest.checked=npc.quest
             for(let i=0;i<4;i++) colors.itemAt(i).value=npc.colors[i]
             status.text=""; edit(0); studio.open()
@@ -90,6 +90,7 @@ DmeDialog {
                 if(!c.label||labels.has(c.label)||!targets.includes(c.to))return "Kiểm tra lựa chọn: "+n.title
                 labels.add(c.label)
                 if(c.to==="shop"&&!shop.checked)return "Hãy bật Cửa hàng."
+                if(c.to==="mission"&&!quest.checked)return "Hãy bật Nhiệm vụ."
                 if(actions.includes(c.to))out.add(n.id)
             }
         }
@@ -98,14 +99,15 @@ DmeDialog {
             if(out.has(c.to))out.add(n.id)
         }
         for(const n of npc.dialogue)if(!seen.has(n.id)||!out.has(n.id))return "Không tới được hoặc thiếu lối ra: "+n.title
-        return ""
+        const linked=k=>npc.dialogue.some(d=>d.choices.some(c=>c.to===k))
+        return services.validate(linked)
     }
     function save() {
         status.text=check()
         if(status.text)return
         if(reader!==Backend.otbmReader){status.text="Bản đồ đã thay đổi.";return}
         npc.name=nameField.text.trim(); npc.from=starts.text; npc.to=ends.text
-        npc.quest=quest.checked;npc.shop=shop.checked
+        npc.services=services.config();npc.quest=quest.checked;npc.shop=shop.checked
         npc.text=npc.dialogue[0].text;npc.mood=npc.dialogue[0].mood
         for(let i=0;i<4;i++)npc.colors[i]=colors.itemAt(i).value
         const next=data.npcs.slice()
@@ -168,7 +170,11 @@ DmeDialog {
             ScrollView {width:610;height:100;TextArea {id:speech;wrapMode:TextEdit.Wrap;placeholderText:"Lời thoại • {xu}, {doi}, {bong}"}}
             Image {id:portrait;width:110;height:100;fillMode:Image.PreserveAspectFit}
         }
-        Label {text:"Câu trả lời → Đi tới"}
+        Row {
+            spacing:16
+            Label {text:"Câu trả lời → Đi tới";anchors.verticalCenter:parent.verticalCenter}
+            DmeButton {text:"Nhiệm vụ • Thưởng • Cửa hàng • Đội hình";width:425;onClicked:services.open()}
+        }
         Repeater {
             id:options
             delegate:Row {
@@ -178,7 +184,7 @@ DmeDialog {
                 property alias target:dest.currentIndex
                 spacing:8
                 TextField {id:answer;width:370;maximumLength:70}
-                ComboBox {id:dest;width:280;model:["Kết thúc","Cửa hàng mẫu","Đấu tập"].concat(studio.lines)}
+                ComboBox {id:dest;width:280;model:["Kết thúc","Cửa hàng","Đối chiến","Nhiệm vụ / trả thưởng"].concat(studio.lines)}
                 DmeButton {width:60;text:"×";enabled:options.count>1;onClicked:{studio.collect();studio.npc.dialogue[studio.line].choices.splice(choiceRow.index,1);studio.edit(studio.line)}}
             }
         }
@@ -190,6 +196,141 @@ DmeDialog {
             DmeButton {text:"Hủy";width:86;onClicked:studio.close()}
         }
         Label {id:status;width:780;wrapMode:Text.Wrap;color:"#ed9146"}
+    }
+    property alias serviceEditor: services
+    DmeDialog {
+        id:services
+        parent:Overlay.overlay
+        width:Math.min(860,parent.width-20);height:Math.min(620,parent.height-20)
+        title:"Thiết lập NPC • Thay đổi chỉ lưu khi áp dụng ở cửa sổ chính"
+        readonly property var items: [[2147, "Pokéball"], [2361, "Boost Stone"], [2283, "Fire Stone"], [2270, "Full Restore"], [2642, "Great Ball"], [2273, "Great Potion"], [2271, "Hyper Potion"], [2276, "Leaf Stone"], [12646, "Master Ball"], [2275, "Medicine"], [12645, "Mega Ball"], [2280, "Moon Stone"], [65001, "Mồi câu"], [2274, "Potion"], [6569, "Rare Candy"], [2269, "Revive"], [2644, "Safari Ball"], [2645, "Super Ball"], [2279, "Thunder Stone"], [13156, "Trade Item"], [2146, "Ultra Ball"], [2272, "Ultra Potion"], [2277, "Water Stone"]]
+        readonly property var species: [["bulbasaur", "Bulbasaur"], ["ivysaur", "Ivysaur"], ["venusaur", "Venusaur"], ["charmander", "Charmander"], ["charmeleon", "Charmeleon"], ["charizard", "Charizard"], ["squirtle", "Squirtle"], ["wartortle", "Wartortle"], ["blastoise", "Blastoise"], ["caterpie", "Caterpie"], ["metapod", "Metapod"], ["butterfree", "Butterfree"], ["weedle", "Weedle"], ["kakuna", "Kakuna"], ["beedrill", "Beedrill"], ["pidgey", "Pidgey"], ["pidgeotto", "Pidgeotto"], ["pidgeot", "Pidgeot"], ["rattata", "Rattata"], ["raticate", "Raticate"], ["spearow", "Spearow"], ["fearow", "Fearow"], ["ekans", "Ekans"], ["arbok", "Arbok"], ["pikachu", "Pikachu"], ["raichu", "Raichu"], ["sandshrew", "Sandshrew"], ["sandslash", "Sandslash"], ["nidoranfe", "Nidoranfe"], ["nidorina", "Nidorina"], ["nidoqueen", "Nidoqueen"], ["nidoranma", "Nidoranma"], ["nidorino", "Nidorino"], ["nidoking", "Nidoking"], ["clefairy", "Clefairy"], ["clefable", "Clefable"], ["vulpix", "Vulpix"], ["ninetales", "Ninetales"], ["jigglypuff", "Jigglypuff"], ["wigglytuff", "Wigglytuff"], ["zubat", "Zubat"], ["golbat", "Golbat"], ["oddish", "Oddish"], ["gloom", "Gloom"], ["vileplume", "Vileplume"], ["paras", "Paras"], ["parasect", "Parasect"], ["venonat", "Venonat"], ["venomoth", "Venomoth"], ["diglett", "Diglett"], ["dugtrio", "Dugtrio"], ["meowth", "Meowth"], ["persian", "Persian"], ["psyduck", "Psyduck"], ["golduck", "Golduck"], ["mankey", "Mankey"], ["primeape", "Primeape"], ["growlithe", "Growlithe"], ["arcanine", "Arcanine"], ["poliwag", "Poliwag"], ["poliwhirl", "Poliwhirl"], ["poliwrath", "Poliwrath"], ["abra", "Abra"], ["kadabra", "Kadabra"], ["alakazam", "Alakazam"], ["machop", "Machop"], ["machoke", "Machoke"], ["machamp", "Machamp"], ["bellsprout", "Bellsprout"], ["weepinbell", "Weepinbell"], ["victreebel", "Victreebel"], ["tentacool", "Tentacool"], ["tentacruel", "Tentacruel"], ["geodude", "Geodude"], ["graveler", "Graveler"], ["golem", "Golem"], ["ponyta", "Ponyta"], ["rapidash", "Rapidash"], ["slowpoke", "Slowpoke"], ["slowbro", "Slowbro"], ["magnemite", "Magnemite"], ["magneton", "Magneton"], ["farfetch'd", "Farfetch'D"], ["doduo", "Doduo"], ["dodrio", "Dodrio"], ["seel", "Seel"], ["dewgong", "Dewgong"], ["grimer", "Grimer"], ["muk", "Muk"], ["shellder", "Shellder"], ["cloyster", "Cloyster"], ["gastly", "Gastly"], ["haunter", "Haunter"], ["gengar", "Gengar"], ["onix", "Onix"], ["drowzee", "Drowzee"], ["hypno", "Hypno"], ["krabby", "Krabby"], ["kingler", "Kingler"], ["voltorb", "Voltorb"], ["electrode", "Electrode"], ["exeggcute", "Exeggcute"], ["exeggutor", "Exeggutor"], ["cubone", "Cubone"], ["marowak", "Marowak"], ["hitmonlee", "Hitmonlee"], ["hitmonchan", "Hitmonchan"], ["lickitung", "Lickitung"], ["koffing", "Koffing"], ["weezing", "Weezing"], ["rhyhorn", "Rhyhorn"], ["rhydon", "Rhydon"], ["chansey", "Chansey"], ["tangela", "Tangela"], ["kangaskhan", "Kangaskhan"], ["horsea", "Horsea"], ["seadra", "Seadra"], ["goldeen", "Goldeen"], ["seaking", "Seaking"], ["staryu", "Staryu"], ["starmie", "Starmie"], ["mr.mime", "Mr.Mime"], ["scyther", "Scyther"], ["jynx", "Jynx"], ["electabuzz", "Electabuzz"], ["magmar", "Magmar"], ["pinsir", "Pinsir"], ["tauros", "Tauros"], ["magikarp", "Magikarp"], ["gyarados", "Gyarados"], ["lapras", "Lapras"], ["ditto", "Ditto"], ["eevee", "Eevee"], ["vaporeon", "Vaporeon"], ["jolteon", "Jolteon"], ["flareon", "Flareon"], ["porygon", "Porygon"], ["omanyte", "Omanyte"], ["omastar", "Omastar"], ["kabuto", "Kabuto"], ["kabutops", "Kabutops"], ["aerodactyl", "Aerodactyl"], ["snorlax", "Snorlax"], ["articuno", "Articuno"], ["zapdos", "Zapdos"], ["moltres", "Moltres"], ["dratini", "Dratini"], ["dragonair", "Dragonair"], ["dragonite", "Dragonite"], ["mewtwo", "Mewtwo"], ["mew", "Mew"]]
+        readonly property var kinds:["give","defeat","catch","dex","battle"]
+        property var stock:[]
+        property var team:[]
+        property var gifts:[]
+        property alias objective:objective
+        property alias page:tabs.currentIndex
+        property alias enableQuest:quest.checked
+        property alias enableShop:shop.checked
+        property alias missionName:missionName
+        function loadConfig(c){
+            locked.checked=false; product.currentIndex=0;fighter.currentIndex=0;qty.value=1;buyBack.value=0
+            c=c||{}
+            missionName.text=c.title||""
+            objective.currentIndex=Math.max(0,kinds.indexOf(c.kind))
+            need.value=c.count||1
+            wanted.currentIndex=Math.max(0,items.findIndex(a=>a[0]===c.item))
+            hunted.currentIndex=Math.max(0,species.findIndex(a=>a[0]===c.species))
+            gold.value=c.gold||0;xp.value=c.xp||0
+            bonus.currentIndex=species.findIndex(a=>a[0]===c.bonus)+1
+            bonusLevel.value=c.level||5
+            stock=c.stock||[];team=c.team||[];gifts=c.gifts||[]
+            tabs.currentIndex=0
+        }
+        function config(){
+            return {title:missionName.text.trim(),kind:kinds[objective.currentIndex],count:need.value,
+                item:items[wanted.currentIndex][0],species:species[hunted.currentIndex][0],
+                gold:gold.value,xp:xp.value,bonus:bonus.currentIndex>0?species[bonus.currentIndex-1][0]:"",level:bonusLevel.value,
+                stock:stock,team:team,gifts:gifts}
+        }
+        function validate(linked){
+            const c=config()
+            if(quest.checked){
+                if(!c.title||!linked("mission"))return "Đặt tên nhiệm vụ và nối một câu trả lời đến Nhiệm vụ."
+                if(c.kind==="dex"&&c.count>151)return "Pokédex chỉ có 151 loài."
+                if(c.kind==="battle"&&!team.length)return "Hãy thêm đội hình cho trận đấu."
+                if(c.kind==="give"&&c.item===2147&&c.count>9999)return "Chỉ có thể giao tối đa 9.999 Pokéball."
+            }
+            if(stock.length&&(!shop.checked||!linked("shop")))return "Bật Cửa hàng và nối câu trả lời đến Cửa hàng."
+            if(team.length&&!linked("practice"))return "Nối câu trả lời đến Đối chiến."
+            if(stock.some(r=>r.lock)&&!quest.checked)return "Hàng khóa cần bật Nhiệm vụ."
+            return ""
+        }
+        function itemName(id){return items.find(a=>a[0]===id)?.[1]||String(id)}
+        contentItem:Column {
+            spacing:12
+            TabBar {id:tabs;width:services.width-48
+                TabButton {text:"Nhiệm vụ"}
+                TabButton {text:"Phần thưởng"}
+                TabButton {text:"Cửa hàng"}
+                TabButton {text:"Đội hình"}
+            }
+            Column {
+                spacing:12;visible:tabs.currentIndex===0
+                CheckBox {text:"Bật nhiệm vụ một lần cho NPC này";checked:quest.checked;onClicked:quest.checked=checked}
+                TextField {id:missionName;width:600;maximumLength:75;placeholderText:"Tên nhiệm vụ"}
+                Row {
+                    spacing:8
+                    ComboBox {id:objective;width:275;model:["Giao vật phẩm","Hạ Pokémon","Bắt Pokémon","Số loài đã bắt","Thắng NPC này"]}
+                    ComboBox {id:wanted;visible:objective.currentIndex===0;width:290;model:services.items.map(a=>a[1]+"  #"+a[0])}
+                    ComboBox {id:hunted;visible:[1,2].includes(objective.currentIndex);width:235;model:services.species.map(a=>a[1])}
+                }
+                Row {spacing:10;visible:objective.currentIndex!==4
+                    Label {text:"Số lượng";anchors.verticalCenter:parent.verticalCenter}
+                    SpinBox {id:need;from:1;to:99999;editable:true;width:190}
+                }
+                Label {width:650;wrapMode:Text.Wrap;text:"Giao đồ sẽ trừ vật phẩm khi nhận thưởng. Hạ và bắt tính từ khi nhận nhiệm vụ. Pokédex tính cả các loài đã bắt trước đó."}
+                Label {text:"Nối câu trả lời đến Nhiệm vụ / trả thưởng để nhận, xem tiến độ và trả."}
+            }
+            Column {
+                spacing:12;visible:tabs.currentIndex===1
+                Label {text:"Thưởng một lần khi trả nhiệm vụ. Muốn thưởng thắng trận, chọn mục tiêu Thắng NPC này."}
+                Row {spacing:10
+                    Label {text:"Xu"}
+                    SpinBox {id:gold;from:0;to:999999;editable:true;width:172}
+                    Label {text:"EXP huấn luyện viên"}
+                    SpinBox {id:xp;from:0;to:9999999;editable:true;width:188}
+                }
+                Row {spacing:10
+                    ComboBox {id:bonus;width:255;model:["Không tặng Pokémon"].concat(services.species.map(a=>a[1]))}
+                    Label {text:"Cấp"}
+                    SpinBox {id:bonusLevel;from:1;to:100;editable:true;enabled:bonus.currentIndex>0}
+                }
+            }
+            CheckBox {visible:tabs.currentIndex===2;text:"Bật cửa hàng • Giá theo xu, đặt 0 để tắt một chiều";checked:shop.checked;onClicked:shop.checked=checked}
+            Label {visible:tabs.currentIndex===3;text:"Đấu theo thứ tự từ trên xuống. Thêm tối đa 6 Pokémon và nối câu trả lời đến Đối chiến."}
+            Row {
+                visible:tabs.currentIndex>0;spacing:6
+                ComboBox {id:product;visible:tabs.currentIndex!==3;width:222;model:services.items.map(a=>a[1]+" #"+a[0])}
+                ComboBox {id:fighter;visible:tabs.currentIndex===3;width:222;model:services.species.map(a=>a[1])}
+                Label {text:tabs.currentIndex===3?"Cấp":tabs.currentIndex===2?"Bán ra":"Số lượng"}
+                SpinBox {id:qty;width:150;from:tabs.currentIndex===2?0:1;to:tabs.currentIndex===3?100:tabs.currentIndex===1?9999:999999;editable:true;value:1}
+                Label {text:"Thu vào";visible:tabs.currentIndex===2}
+                SpinBox {id:buyBack;visible:tabs.currentIndex===2;width:150;from:0;to:999999;editable:true}
+            }
+            Row {
+                visible:tabs.currentIndex>0;spacing:10
+                CheckBox {id:locked;visible:tabs.currentIndex===2;text:"Chỉ mở sau khi trả nhiệm vụ"}
+                DmeButton {
+                    text:tabs.currentIndex===3?"Thêm Pokémon":"Thêm / thay theo vật phẩm";width:265
+                    enabled:tabs.currentIndex===3?services.team.length<6:tabs.currentIndex!==2||((qty.value||buyBack.value)&&(!qty.value||buyBack.value<=qty.value))
+                    onClicked:{
+                        const id=services.items[product.currentIndex][0]
+                        if(tabs.currentIndex===3)services.team=services.team.concat([{name:services.species[fighter.currentIndex][0],level:qty.value}])
+                        else if(tabs.currentIndex===2)services.stock=services.stock.filter(a=>a.id!==id).concat([{id:id,buy:qty.value,sell:buyBack.value,lock:locked.checked}])
+                        else services.gifts=services.gifts.filter(a=>a.id!==id).concat([{id:id,count:qty.value}])
+                    }
+                }
+            }
+            ListView {
+                visible:tabs.currentIndex>0;width:services.width-60;height:Math.max(80,services.height-380);clip:true
+                model:tabs.currentIndex===3?services.team:tabs.currentIndex===2?services.stock:services.gifts
+                ScrollBar.vertical:ScrollBar {}
+                delegate:Row {
+                    required property var modelData
+                    required property int index
+                    id:entry;height:39
+                    Label {width:555;text:entry.modelData.name?(entry.index+1)+". "+entry.modelData.name+" • Cấp "+entry.modelData.level:
+                        services.itemName(entry.modelData.id)+(entry.modelData.count?" × "+entry.modelData.count:" • Bán "+entry.modelData.buy+" / Thu "+entry.modelData.sell+(entry.modelData.lock?" • Sau nhiệm vụ":""))}
+                    DmeButton {text:"Xóa";width:92;onClicked:{
+                        const k=["","gifts","stock","team"][tabs.currentIndex]
+                        services[k]=services[k].filter((a,i)=>i!==entry.index)
+                    }}
+                }
+            }
+            DmeButton {text:"Xong • Trở về hội thoại";width:250;onClicked:services.close()}
+        }
     }
     DmeDialog {
         id:preview
