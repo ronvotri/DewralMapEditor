@@ -4,6 +4,7 @@ import QtQuick.Controls
 import QtQuick.Dialogs
 import Tibia 1.0
 import "../style"
+import "../themes/fluent/Colors.js" as FluentColors
 
 DmeDialog {
     id: studio
@@ -12,6 +13,7 @@ DmeDialog {
     width: Math.min(920,parent.width-20)
     height: Math.min(805,parent.height-20)
     title: "BBTK • Nhân vật và hội thoại"
+    readonly property color ink: tibiaTheme ? "#efefef" : FluentColors.c("text")
     property var reader
     property string original
     property var data
@@ -130,12 +132,12 @@ DmeDialog {
         spacing:8
         Row {
             spacing:8
-            Label {text:studio.npc?studio.npc.template+" • "+[studio.npc.x,studio.npc.y,studio.npc.z].join(", "):""}
+            Label {color:studio.ink;text:studio.npc?studio.npc.template+" • "+[studio.npc.x,studio.npc.y,studio.npc.z].join(", "):""}
             TextField {id:nameField;width:160;placeholderText:"Tên tiếng Anh";maximumLength:44}
             TextField {id:starts;width:82;placeholderText:"00:00"}
             TextField {id:ends;width:82;placeholderText:"00:00"}
-            CheckBox {id:shop;text:"Cửa hàng"}
-            CheckBox {id:quest;text:"Nhiệm vụ"}
+            CheckBox {palette.windowText:studio.ink;id:shop;text:"Cửa hàng"}
+            CheckBox {palette.windowText:studio.ink;id:quest;text:"Nhiệm vụ"}
         }
         Row {
             spacing:6
@@ -167,12 +169,12 @@ DmeDialog {
         }
         Row {
             spacing:8
-            ScrollView {width:610;height:100;TextArea {id:speech;wrapMode:TextEdit.Wrap;placeholderText:"Lời thoại • {xu}, {doi}, {bong}"}}
+            ScrollView {width:610;height:100;TextArea {id:speech;color:studio.ink;placeholderTextColor:studio.ink;background:Rectangle {color:"transparent";border.color:"#888888";radius:3} wrapMode:TextEdit.Wrap;placeholderText:"Lời thoại • {xu}, {doi}, {bong}"}}
             Image {id:portrait;width:110;height:100;fillMode:Image.PreserveAspectFit}
         }
         Row {
             spacing:16
-            Label {text:"Câu trả lời → Đi tới";anchors.verticalCenter:parent.verticalCenter}
+            Label {color:studio.ink;text:"Câu trả lời → Đi tới";anchors.verticalCenter:parent.verticalCenter}
             DmeButton {text:"Nhiệm vụ • Thưởng • Cửa hàng • Đội hình";width:425;onClicked:services.open()}
         }
         Repeater {
@@ -258,7 +260,7 @@ DmeDialog {
             }
             Column {
                 spacing:12;visible:tabs.currentIndex===0
-                CheckBox {text:"Bật nhiệm vụ một lần cho NPC này";checked:quest.checked;onClicked:quest.checked=checked}
+                CheckBox {palette.windowText:studio.ink;text:"Bật nhiệm vụ một lần cho NPC này";checked:quest.checked;onClicked:quest.checked=checked}
                 TextField {id:missionName;width:600;maximumLength:75;placeholderText:"Tên nhiệm vụ"}
                 Row {
                     spacing:8
@@ -267,41 +269,41 @@ DmeDialog {
                     ComboBox {id:hunted;visible:[1,2].includes(objective.currentIndex);width:235;model:services.species.map(a=>a[1])}
                 }
                 Row {spacing:10;visible:objective.currentIndex!==4
-                    Label {text:"Số lượng";anchors.verticalCenter:parent.verticalCenter}
+                    Label {color:studio.ink;text:"Số lượng";anchors.verticalCenter:parent.verticalCenter}
                     SpinBox {id:need;from:1;to:99999;editable:true;width:190}
                 }
-                Label {width:650;wrapMode:Text.Wrap;text:"Giao đồ sẽ trừ vật phẩm khi nhận thưởng. Hạ và bắt tính từ khi nhận nhiệm vụ. Pokédex tính cả các loài đã bắt trước đó."}
-                Label {text:"Nối câu trả lời đến Nhiệm vụ / trả thưởng để nhận, xem tiến độ và trả."}
+                Label {color:studio.ink;width:650;wrapMode:Text.Wrap;text:"Giao đồ sẽ trừ vật phẩm khi nhận thưởng. Hạ và bắt tính từ khi nhận nhiệm vụ. Pokédex tính cả các loài đã bắt trước đó."}
+                Label {color:studio.ink;text:"Nối câu trả lời đến Nhiệm vụ / trả thưởng để nhận, xem tiến độ và trả."}
             }
             Column {
                 spacing:12;visible:tabs.currentIndex===1
-                Label {text:"Thưởng một lần khi trả nhiệm vụ. Muốn thưởng thắng trận, chọn mục tiêu Thắng NPC này."}
+                Label {color:studio.ink;text:"Thưởng một lần khi trả nhiệm vụ. Muốn thưởng thắng trận, chọn mục tiêu Thắng NPC này."}
                 Row {spacing:10
-                    Label {text:"Xu"}
+                    Label {color:studio.ink;text:"Xu"}
                     SpinBox {id:gold;from:0;to:999999;editable:true;width:172}
-                    Label {text:"EXP huấn luyện viên"}
+                    Label {color:studio.ink;text:"EXP huấn luyện viên"}
                     SpinBox {id:xp;from:0;to:9999999;editable:true;width:188}
                 }
                 Row {spacing:10
                     ComboBox {id:bonus;width:255;model:["Không tặng Pokémon"].concat(services.species.map(a=>a[1]))}
-                    Label {text:"Cấp"}
+                    Label {color:studio.ink;text:"Cấp"}
                     SpinBox {id:bonusLevel;from:1;to:100;editable:true;enabled:bonus.currentIndex>0}
                 }
             }
-            CheckBox {visible:tabs.currentIndex===2;text:"Bật cửa hàng • Giá theo xu, đặt 0 để tắt một chiều";checked:shop.checked;onClicked:shop.checked=checked}
-            Label {visible:tabs.currentIndex===3;text:"Đấu theo thứ tự từ trên xuống. Thêm tối đa 6 Pokémon và nối câu trả lời đến Đối chiến."}
+            CheckBox {palette.windowText:studio.ink;visible:tabs.currentIndex===2;text:"Bật cửa hàng • Giá theo xu, đặt 0 để tắt một chiều";checked:shop.checked;onClicked:shop.checked=checked}
+            Label {color:studio.ink;visible:tabs.currentIndex===3;text:"Đấu theo thứ tự từ trên xuống. Thêm tối đa 6 Pokémon và nối câu trả lời đến Đối chiến."}
             Row {
                 visible:tabs.currentIndex>0;spacing:6
                 ComboBox {id:product;visible:tabs.currentIndex!==3;width:222;model:services.items.map(a=>a[1]+" #"+a[0])}
                 ComboBox {id:fighter;visible:tabs.currentIndex===3;width:222;model:services.species.map(a=>a[1])}
-                Label {text:tabs.currentIndex===3?"Cấp":tabs.currentIndex===2?"Bán ra":"Số lượng"}
+                Label {color:studio.ink;text:tabs.currentIndex===3?"Cấp":tabs.currentIndex===2?"Bán ra":"Số lượng"}
                 SpinBox {id:qty;width:150;from:tabs.currentIndex===2?0:1;to:tabs.currentIndex===3?100:tabs.currentIndex===1?9999:999999;editable:true;value:1}
-                Label {text:"Thu vào";visible:tabs.currentIndex===2}
+                Label {color:studio.ink;text:"Thu vào";visible:tabs.currentIndex===2}
                 SpinBox {id:buyBack;visible:tabs.currentIndex===2;width:150;from:0;to:999999;editable:true}
             }
             Row {
                 visible:tabs.currentIndex>0;spacing:10
-                CheckBox {id:locked;visible:tabs.currentIndex===2;text:"Chỉ mở sau khi trả nhiệm vụ"}
+                CheckBox {palette.windowText:studio.ink;id:locked;visible:tabs.currentIndex===2;text:"Chỉ mở sau khi trả nhiệm vụ"}
                 DmeButton {
                     text:tabs.currentIndex===3?"Thêm Pokémon":"Thêm / thay theo vật phẩm";width:265
                     enabled:tabs.currentIndex===3?services.team.length<6:tabs.currentIndex!==2||((qty.value||buyBack.value)&&(!qty.value||buyBack.value<=qty.value))
@@ -321,7 +323,7 @@ DmeDialog {
                     required property var modelData
                     required property int index
                     id:entry;height:39
-                    Label {width:555;text:entry.modelData.name?(entry.index+1)+". "+entry.modelData.name+" • Cấp "+entry.modelData.level:
+                    Label {color:studio.ink;width:555;text:entry.modelData.name?(entry.index+1)+". "+entry.modelData.name+" • Cấp "+entry.modelData.level:
                         services.itemName(entry.modelData.id)+(entry.modelData.count?" × "+entry.modelData.count:" • Bán "+entry.modelData.buy+" / Thu "+entry.modelData.sell+(entry.modelData.lock?" • Sau nhiệm vụ":""))}
                     DmeButton {text:"Xóa";width:92;onClicked:{
                         const k=["","gifts","stock","team"][tabs.currentIndex]
@@ -340,7 +342,7 @@ DmeDialog {
         width:560;height:470
         contentItem:Column {
             spacing:8
-            Label {width:510;wrapMode:Text.Wrap;textFormat:Text.PlainText;text:preview.current?preview.current.text.replace(/\{xu\}/g,"100").replace(/\{doi\}/g,"1").replace(/\{bong\}/g,"5"):""}
+            Label {color:studio.ink;width:510;wrapMode:Text.Wrap;textFormat:Text.PlainText;text:preview.current?preview.current.text.replace(/\{xu\}/g,"100").replace(/\{doi\}/g,"1").replace(/\{bong\}/g,"5"):""}
             Repeater {model:preview.current?preview.current.choices:[]
                 delegate:DmeButton {
                     required property var modelData
