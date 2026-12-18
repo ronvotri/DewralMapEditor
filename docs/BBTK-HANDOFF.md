@@ -1,8 +1,8 @@
 ## World Studio 38 • NPC và hội thoại
 
-Dùng với BBTK development/build38-world-studio từ d39eec0 trên bản sao map. Chọn NPC có sẵn, mở thuộc tính và chọn **BBTK • Nhân vật và hội thoại**. Áp dụng rồi lưu map. Giữ tệp .otbm.npcs.json cạnh OTBM khi sao chép. Tên gốc và tọa độ dùng để đối chiếu với spawn XML. Không di chuyển hoặc xóa NPC đã gắn thoại trong bản này.
+Dùng với BBTK development/build38-world-studio có tools/npc-studio/services.js trên bản sao map. Chọn NPC có sẵn, mở thuộc tính và chọn **BBTK • Nhân vật và hội thoại**. Áp dụng rồi lưu map. Giữ tệp .otbm.npcs.json cạnh OTBM khi sao chép. Tên gốc và tọa độ dùng để đối chiếu với spawn XML. Không di chuyển hoặc xóa NPC đã gắn thoại trong bản này.
 
-Chỉ thử cục bộ. Xem trước dùng số liệu mẫu. Cửa hàng, đấu tập và trạng thái nhiệm vụ chưa nối vào gameplay thật. Kiểm tra lưu bằng otbm_spawn_owner và giao diện bằng tests/qml/tst_studio_npc.qml.
+Chỉ thử cục bộ. Xem trước dùng số liệu mẫu. Bản thử có nhiệm vụ, quà, giá cửa hàng và đội hình. Đọc [hướng dẫn kèm ảnh](https://github.com/ronvotri/BBTK/blob/development/build38-world-studio/docs/NPC38-VI.md). Kiểm tra lưu bằng otbm_spawn_owner và giao diện bằng tests/qml/tst_studio_npc.qml.
 ## Readable signs candidate
 
 Item Properties recognizes catalog names containing the word sign, retains native Writable support, and enables Text for eligible decorations. Unicode and classic previews share the same verbatim OTBM Text. Manual sign replacement takes a catalog server ID and preserves the native item metadata. The existing Rotate Item command uses only the catalog rotateTo link. Existing map hover overlays already expose Text independently from Description.

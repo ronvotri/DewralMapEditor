@@ -163,6 +163,8 @@ Nhấp phải vào điểm sinh. Chọn **Di chuyển điểm sinh và Pokémon*
 
 ### Đặt NPC bán hàng hoặc hồi phục
 
+[Build 38 · Tự tạo nhiệm vụ, phần thưởng, cửa hàng và đội hình trong thuộc tính NPC](https://github.com/ronvotri/BBTK/blob/development/build38-world-studio/docs/NPC38-VI.md)
+
 Chọn NPC có sẵn theo tên rồi đặt đúng tầng. Để một lối đi tới vị trí tương tác trước quầy. Trong game thử, đi từ cửa vào, nói chuyện, thoát hộp thoại rồi thử lần hai. Hình NPC xuất hiện chưa chứng minh cửa hàng hoặc nhiệm vụ đã hoạt động.
 
 > **Không thấy quái?** Kiểm tra F, S, Z, bộ lọc tìm kiếm và tệp điểm sinh đi kèm. Đừng đặt thêm nhiều con khi lớp hiển thị đang tắt.
