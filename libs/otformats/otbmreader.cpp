@@ -10,6 +10,11 @@
 #include <QDir>
 #include <QFile>
 #include <QSaveFile>
+#include <QJsonDocument>
+#include <QJsonArray>
+#include <QJsonObject>
+#include <QUrl>
+#include <QUuid>
 #include <QFileInfo>
 #include <QHash>
 #include <QXmlStreamReader>
@@ -558,6 +563,7 @@ void OtbmReader::reset()
     m_itemCount = 0;
     m_loaded = false;
     m_errorString.clear();
+    m_studioDraft.clear(); m_studioBase.clear();
     m_filePath.clear();
     setDirty(false);
 
@@ -830,6 +836,7 @@ bool OtbmReader::adoptLoadedState(OtbmReader &source)
     swap(m_itemCount, source.m_itemCount);
     swap(m_loaded, source.m_loaded);
     swap(m_dirty, source.m_dirty);
+    swap(m_studioDraft, source.m_studioDraft); swap(m_studioBase, source.m_studioBase);
     swap(m_filePath, source.m_filePath);
 
     swap(m_errorString, source.m_errorString);
@@ -4115,6 +4122,45 @@ bool OtbmReader::isWriteProtected(const QString &path)
     return false;
 }
 
+namespace {
+QString studioPath(const QString &path) { return path + QStringLiteral(".npcs.json"); }
+QByteArray studioBytes(const QString &path) {
+    QFile file(studioPath(path));
+    if (!file.exists()) return {};
+    if (!file.open(QIODevice::ReadOnly) || file.size() < 1 || file.size() > 5000000) return QByteArray("!");
+    return file.readAll();
+}
+}
+QString OtbmReader::studioId() const {
+    return QStringLiteral("studio-") + QUuid::createUuid().toString(QUuid::WithoutBraces);
+}
+QString OtbmReader::studioPortrait(const QString &url) const {
+    QFile file(QUrl(url).toLocalFile());
+    if (!file.open(QIODevice::ReadOnly) || file.size() > 300000) return {};
+    const auto png = file.readAll();
+    if (!png.startsWith(QByteArray::fromHex("89504e470d0a1a0a"))) return {};
+    return QStringLiteral("data:image/png;base64,") + QString::fromLatin1(png.toBase64());
+}
+QString OtbmReader::studioNpcs() const {
+    const auto data = m_studioDraft.isEmpty() ? studioBytes(m_filePath) : m_studioDraft;
+    if (data.isEmpty()) return QStringLiteral("{\"schema\":1,\"npcs\":[]}");
+    return QString::fromUtf8(data);
+}
+QString OtbmReader::stageStudioNpcs(const QString &json, const QString &previous) {
+    if (!m_loaded || m_filePath.isEmpty() || isWriteProtected(m_filePath))
+        return QStringLiteral("Hãy mở bản đồ làm việc đã lưu.");
+    const auto data = json.toUtf8();
+    const auto doc = QJsonDocument::fromJson(data).object();
+    if (data.size() > 5000000 || doc.value("schema").toInt()!=1 || !doc.value("npcs").isArray()
+        || doc.value("npcs").toArray().size()>200)
+        return QStringLiteral("Dữ liệu NPC không hợp lệ hoặc quá 5 MB.");
+    if (previous != studioNpcs()) return QStringLiteral("Dữ liệu đã thay đổi, hãy mở lại thuộc tính.");
+    if (m_studioDraft.isEmpty()) m_studioBase = studioBytes(m_filePath);
+    m_studioDraft = data;
+    setDirty(true);
+    return {};
+}
+
 bool OtbmReader::saveFile(const QString &path)
 {
     const bool result = saveFileInternal(path, false);
@@ -4123,6 +4169,7 @@ bool OtbmReader::saveFile(const QString &path)
 }
 
 struct OtbmReader::RecoverySnapshot {
+    QByteArray studioDraft, studioBase;
     QString error;
     decltype(OtbmReader::m_tiles) tiles;
     decltype(OtbmReader::m_itemTypes) itemTypes;
@@ -4189,6 +4236,7 @@ std::shared_ptr<OtbmReader::RecoverySnapshot> OtbmReader::createRecoverySnapshot
     snapshot->housesModified = m_housesModified;
     snapshot->itemCount = m_itemCount;
     snapshot->loaded = m_loaded;
+    snapshot->studioDraft = m_studioDraft; snapshot->studioBase = m_studioBase;
     snapshot->filePath = m_filePath;
     return snapshot;
 }
@@ -4222,6 +4270,7 @@ QString OtbmReader::writeRecoverySnapshot(std::shared_ptr<RecoverySnapshot> snap
     writer.m_housesModified = std::move(snapshot->housesModified);
     writer.m_itemCount = std::move(snapshot->itemCount);
     writer.m_loaded = std::move(snapshot->loaded);
+    writer.m_studioDraft = snapshot->studioDraft; writer.m_studioBase = snapshot->studioBase;
     writer.m_filePath = std::move(snapshot->filePath);
     writer.rebuildPosIndex();
     return writer.saveRecoveryFile(path) ? QString() : writer.errorString();
@@ -4349,6 +4398,16 @@ bool OtbmReader::saveFileInternal(const QString &path, bool recoveryMode)
     QString houseTarget;
     QString npcTarget;
     QString zoneTarget;
+    const bool copyStudio = QFileInfo(path).absoluteFilePath() != QFileInfo(m_filePath).absoluteFilePath();
+    const auto studioData = m_studioDraft.isEmpty() && copyStudio ? studioBytes(m_filePath) : m_studioDraft;
+    const auto studioTarget = studioData.isEmpty() ? QString() : studioPath(path);
+    if ((!m_studioDraft.isEmpty() && studioBytes(m_filePath) != m_studioBase)
+        || (copyStudio && !recoveryMode && QFileInfo::exists(studioPath(path)) && studioBytes(path) != studioData)
+        || (!studioData.isEmpty() && !QJsonDocument::fromJson(studioData).isObject())) {
+        restoreDocumentMetadata();
+        setError(QStringLiteral("NPC data changed or invalid. Save to a new map copy."));
+        return false;
+    }
     QByteArray spawnData;
     QByteArray houseData;
     QByteArray npcData;
@@ -4371,7 +4430,7 @@ bool OtbmReader::saveFileInternal(const QString &path, bool recoveryMode)
                                                : QDir(parent).filePath(file.fileName()));
     };
     QStringList targets;
-    for (const QString &target : {path, spawnTarget, houseTarget, npcTarget, zoneTarget}) {
+    for (const QString &target : {path, spawnTarget, houseTarget, npcTarget, zoneTarget, studioTarget}) {
         if (target.isEmpty()) continue;
         targets.append(normalizedTarget(target));
         if (!recoveryMode) targets.append(normalizedTarget(target + QStringLiteral(".bak")));
@@ -4533,7 +4592,7 @@ bool OtbmReader::saveFileInternal(const QString &path, bool recoveryMode)
     ExternalBackup spawnBackup;
     ExternalBackup houseBackup;
     ExternalBackup npcBackup;
-    ExternalBackup zoneBackup;
+    ExternalBackup zoneBackup, studioBackup;
 
     auto captureBackup = [this](const QString &target, ExternalBackup &backup,
                                 const QString &label) {
@@ -4559,6 +4618,7 @@ bool OtbmReader::saveFileInternal(const QString &path, bool recoveryMode)
     if (!captureBackup(spawnTarget, spawnBackup, QStringLiteral("spawn file"))
         || !captureBackup(houseTarget, houseBackup, QStringLiteral("house file"))
         || !captureBackup(npcTarget, npcBackup, QStringLiteral("NPC file"))
+        || !captureBackup(studioTarget, studioBackup, QStringLiteral("NPC dialogue"))
         || !captureBackup(zoneTarget, zoneBackup, QStringLiteral("zone file"))) {
         const QString error = m_errorString;
         restoreDocumentMetadata();
@@ -4569,6 +4629,7 @@ bool OtbmReader::saveFileInternal(const QString &path, bool recoveryMode)
     QSaveFile spawnOutput(spawnTarget);
     QSaveFile houseOutput(houseTarget);
     QSaveFile npcOutput(npcTarget);
+    QSaveFile studioOutput(studioTarget);
     QSaveFile zoneOutput(zoneTarget);
     auto stage = [this](QSaveFile &output, const QString &target,
                         const QByteArray &data, const QString &label) {
@@ -4585,6 +4646,7 @@ bool OtbmReader::saveFileInternal(const QString &path, bool recoveryMode)
     if (!stage(spawnOutput, spawnTarget, spawnData, QStringLiteral("spawn file"))
         || !stage(houseOutput, houseTarget, houseData, QStringLiteral("house file"))
         || !stage(npcOutput, npcTarget, npcData, QStringLiteral("NPC file"))
+        || !stage(studioOutput, studioTarget, studioData, QStringLiteral("NPC dialogue"))
         || !stage(zoneOutput, zoneTarget, zoneData, QStringLiteral("zone file"))) {
         const QString error = m_errorString;
         restoreDocumentMetadata();
@@ -4628,6 +4690,7 @@ bool OtbmReader::saveFileInternal(const QString &path, bool recoveryMode)
             || !createPersistentBackup(spawnTarget, QStringLiteral("spawn file"))
             || !createPersistentBackup(houseTarget, QStringLiteral("house file"))
             || !createPersistentBackup(npcTarget, QStringLiteral("NPC file"))
+            || !createPersistentBackup(studioTarget, QStringLiteral("NPC dialogue"))
             || !createPersistentBackup(zoneTarget, QStringLiteral("zone file")))) {
         const QString error = m_errorString;
         restoreDocumentMetadata();
@@ -4660,6 +4723,7 @@ bool OtbmReader::saveFileInternal(const QString &path, bool recoveryMode)
         {&spawnOutput, &spawnTarget, &spawnBackup, "spawn"},
         {&npcOutput, &npcTarget, &npcBackup, "NPC"},
         {&houseOutput, &houseTarget, &houseBackup, "house"},
+        {&studioOutput, &studioTarget, &studioBackup, "NPC dialogue"},
         {&zoneOutput, &zoneTarget, &zoneBackup, "zone"},
     };
     for (const Pending &entry : pending) {
@@ -4692,7 +4756,7 @@ bool OtbmReader::saveFileInternal(const QString &path, bool recoveryMode)
         m_filePath = path;
         emit filePathChanged();
     }
-    if (!recoveryMode) setDirty(false);
+    if (!recoveryMode) { m_studioDraft.clear(); m_studioBase.clear(); setDirty(false); }
     return true;
 }
 

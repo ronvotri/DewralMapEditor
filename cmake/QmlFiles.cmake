@@ -92,6 +92,7 @@ set(DME_QML_FILES
     editor/qml/dialogs/ImportMapDialog.qml
     editor/qml/dialogs/ItemPickerDialog.qml
     editor/qml/dialogs/ItemPropertiesDialog.qml
+    editor/qml/dialogs/StudioNpcDialog.qml
     editor/qml/dialogs/LuaGeneratorDialog.qml
     editor/qml/dialogs/MapAnalyzerDialog.qml
     editor/qml/dialogs/MapPropertiesDialog.qml

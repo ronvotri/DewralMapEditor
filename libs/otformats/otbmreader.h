@@ -449,6 +449,10 @@ public:
     Q_INVOKABLE void reportLoadingProgress(int progress, const QString &stage);
     Q_INVOKABLE void finishLoading(bool success);
 
+    Q_INVOKABLE QString studioNpcs() const;
+    Q_INVOKABLE QString stageStudioNpcs(const QString &json, const QString &previous);
+    Q_INVOKABLE QString studioPortrait(const QString &url) const;
+    Q_INVOKABLE QString studioId() const;
     Q_INVOKABLE bool saveFile(const QString &path);
     struct RecoverySnapshot;
     std::shared_ptr<RecoverySnapshot> createRecoverySnapshot() const;
@@ -755,6 +759,7 @@ private:
     QString m_loadingStage;
     QString m_errorString;
     bool m_dirty = false;
+    QByteArray m_studioDraft, m_studioBase;
     QString m_filePath;
     bool m_detachedLoading = false;
     bool m_backgroundLoading = false;

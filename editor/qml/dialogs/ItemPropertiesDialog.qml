@@ -9,6 +9,7 @@ import "../themes/fluent/Colors.js" as Colors
 
 DmeDialog {
     id: propsDialog
+    StudioNpcDialog { id: npcStudio }
     required property var ctx
     property var mapCtrl: null
     property var containerDialog: null
@@ -490,6 +491,12 @@ DmeDialog {
                 text: qsTranslate("Studio", "Direction")
                 color: "#999"
                 font.pixelSize: 11
+            }
+            DmeButton {
+                visible: propsDialog.ctx.creatureIsNpc === true
+                width: 310
+                text: "BBTK • Nhân vật và hội thoại"
+                onClicked: npcStudio.begin(propsDialog.ctx)
             }
             DmeComboBox {
                 id: directionField

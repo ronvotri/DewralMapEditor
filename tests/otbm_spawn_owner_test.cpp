@@ -52,5 +52,15 @@ int main(int argc,char **argv) {
         || !map.undo()
         || !check(map.creatureSpawnOwnerAt(101,100,7)==owner(102,100,7),"Undo lost parent")) return 1;
     if (!map.redo() || !check(map.creatureSpawnOwnerAt(101,100,7)==0,"Redo lost ownership deletion")) return 1;
+    const auto prior = reloaded.studioNpcs();
+    const auto sample = QStringLiteral(R"({"schema":1,"npcs":[{"name":"Iris","text":"Chào bạn!"}]})");
+    if (!reloaded.stageStudioNpcs(sample,prior).isEmpty() || !reloaded.isDirty()
+        || reloaded.stageStudioNpcs(prior,prior).isEmpty() || !reloaded.saveFile(file)) return 1;
+    OtbmReader again;
+    if (!again.loadFile(file) || again.studioNpcs()!=sample
+        || again.creatureSpawnOwnerAt(101,100,7)!=owner(102,100,7)) return 1;
+    if (!again.stageStudioNpcs(prior,sample).isEmpty() || !again.saveFile(file)) return 1;
+    QFile backup(file+QStringLiteral(".npcs.json.bak"));
+    if (!backup.open(QIODevice::ReadOnly) || backup.readAll()!=sample.toUtf8()) return 1;
     return 0;
 }
