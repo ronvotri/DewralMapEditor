@@ -146,6 +146,14 @@ QtObject {
         function matches(id, key, modifiers) { return false; }
     }
     property QtObject otbmReader: QtObject {
+        property string studioJson: '{"schema":1,"npcs":[]}'
+        function studioNpcs(){return studioJson}
+        function studioId(){return "studio-12345678-1234-1234-1234-123456789abc"}
+        function stageStudioNpcs(json,old){
+            if(old!==studioJson)return "conflict"
+            studioJson=json
+            return ""
+        }
         property bool terrainLocked: false
         property bool canaryFormat: false
         function housesList() { return []; }
