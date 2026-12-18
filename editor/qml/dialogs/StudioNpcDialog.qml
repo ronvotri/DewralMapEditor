@@ -216,9 +216,23 @@ DmeDialog {
         property alias enableQuest:quest.checked
         property alias enableShop:shop.checked
         property alias missionName:missionName
+        readonly property var outfits: [[100,"Nhà Kinh Doanh"],[101,"Người Câu Cá"],[102,"Rapper"],[103,"Vận động Viên"],[104,"Người Da Màu"],[105,"KungFu"],[106,"Nhà Thám Hiểm"],[107,"Lính đánh Thuê"],[108,"Dân Gian Hồ"],[109,"Nhà Mạo Hiểm"],[110,"đội Hỏa Tiễn"],[111,"Seavell"],[112,"Sealvell Queen"],[113,"Naturia"],[114,"Naturia Keeper"],[115,"Orebound"],[116,"Orebound Hero"],[117,"Raibolt"],[118,"Raibolt Legend"],[119,"Psycraft"],[120,"Psycraft Enigma"],[121,"Wingeon"],[122,"Wingeon Dragon"],[123,"Malefic"],[124,"Malefic Lady"],[125,"Gardestrike"],[126,"Gardestrike Champion"],[127,"Volcanic"],[128,"Volcanic Master"],[129,"Nhà Thu Phục Pokemon"],[130,"Dracula"],[131,"đầu Lâu"],[132,"Bậc Thầy Pokemon"],[133,"Huấn Luyện Viên 2"],[134,"Lính đánh Thuê 2"],[135,"Nhà Võ Thuật"],[136,"Người Dẫn Chương Trình"],[137,"Chú Rể"],[138,"điện ảnh"],[139,"Tuổi Trẻ"],[140,"Nghệ sĩ đường phố"],[141,"Mọt Sách"]]
+        property var previous:[]
+        property alias chainIndex:prereq.currentIndex
+        property alias repeatDaily:daily.checked
+        property alias district:areaName.text
         function loadConfig(c){
             locked.checked=false; product.currentIndex=0;fighter.currentIndex=0;qty.value=1;buyBack.value=0
             c=c||{}
+            previous=studio.data.npcs.filter(a=>a.id!==studio.npc.id&&a.quest&&a.services)
+            prereq.currentIndex=previous.findIndex(a=>a.id===c.after)+1
+            daily.checked=c.daily===true
+            costume.currentIndex=outfits.findIndex(a=>a[0]===c.outfit)+1
+            area.checked=!!c.area
+            areaName.text=c.area?.name||""
+            x1.value=c.area?.x1??studio.npc.x;y1.value=c.area?.y1??studio.npc.y
+            x2.value=c.area?.x2??studio.npc.x;y2.value=c.area?.y2??studio.npc.y
+            floorZ.value=c.area?.z??studio.npc.z
             missionName.text=c.title||""
             objective.currentIndex=Math.max(0,kinds.indexOf(c.kind))
             need.value=c.count||1
@@ -231,13 +245,31 @@ DmeDialog {
             tabs.currentIndex=0
         }
         function config(){
-            return {title:missionName.text.trim(),kind:kinds[objective.currentIndex],count:need.value,
+            return {after:previous[prereq.currentIndex-1]?.id||"",daily:daily.checked,
+                outfit:outfits[costume.currentIndex-1]?.[0]||0,
+                area:area.checked?{name:areaName.text.trim(),x1:x1.value,y1:y1.value,x2:x2.value,y2:y2.value,z:floorZ.value}:null,
+                title:missionName.text.trim(),kind:kinds[objective.currentIndex],count:need.value,
                 item:items[wanted.currentIndex][0],species:species[hunted.currentIndex][0],
                 gold:gold.value,xp:xp.value,bonus:bonus.currentIndex>0?species[bonus.currentIndex-1][0]:"",level:bonusLevel.value,
                 stock:stock,team:team,gifts:gifts}
         }
         function validate(linked){
             const c=config()
+            if(!quest.checked&&(c.after||c.daily||c.outfit||c.area))return "Bật Nhiệm vụ để dùng chuỗi và mở khóa."
+            if(!quest.checked&&previous.some(a=>a.services.after===studio.npc.id))return "Hãy tháo liên kết nhiệm vụ ở NPC tiếp theo trước."
+            let key=c.after
+            const chain=new Set([studio.npc.id])
+            while(key){
+                if(chain.has(key))return "Chuỗi nhiệm vụ tạo vòng lặp."
+                chain.add(key)
+                key=previous.find(a=>a.id===key)?.services.after
+            }
+            const r=c.area
+            if(r){
+                if(!r.name||r.x1>r.x2||r.y1>r.y2)return "Nhập tên khu và tọa độ từ góc trên trái đến dưới phải."
+                if(studio.data.npcs.concat([studio.npc]).some(a=>chain.has(a.id)&&a.z===r.z&&a.x>=r.x1&&a.x<=r.x2&&a.y>=r.y1&&a.y<=r.y2))
+                    return "Khu khóa chứa NPC cần gặp để mở khu."
+            }
             if(quest.checked){
                 if(!c.title||!linked("mission"))return "Đặt tên nhiệm vụ và nối một câu trả lời đến Nhiệm vụ."
                 if(c.kind==="dex"&&c.count>151)return "Pokédex chỉ có 151 loài."
@@ -257,10 +289,11 @@ DmeDialog {
                 TabButton {text:"Phần thưởng"}
                 TabButton {text:"Cửa hàng"}
                 TabButton {text:"Đội hình"}
+                TabButton {text:"Chuỗi & mở khóa"}
             }
             Column {
                 spacing:12;visible:tabs.currentIndex===0
-                CheckBox {palette.windowText:studio.ink;text:"Bật nhiệm vụ một lần cho NPC này";checked:quest.checked;onClicked:quest.checked=checked}
+                CheckBox {palette.windowText:studio.ink;text:"Bật nhiệm vụ cho NPC này";checked:quest.checked;onClicked:quest.checked=checked}
                 TextField {id:missionName;width:600;maximumLength:75;placeholderText:"Tên nhiệm vụ"}
                 Row {
                     spacing:8
@@ -277,7 +310,7 @@ DmeDialog {
             }
             Column {
                 spacing:12;visible:tabs.currentIndex===1
-                Label {color:studio.ink;text:"Thưởng một lần khi trả nhiệm vụ. Muốn thưởng thắng trận, chọn mục tiêu Thắng NPC này."}
+                Label {color:studio.ink;text:"Thưởng khi trả nhiệm vụ. Muốn thưởng thắng trận, chọn mục tiêu Thắng NPC này."}
                 Row {spacing:10
                     Label {color:studio.ink;text:"Xu"}
                     SpinBox {id:gold;from:0;to:999999;editable:true;width:172}
@@ -293,7 +326,7 @@ DmeDialog {
             CheckBox {palette.windowText:studio.ink;visible:tabs.currentIndex===2;text:"Bật cửa hàng • Giá theo xu, đặt 0 để tắt một chiều";checked:shop.checked;onClicked:shop.checked=checked}
             Label {color:studio.ink;visible:tabs.currentIndex===3;text:"Đấu theo thứ tự từ trên xuống. Thêm tối đa 6 Pokémon và nối câu trả lời đến Đối chiến."}
             Row {
-                visible:tabs.currentIndex>0;spacing:6
+                visible:tabs.currentIndex>0&&tabs.currentIndex<4;spacing:6
                 ComboBox {id:product;visible:tabs.currentIndex!==3;width:222;model:services.items.map(a=>a[1]+" #"+a[0])}
                 ComboBox {id:fighter;visible:tabs.currentIndex===3;width:222;model:services.species.map(a=>a[1])}
                 Label {color:studio.ink;text:tabs.currentIndex===3?"Cấp":tabs.currentIndex===2?"Bán ra":"Số lượng"}
@@ -302,7 +335,7 @@ DmeDialog {
                 SpinBox {id:buyBack;visible:tabs.currentIndex===2;width:150;from:0;to:999999;editable:true}
             }
             Row {
-                visible:tabs.currentIndex>0;spacing:10
+                visible:tabs.currentIndex>0&&tabs.currentIndex<4;spacing:10
                 CheckBox {palette.windowText:studio.ink;id:locked;visible:tabs.currentIndex===2;text:"Chỉ mở sau khi trả nhiệm vụ"}
                 DmeButton {
                     text:tabs.currentIndex===3?"Thêm Pokémon":"Thêm / thay theo vật phẩm";width:265
@@ -316,7 +349,7 @@ DmeDialog {
                 }
             }
             ListView {
-                visible:tabs.currentIndex>0;width:services.width-60;height:Math.max(80,services.height-380);clip:true
+                visible:tabs.currentIndex>0&&tabs.currentIndex<4;width:services.width-60;height:Math.max(80,services.height-380);clip:true
                 model:tabs.currentIndex===3?services.team:tabs.currentIndex===2?services.stock:services.gifts
                 ScrollBar.vertical:ScrollBar {}
                 delegate:Row {
@@ -330,6 +363,33 @@ DmeDialog {
                         services[k]=services[k].filter((a,i)=>i!==entry.index)
                     }}
                 }
+            }
+            Column {
+                visible:tabs.currentIndex===4;spacing:8
+                Label {color:studio.ink;text:"Nhiệm vụ cần trả trước • tạo NPC trước rồi chọn tại đây"}
+                ComboBox {id:prereq;width:680;model:["Không yêu cầu"].concat(services.previous.map(a=>a.name+" • "+a.services.title+" ("+[a.x,a.y,a.z].join(", ")+")"))}
+                CheckBox {id:daily;palette.windowText:studio.ink;text:"Lặp mỗi ngày • đặt lại lúc 00:00 theo ngày trên máy"}
+                Label {color:studio.ink;text:"Trang phục mở vĩnh viễn khi nhận thưởng"}
+                ComboBox {id:costume;width:380;model:["Không tặng trang phục"].concat(services.outfits.map(a=>a[1]+"  #"+a[0]))}
+                Row {spacing:8
+                    CheckBox {id:area;palette.windowText:studio.ink;text:"Mở khu vực vĩnh viễn"}
+                    TextField {id:areaName;enabled:area.checked;width:340;maximumLength:48;placeholderText:"Tên khu vực"}
+                }
+                Row {spacing:8;enabled:area.checked
+                    Label {color:studio.ink;text:"Góc trên trái   X"}
+                    SpinBox {id:x1;width:155;from:0;to:4095;editable:true}
+                    Label {color:studio.ink;text:"Y"}
+                    SpinBox {id:y1;width:155;from:0;to:4095;editable:true}
+                    Label {color:studio.ink;text:"Tầng Z"}
+                    SpinBox {id:floorZ;width:135;from:0;to:15;editable:true}
+                }
+                Row {spacing:8;enabled:area.checked
+                    Label {color:studio.ink;text:"Góc dưới phải X"}
+                    SpinBox {id:x2;width:155;from:0;to:4095;editable:true}
+                    Label {color:studio.ink;text:"Y"}
+                    SpinBox {id:y2;width:155;from:0;to:4095;editable:true}
+                }
+                Label {color:studio.ink;width:735;wrapMode:Text.Wrap;text:"Khóa đường vào trên đúng tầng, tính cả hai góc. Để NPC, lối hồi sinh và điểm bắt đầu ngoài khu khóa."}
             }
             DmeButton {text:"Xong • Trở về hội thoại";width:250;onClicked:services.close()}
         }

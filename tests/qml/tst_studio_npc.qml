@@ -41,6 +41,9 @@ Item {
             e.enableShop=true
             e.missionName.text="Thử sức"
             e.objective.currentIndex=4
+            e.page=4
+            e.repeatDaily=true
+            e.district="Thung lũng"
             e.page=1
             e.gifts=[{id:2147,count:2}]
             e.page=2
