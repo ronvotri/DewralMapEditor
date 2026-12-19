@@ -865,6 +865,15 @@ DmeMenuBar {
         title: qsTranslate("Studio", "BBTK")
         focus: false
         Action {
+            property bool failed: false
+            text: failed ? "Không khởi động được bộ nhập PokeDash"
+                : Backend.otbmReader.dirty ? "Nhập PokeDash • cần lưu bản sao trước"
+                : "PokeDash → BBTK • sao chép khung chọn nhiều tầng…"
+            enabled: !!menuBar.mapView && menuBar.mapView.dashImportAvailable()
+                && menuBar.mapView.selectionCount > 0 && !Backend.otbmReader.dirty
+            onTriggered: failed = !menuBar.mapView.importDashRectangle(Backend.otbmReader.filePath)
+        }
+        Action {
             id: bbtkRegionScanActionItem
             text: qsTranslate("Studio", "Source OT Manager / Region Scan...")
             enabled: menuBar.regionScanDialog !== null

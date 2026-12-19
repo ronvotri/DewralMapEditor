@@ -22,6 +22,37 @@
 #include <limits>
 #include <vector>
 
+#include <QProcess>
+
+bool MapView::dashImportAvailable() const
+{
+    return QFileInfo(qEnvironmentVariable("BBTK_DASH_PYTHON")).isFile()
+        && QFileInfo(qEnvironmentVariable("BBTK_DASH_WORKER")).isFile();
+}
+
+bool MapView::importDashRectangle(const QString &path) const
+{
+    if (!dashImportAvailable() || path.isEmpty() || m_selectionController.selected().isEmpty())
+        return false;
+    int x1 = 65535, y1 = 65535, x2 = 0, y2 = 0, top = 15, bottom = 0;
+    for (auto key : m_selectionController.selected()) {
+        x1 = std::min(x1, selX(key));
+        y1 = std::min(y1, selY(key));
+        x2 = std::max(x2, selX(key));
+        y2 = std::max(y2, selY(key));
+        top = std::min(top, selZ(key));
+        bottom = std::max(bottom, selZ(key));
+    }
+    if (selectionFloors() == 3) {
+        top = customSelectionTop();
+        bottom = customSelectionBottom();
+    }
+    QStringList args{QStringLiteral("-I"), qEnvironmentVariable("BBTK_DASH_WORKER"), path};
+    for (int n : {x1, y1, x2, y2, top, bottom})
+        args.append(QString::number(n));
+    return QProcess::startDetached(qEnvironmentVariable("BBTK_DASH_PYTHON"), args);
+}
+
 QVariantMap MapView::exportMinimap(const QString &path, const QString &mode,
                                    int specificFloor)
 {

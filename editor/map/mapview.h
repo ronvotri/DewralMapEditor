@@ -199,6 +199,8 @@ public:
         ++m_metadataOverlayVersion;
         emit viewFlagsChanged(); emit contentUpdated(); update();
     }
+    Q_INVOKABLE bool dashImportAvailable() const;
+    Q_INVOKABLE bool importDashRectangle(const QString &path) const;
     Q_INVOKABLE QVariantMap findNumberedZones(int id = 0, bool selectionOnly = false) const;
     void renderCollectNumberedZones(std::array<std::vector<float>, 8> &out,
                                     std::array<std::vector<float>, 8> *borders = nullptr) const;
